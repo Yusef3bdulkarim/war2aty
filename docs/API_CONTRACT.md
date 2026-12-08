@@ -1072,7 +1072,8 @@ each was checked against the artboards rather than assumed:
 
 Instead, truth is enforced by **omission**: see §33.4. Anything the server
 cannot ground in the page is left out, `status` becomes `"partial"`, and a fixed
-voice line tells the user something on the paper was not clear. This keeps
+voice line (`explain_partial`, §33.4) tells the user something on the paper was
+not clear. This keeps
 CLAUDE.md §7's rule — never present an unconfirmed number as fact — with the
 screen the design actually specifies.
 
@@ -1114,6 +1115,10 @@ the v2 pipeline uses.
 
 - Ungrounded value → **removed**, not downgraded.
 - Anything removed → `status: "partial"`.
+- A `partial` paper gets the fixed voice line `explain_partial`, played **once,
+  after its first reading ends** — never before the reading, never on a replay
+  (F39+F40 D11/D12, `PaperScreenCubit`). The reading always finishes first, so
+  the line never cuts it.
 - The reading itself is **never returned**. It exists only inside the request,
   to ground these values. There is no `ocr_text` field, by design, and nothing
   in the response may be derived verbatim from it beyond grounded values.
@@ -1135,20 +1140,29 @@ read aloud top to bottom, and a repeated sentence is heard twice.
 ### §33.7 · Errors
 
 The §31 envelope, unchanged. Both AI stages' failures collapse onto the closed
-`ERROR_CODES` list:
+`ERROR_CODES` list.
+
+The app has **three** failure screens (F39+F40, `PaperFailureKind`):
+«مفيش إنترنت» + `fail_offline` for `NoInternetFailure`, «خلّصت ورق النهارده» +
+`fail_limit` for `DailyLimitReachedFailure`, and «حصلت مشكلة» (the "our
+problem" screen) + `fail_service` for **every other failure**, including a local
+database or storage failure. There is no "unreadable" screen and no
+`fail_unsupported` line (D10): `ANALYSIS_FAILED` cannot tell a failed reading
+from a failed explanation, and `status: "unsupported"` is an ordinary saved
+result (§33.6).
 
 | Stage / cause | Code | HTTP | The app |
 |---|---|---|---|
 | Either gate off | `ANALYSIS_DISABLED` | 503 | "our problem" screen |
 | Bad body, oversized image | `INVALID_REQUEST` | 400 | "our problem" screen |
 | `explain_schema_version` mismatch | `UNSUPPORTED_SCHEMA` | 400 | "our problem" screen (a build older than the server) |
-| Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | update prompt |
+| Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | "our problem" screen — **gap:** an "update the app" screen is intended and does not exist yet |
 | Missing or invalid token | `UNAUTHORIZED` | 401 | silent re-auth, then retry |
-| Caller's 5/day spent | `DAILY_LIMIT_REACHED` | 429 | "daily limit" screen + its voice line |
+| Caller's 5/day spent | `DAILY_LIMIT_REACHED` | 429 | "daily limit" screen + `fail_limit` |
 | Service-wide cap spent | `GLOBAL_CAPACITY_REACHED` | 429 | "our problem" screen |
-| Every reading leg rate-limited | `AI_RATE_LIMITED` | 429 | "try later" voice line |
-| Our budget ran out | `TIMEOUT` | 408 | "try later" voice line |
-| Every reading leg failed otherwise | `ANALYSIS_FAILED` | 500 | "unreadable" screen + its voice line |
+| Every reading leg rate-limited | `AI_RATE_LIMITED` | 429 | "our problem" screen |
+| Our budget ran out | `TIMEOUT` | 408 | "our problem" screen |
+| Every reading leg failed otherwise | `ANALYSIS_FAILED` | 500 | "our problem" screen |
 | Every explaining leg failed | `ANALYSIS_FAILED` | 500 | "our problem" screen |
 | Our bug, or a missing credential | `INTERNAL_ERROR` | 500 | "our problem" screen |
 

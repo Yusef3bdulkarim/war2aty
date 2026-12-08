@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 49 / 52
+- **Progress:** 50 / 52
 
 ## Why this feature exists
 
@@ -996,13 +996,35 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
         `reminders_scan_routing_test`, `manual_reminder_seed_routing_test`,
         `app_failure_test` taxonomy count, `paper_failure_screen_test`
         LimitResetCard date)
-- [ ] **T50** Docs: `API_CONTRACT.md` §33.4 (the line now exists) and §33.7
+- [x] **T50** Docs: `API_CONTRACT.md` §33.4 (the line now exists) and §33.7
       (the "unreadable" row lands on «حصلت مشكلة»; `UNSUPPORTED_APP_VERSION`'s
       missing update screen recorded) — **that file is CRLF, never `sed -i`
       from Git Bash**; F38's "Open for the owner" #1 marked closed; F34's
       Amendments: F39/F40 marked closed (T01 added the pointer), and its stale
       F36 / F38 status words and "do not have task files yet" line brought up
       to date. *Done when:* the docs match the code.
+      - **Done:** §33.2 / §33.4 name `explain_partial` (once, after the first
+        reading, never on replay); §33.7 names the three failure screens and
+        every non-offline, non-limit code now lands on «حصلت مشكلة» —
+        `AI_RATE_LIMITED` / `TIMEOUT` no longer claim a "try later" line,
+        reading-leg `ANALYSIS_FAILED` no longer claims an "unreadable"
+        screen, `UNSUPPORTED_APP_VERSION`'s update screen recorded as a gap.
+        F38 open #1 closed (T40). F34: F36 / F38 closed, the five F37
+        carry-overs pointed at where each went. `BUILD.md` no longer lists
+        Tesseract's `.so` files as shipping (owner's note after T47).
+      - **Deviation:** F39 / F40 are written **code complete**, not closed —
+        T51 and T52 still close them.
+      - **Findings (not fixed, outside the list):** `README.md` still
+        advertises on-device Tesseract (lines 44, 103);
+        `android/app/build.gradle.kts:131`'s comment still names Tesseract /
+        OpenCV (existing comment, left per CLAUDE.md §11). The remaining
+        plugin `.so` list in `BUILD.md` comes from an October build's
+        `merged_native_libs`, not a fresh one.
+      - **Review:** Opus 5.5 — content checked against `PaperFailureKind`,
+        `VoiceLine`, `PaperScreenCubit.recordReading` and the 401 refresh in
+        `AuthInterceptor`; two over-long reflowed lines fixed.
+      - **Gate:** docs only, no code touched; CRLF kept in `API_CONTRACT.md`
+        and this file.
 - [ ] **T51** Full gate: `dart format .`, `flutter analyze`, `flutter test`,
       `deno test --allow-env --allow-net supabase/tests`, counters read and
       recorded; `/flutter-code-review`; a whole-branch `code-reviewer` (opus)
