@@ -94,8 +94,8 @@ void main() {
   ];
 
   group('taxonomy shape', () {
-    test('has 18 local + 14 network + 5 business leaves', () {
-      expect(localLeaves, hasLength(18));
+    test('has 15 local + 13 network + 5 business leaves', () {
+      expect(localLeaves, hasLength(15));
       expect(networkLeaves, hasLength(13));
       expect(businessLeaves, hasLength(5));
     });

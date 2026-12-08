@@ -19,9 +19,6 @@ final class ManualReminderSeed {
   /// `year`/`month`/`day` are read downstream.
   final DateTime eventDate;
 
-  /// Minutes since midnight on [eventDate]. `null` when the source had no
-  /// time to seed — the manual form still marks time required to save, so
-  /// the user fills it in themselves (F40 D13: a paper's date with no hour).
   final int? eventMinuteOfDay;
 
   @override

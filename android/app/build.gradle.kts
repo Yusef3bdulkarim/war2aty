@@ -128,7 +128,7 @@ android {
         versionName = flutter.versionName
 
         // `--target-platform` limits Flutter's own engine libraries, but the
-        // plugins' native ones (Tesseract, OpenCV) arrive as prebuilt `.so`
+        // plugins' native ones arrive as prebuilt `.so`
         // for every ABI and shipped regardless — ~10 MB of architectures the
         // target device cannot run (F27-P02).
         //

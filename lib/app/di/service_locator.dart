@@ -819,9 +819,9 @@ void _registerReminders() {
 
 void _registerAudioReader() {
   // F10-T01. `FlutterTtsTextToSpeechService` is the only file allowed to
-  // import `flutter_tts` — everything above it speaks `TextToSpeechService`,
-  // the same boundary `TesseractOcrEngine` keeps for its own plugin. One
-  // instance app-wide: the OS TTS engine is itself a single shared resource.
+  // import `flutter_tts` — everything above it speaks `TextToSpeechService`.
+  // One instance app-wide: the OS TTS engine is itself a single shared
+  // resource.
   getIt
     ..registerLazySingleton<TextToSpeechService>(
       // The logger is F30-T08's: an engine error reports its own code to
@@ -1094,9 +1094,6 @@ void _registerExplain(AppEnvironment env) {
     ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
       (kind, _) => PaperFailureCubit(kind: kind, speakFixedLine: getIt()),
     )
-    // `photo` is only needed to start a fresh job — it's null when the
-    // screen is reached while the runner is already running (F39/F40-T21:
-    // `_handleFailureRetry` starts the runner itself, then navigates here).
     ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
       (photo, _) => PaperWaitingCubit(
         speakFixedLine: getIt(),

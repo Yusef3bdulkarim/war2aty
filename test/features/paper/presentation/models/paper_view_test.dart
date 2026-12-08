@@ -59,8 +59,7 @@ void main() {
   });
 
   group('headerDate', () {
-    // Cairo is UTC+2 outside DST (January); see reminder_due_label_test.dart.
-    final now = DateTime.utc(2026, 1, 22, 8); // 10:00 Cairo.
+    final now = DateTime.utc(2026, 1, 22, 8);
 
     test('reads as today for the same Cairo day', () {
       final savedAt = DateTime.utc(2026, 1, 22, 4);
@@ -106,8 +105,6 @@ void main() {
     });
 
     test('groups by the Cairo day, not the UTC day, right after midnight', () {
-      // 22:30 UTC on the 21st is 00:30 Cairo on the 22nd — "today", not
-      // "yesterday", even though UTC still says the 21st.
       final savedAt = DateTime.utc(2026, 1, 21, 22, 30);
       final view = PaperView.from(
         paper(explanation: explanation(), savedAt: savedAt),

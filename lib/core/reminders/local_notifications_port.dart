@@ -1,5 +1,5 @@
 /// The one OS-notification capability a reminder scheduler needs, behind a
-/// plugin-free port — the same shape `OcrEngine`/`CameraService` wrap their
+/// plugin-free port — the same shape `CameraService` wraps its
 /// own plugins in (CLAUDE.md §B9). `ReminderScheduler`'s real implementation
 /// depends on this, never on `flutter_local_notifications` directly, so it
 /// can be driven by a fake in tests instead of a platform channel.

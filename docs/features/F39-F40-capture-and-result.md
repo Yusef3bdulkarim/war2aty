@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 50 / 52
+- **Progress:** 51 / 52
 
 ## Why this feature exists
 
@@ -1025,10 +1025,76 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
         `AuthInterceptor`; two over-long reflowed lines fixed.
       - **Gate:** docs only, no code touched; CRLF kept in `API_CONTRACT.md`
         and this file.
-- [ ] **T51** Full gate: `dart format .`, `flutter analyze`, `flutter test`,
+- [x] **T51** Full gate: `dart format .`, `flutter analyze`, `flutter test`,
       `deno test --allow-env --allow-net supabase/tests`, counters read and
       recorded; `/flutter-code-review`; a whole-branch `code-reviewer` (opus)
       pass with every action item fixed. *Done when:* all recorded here.
+      - **Done:** the 25 baseline failures fixed, none left standing (owner,
+        2026-12-08). They were not from before this feature: 23 came from
+        T15 (`61acb2c`), which put `CaptureGateCubit` on the Home route while
+        `shell_test`, `reminders_scan_routing_test` and
+        `manual_reminder_seed_routing_test` never registered it — now
+        registered as `paper_capture_routing_test` does (online fake, the
+        test's own usage fake). One came from T45 (`2e2c7ab`), which removed
+        three `AppFailure` leaves but left the taxonomy count at 18 (now 15;
+        the name's "14 network" corrected to 13). One was a clock-dependent
+        test: `paper_failure_screen_test` fixed `resetAt` at 2026-11-19, so
+        once that date passed the card showed «اتجدّدت» instead of the
+        countdown label; both LimitResetCard tests now assert the card by
+        type, and the countdown text stays covered by the card's own tests,
+        where the clock is injected.
+      - **Docs (owner's call):** `README.md` brought up to the pivot, one
+        separate docs commit — the flow (one `explain-document` call, no
+        offline reading), the features and tech tables, the feature tree
+        (`analysis/`, `ocr/` gone; `explain/`, `paper/`, `voice/` added), the
+        removed consent gate (F35), the offline privacy line, the backend
+        table (`explain-document`, `live-token`; the two old functions marked
+        as serving 1.0.x) and `explain_enabled` among the kill switches.
+        `android/app/build.gradle.kts:131` lost the stale «(Tesseract,
+        OpenCV)», nothing added.
+      - **Open for the owner:** the in-app privacy copy
+        (`ar_strings.dart:119`, the approved wording in `CLAUDE.md` §7)
+        still tells the user «من غير إنترنت، الصورة بتتقري على موبايلك بس».
+        Since T45 nothing reads a photo offline — capture is refused at the
+        gate. Recorded, not changed: the wording is the owner's.
+      - **Gate:** format 809 files, 0 changed · analyze 0 errors / 0
+        warnings / 13 info (pre-existing) · `flutter test` **+3255, all
+        passed**, 0 skipped (3258 at T49 − T47's three deleted M4 guard
+        tests) · `deno test` 1036 passed / 0 failed / 73 ignored (the
+        integration files' `wireSkip` without a local stack; this branch
+        touches no `supabase/` code but its README).
+      - **Self-review:** `/flutter-code-review` PASS.
+      - **Whole-branch review:** Opus 5.5, main agent, over `develop...HEAD`
+        (323 files) and the T51 diff. Checked: no Flutter / Supabase / Drift /
+        Dio import in any domain, no presentation → data import, no provider
+        name in `ar_strings` / `en_strings`, no new log of document content
+        (the two new `_logger.failure` calls carry a failure and a stage),
+        README claims against the code. Fixed:
+        1. CLAUDE.md §11 — comments the branch added on new members and
+           routes removed: `app_router.dart` (3 blocks), `service_locator.dart`,
+           the four `setSpeed` declarations (`reading_queue`,
+           `device_voice_reader`, `saved_audio_player`, `pcm_audio_sink`),
+           `manual_reminder_seed.dart`, and five test files. Rewritten docs
+           on members the branch rewrote, and the comments inside empty
+           `catch` blocks (`empty_catches` needs them), left.
+        2. Comments the deletions made false, trimmed: `TesseractOcrEngine` /
+           `OcrEngine` (`service_locator`, `flutter_tts_text_to_speech_service`,
+           `local_notifications_port`), `DailyUsage.onlineOcrEnabled` (field
+           gone; `remote_usage_repository`, `stub_usage_repository`),
+           `AnalysisResultScreen` (`document_details_screen`, three places).
+      - **Re-gate after review:** format 809 files, 0 changed · analyze 0
+        errors / 0 warnings / 13 info · `flutter test --concurrency=2`
+        **+3255, all passed** (the default concurrency ran the machine out of
+        threads — three files failed to *load*, all pass alone) · `deno test`
+        not re-run: no `supabase/` code touched.
+      - **Open for the owner (review, not fixed — server + deploy):**
+        `explain-document` runs Mistral first (F36, already on `develop`).
+        Mistral's API answers 402 since ~2026-11-25, which classifies as
+        `bad_request` and never falls back to Groq — the failure PR #45
+        (`ec99b81`) fixed for `analyze-document` only, and this branch does
+        not carry PR #45 yet. Unless the deployed staging function differs,
+        every explanation in T52 ends on «حصلت مشكلة». Needs a Groq-first
+        swap in `explain-document/index.ts` and a staging deploy before T52.
 
 ### Phase I — the final test list on the device
 

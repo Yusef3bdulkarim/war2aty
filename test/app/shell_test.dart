@@ -54,11 +54,13 @@ import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
+import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/capture/domain/usecases/pick_image_from_gallery.dart';
 import 'package:war2aty/features/capture/domain/usecases/request_camera_permission.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cubit.dart';
+import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
@@ -124,6 +126,14 @@ void main() {
           watchDailyUsage: WatchDailyUsage(usage),
           watchRecentDocuments: WatchRecentDocuments(documents),
           watchUpcomingReminder: WatchUpcomingReminder(reminders),
+        ),
+      )
+      ..registerFactory<CaptureGateCubit>(
+        () => CaptureGateCubit(
+          checkCaptureReadiness: CheckCaptureReadiness(
+            FakeConnectivityService(),
+            usage,
+          ),
         ),
       )
       // Denied, so tapping «صوّر ورقتك» lands on the permission sheet — the

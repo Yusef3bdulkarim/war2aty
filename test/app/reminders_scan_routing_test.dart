@@ -14,10 +14,12 @@ import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
+import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/capture/domain/usecases/request_camera_permission.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cubit.dart';
+import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/screens/camera_permission_gate.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
@@ -66,6 +68,14 @@ void main() {
           watchDailyUsage: WatchDailyUsage(usage),
           watchRecentDocuments: WatchRecentDocuments(recentDocuments),
           watchUpcomingReminder: WatchUpcomingReminder(upcomingReminders),
+        ),
+      )
+      ..registerFactory<CaptureGateCubit>(
+        () => CaptureGateCubit(
+          checkCaptureReadiness: CheckCaptureReadiness(
+            FakeConnectivityService(),
+            usage,
+          ),
         ),
       )
       // An empty repository, which is what puts `_EmptyLibrary` on screen.

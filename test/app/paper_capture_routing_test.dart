@@ -61,9 +61,6 @@ import '../support/voice_playback_rig.dart';
 const _ar = ArStrings();
 const _imagePath = '/tmp/paper.jpg';
 
-/// T21's switch-over: crop → `/paper-waiting` → `/paper/:id?fresh=1` on
-/// success or `/paper-failure` on failure, with system back on the waiting
-/// screen leaving for Home — never back into the crop screen it replaced.
 void main() {
   setUp(getIt.reset);
   tearDown(getIt.reset);
@@ -246,9 +243,6 @@ void main() {
     final explainRepo = FakeExplainRepository()..gate = Completer<void>();
     final router = await pump(tester, explainRepo: explainRepo);
 
-    // Pushed on top of Home like the real flow does (Home → capture →
-    // preview), rather than `go`-ing straight to it — otherwise Home's shell
-    // is never mounted underneath and system back has nothing real to leave.
     unawaited(router.push(AppRoutes.previewWith(_imagePath)));
     await _pumpMany(tester);
 
@@ -305,11 +299,6 @@ void main() {
   );
 }
 
-/// Neither the crop screen nor the waiting screen ever settle — both run
-/// continuous animations (the rotate hint bars; the scan line, wave bars and
-/// dots) — so this suite drives them with explicit pumps instead of
-/// `pumpAndSettle`, same as `image_preview_screen_test.dart` and
-/// `paper_waiting_screen_test.dart` do.
 Future<void> _pumpMany(WidgetTester tester, [int times = 6]) async {
   for (var i = 0; i < times; i++) {
     await tester.pump();

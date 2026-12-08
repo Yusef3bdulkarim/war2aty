@@ -5,6 +5,7 @@ import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/localization/en_strings.dart';
 import 'package:war2aty/features/explain/domain/entities/paper_failure_kind.dart';
 import 'package:war2aty/features/explain/presentation/screens/paper_failure_screen.dart';
+import 'package:war2aty/features/explain/presentation/widgets/failure/limit_reset_card.dart';
 
 import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
@@ -214,13 +215,13 @@ void main() {
         settle: false,
       );
 
-      expect(find.text(_ar.analysisLimitResetsInLabel), findsOneWidget);
+      expect(find.byType(LimitResetCard), findsOneWidget);
     });
 
     testWidgets('no LimitResetCard when resetAt is absent', (tester) async {
       await _pump(tester, buildScreen(PaperFailureKind.limitReached));
 
-      expect(find.text(_ar.analysisLimitResetsInLabel), findsNothing);
+      expect(find.byType(LimitResetCard), findsNothing);
     });
 
     testWidgets('renders without overflow at large text scale', (tester) async {

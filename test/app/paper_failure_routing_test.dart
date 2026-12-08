@@ -100,8 +100,6 @@ void main() {
           speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
         ),
       )
-      // F39/F40-T21: `/paper-waiting` is now a real route, reached both from
-      // the crop screen and from this suite's retry flow.
       ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
         (photo, _) => PaperWaitingCubit(
           speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
@@ -116,9 +114,6 @@ void main() {
           openPermissionSettings: OpenPermissionSettings(perms),
         ),
       )
-      // Home's scan/pick controls build a `CaptureGateCubit` unconditionally
-      // (F39/F40-T15) — not this suite's concern, but it must resolve for
-      // Home to render at all (every test here lands on Home first).
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
           checkCaptureReadiness: CheckCaptureReadiness(

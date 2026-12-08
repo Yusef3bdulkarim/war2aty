@@ -60,7 +60,7 @@ class DocumentDetailsScreen extends StatelessWidget {
   final VoidCallback? onClose;
 
   /// Starts a reminder for the date the user chose (F09). Absent until the
-  /// router wires it, same convention `AnalysisResultScreen` uses.
+  /// router wires it.
   final ValueChanged<AnalysisDate>? onCreateReminder;
 
   @override
@@ -141,10 +141,8 @@ class _StateBody extends StatelessWidget {
 
 /// The top bar and the ordered sections.
 ///
-/// A `StatefulWidget`, mirroring `AnalysisResultScreen`'s `_ResultBody`: the
-/// same "خيارات الاستماع" sheet + mini-player + bottom action bar this
-/// screen now shares with the result page, over the document that was saved
-/// instead of the one just analysed.
+/// A `StatefulWidget` carrying the "خيارات الاستماع" sheet + mini-player +
+/// bottom action bar, over the document that was saved.
 class _DetailsBody extends StatefulWidget {
   const _DetailsBody({
     required this.document,
@@ -428,9 +426,7 @@ class _FullScreenImageView extends StatelessWidget {
 
 /// Watches [AudioReaderCubit] on its own, scoped to just the mini-player —
 /// see the comment on `_DetailsBodyState.build` for why this is split out
-/// rather than folded into the page's own `builder`. A duplicate of
-/// `AnalysisResultScreen`'s own private `_MiniPlayerSlot`: tightly coupled to
-/// its screen, and not part of the project's established shared-widget set.
+/// rather than folded into the page's own `builder`.
 class _MiniPlayerSlot extends StatelessWidget {
   const _MiniPlayerSlot({required this.onOpenAudioSheet});
 

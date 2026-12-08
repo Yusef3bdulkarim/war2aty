@@ -367,8 +367,6 @@ void main() {
       });
     });
 
-    // F40 D13: the ميعاد card's bell seeds from a paper's date, which may
-    // have no hour at all.
     group('seeded with no time (D13)', () {
       final seed = ManualReminderSeed(eventDate: DateTime(2026, 11, 20));
 

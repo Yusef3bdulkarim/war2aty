@@ -183,8 +183,6 @@ void main() {
     });
   });
 
-  // ── PcmAudioSink.setSpeed ──────────────────────────────────────────
-
   group('setSpeed', () {
     test('invokes the host method with the multiplier', () async {
       Map<String, dynamic>? args;

@@ -104,10 +104,6 @@ abstract final class AppRoutes {
     },
   ).toString();
 
-  /// One explained paper's result screen, by its id.
-  ///
-  /// [fresh] marks a run that just finished — the screen still built by T24
-  /// reads it to decide whether to start reading the paper aloud on open.
   static String paperWith(String id, {bool fresh = false}) => Uri(
     path: '$paper/$id',
     queryParameters: {if (fresh) 'fresh': '1'},
@@ -194,10 +190,6 @@ GoRouter createAppRouter({
             create: (_) => getIt<ImagePreviewCubit>(param1: path),
             child: ImagePreviewScreen(
               imagePath: path,
-              // F39/F40-T21's switch-over: the confirmed photo goes straight
-              // to the explain pipeline, carried as `extra` so the waiting
-              // screen's cubit starts it — never through OCR or the old
-              // analysis result screen.
               onConfirmed: (photo) {
                 getIt<PaperRetryHolder>().photo = photo;
                 context.pushReplacement(AppRoutes.paperWaiting, extra: photo);
@@ -211,11 +203,6 @@ GoRouter createAppRouter({
         path: AppRoutes.paperWaiting,
         builder: (context, state) {
           final photo = state.extra as CapturedPhoto?;
-          // System back must never resurface the crop screen it replaced —
-          // it leaves for Home like every other scan-flow failure exit.
-          // Deferred a frame: a pop can land mid-build, and navigating
-          // straight out of that callback trips the framework's "setState
-          // during build" guard.
           return PopScope(
             canPop: false,
             onPopInvokedWithResult: (_, _) =>
