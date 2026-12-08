@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 45 / 52
+- **Progress:** 48 / 52
 
 ## Why this feature exists
 
@@ -929,12 +929,57 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
 
 ### Phase H — journeys and docs
 
-- [ ] **T49** Journey tests (`test/integration/`): rewrite
+- [x] **T49** Journey tests (`test/integration/`): rewrite
       `invoice_journey_test` and `analysis_failure_paths_test` for the new flow
       — Home → gate → crop → waiting → result reads; offline before capture;
       service off; daily limit; retry; back during waiting still saves.
       `app_harness.dart` gets a fake for every new DI-registered platform
       service. *Done when:* green, with no real delay (`settle()` idiom).
+      - **Order:** done before T47 on the owner's call (T47 stays `[ ]`: its
+        commits removed strings only; 7 of the 9 `core/widgets/result_*`
+        widgets are still on disk and dead — `result_list_card` and
+        `result_details_card` stay for `DocumentDetailsScreen`).
+      - **Harness:** `FakeEdgeFunctions` serves `explain-document` (path
+        imported from the production datasource) and reports
+        `explain_enabled` in `get-usage`; `bootApp(explainEnabled:)`. New
+        fakes: `ImageDownscaler` (returns the real photo — the explain request
+        reads its bytes), `PaperImageStore` (loads a real 1 px JPEG),
+        `FixedLinePlayer`, `SystemTtsSettings`, `ExternalLinkService`, and
+        `VoicePlaybackCubit` via `VoicePlaybackRig` (fakes the Live session,
+        PCM sink, encoder, audio store, device reader, saved player).
+        `savedPapers()` added. `settleWithIo` replaced by `settleExplainRun`:
+        it waits on `PaperExplainRunner.isRunning`, not on animations — the
+        paper screen animates while it reads aloud and Home is still, so the
+        old "two quiet rounds" exit hung on one and quit early on the other.
+        The fixture lives at `test/support/fixtures/explain_invoice.json`,
+        not in `assets/` — the harness reads it off disk, so bundling it
+        would ship test data in the APK.
+      - **Journeys:** 6 + 4. Golden path asserts the saved row, the
+        `/paper/:id?fresh=1` route, a Live read started, the request
+        (image, schema 1.0, no `ocr_text`, real interceptor headers), one
+        slot spent, the encrypted image stored, capture files cleaned. Back
+        during waiting: Home, runner still running, then the paper saved and
+        the slot spent. Gate offline / service off land on the failure page
+        with `source=camera` and never open the camera. Daily limit: no
+        retry button, nothing spent, nothing saved. Timeout → service
+        problem, nothing spent → Retry → paper, 2 calls, 1 slot.
+      - **Findings (for the owner):** (1) Home's recent strip still reads
+        the legacy documents table, so a freshly explained paper does not
+        appear on Home — not asserted here; belongs with F41's Home work.
+        (2) The voice rig's `dispose` never returns while a Live read is
+        open (the fake session never ends the turn), so the harness fires it
+        unawaited, the same as `paper_capture_routing_test`. (3) The
+        harness hands the same rig cubit to every `PaperScreen`; a journey
+        that opens two papers needs one rig per screen.
+      - **Review:** Opus 5.5 — two findings, both fixed: the fixture was
+        added to `pubspec.yaml` assets (moved under `test/`), and the
+        endpoint path was duplicated as a literal (now imported).
+      - **Gate:** format 0 changed · analyze 0 errors / 0 warnings (13
+        info, pre-existing) · journeys 10/10 · full suite +3233 −25, all 25
+        pre-existing (same 25 fail on clean `f270170`: `shell_test`,
+        `reminders_scan_routing_test`, `manual_reminder_seed_routing_test`,
+        `app_failure_test` taxonomy count, `paper_failure_screen_test`
+        LimitResetCard date)
 - [ ] **T50** Docs: `API_CONTRACT.md` §33.4 (the line now exists) and §33.7
       (the "unreadable" row lands on «حصلت مشكلة»; `UNSUPPORTED_APP_VERSION`'s
       missing update screen recorded) — **that file is CRLF, never `sed -i`
