@@ -12,8 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 ///   and produces an artifact that installs, runs, looks correct, and cannot
 ///   be published. Nobody finds out until Play rejects it, or until a tester
 ///   is handed it and trusts it.
-/// - Without the asset strip (M4), the dev-only mock fixtures — canned
-///   invoices and medical appointments — ship inside the real app.
 ///
 /// These are text assertions on build files, which is a blunt instrument. It
 /// is the only one available from a Dart test, and a blunt guard on a silent
@@ -70,34 +68,6 @@ void main() {
       // Deliberate: `flutter run --release` on the dev flavor must keep
       // working on a machine with no keystore.
       expect(gradle, contains('signingConfigs.getByName("debug")'));
-    });
-  });
-
-  group('dev-only fixtures stay out of the prod bundle (M4)', () {
-    test('the strip is wired to the prod asset tasks', () {
-      expect(
-        gradle,
-        contains('copyFlutterAssetsProd(Debug|Profile|Release)'),
-        reason: 'the hook is what removes the fixtures',
-      );
-      expect(gradle, contains('flutter_assets/assets/fixtures'));
-    });
-
-    test('a renamed Flutter task fails the build instead of shipping them', () {
-      expect(
-        gradle,
-        contains('prodAssetStripTasks.isEmpty()'),
-        reason: 'a silent no-op here would quietly ship the fixtures again',
-      );
-    });
-
-    test('the fixtures are still declared for dev', () {
-      // The other half of the same contract: the mock datasource loads them
-      // through `rootBundle`, so a dev build must still carry them.
-      expect(
-        File('pubspec.yaml').readAsStringSync(),
-        contains('assets/fixtures/analysis/'),
-      );
     });
   });
 

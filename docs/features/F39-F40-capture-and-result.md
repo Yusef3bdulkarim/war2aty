@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 48 / 52
+- **Progress:** 49 / 52
 
 ## Why this feature exists
 
@@ -918,9 +918,27 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       green.
       - **Findings:** 0
       - **Gate:** 0 errors · 0 warnings · 13 info (pre-existing) · 808 files formatted (0 changed)
-- [ ] **T47** Delete the `core/widgets/result_*` widgets, strings and assets
+- [x] **T47** Delete the `core/widgets/result_*` widgets, strings and assets
       used only by the deleted screens — keeping every one
       `DocumentDetailsScreen` still uses (F41). *Done when:* analyze clean.
+      - **Widgets:** none deleted — all 9 `result_*` widgets and
+        `partial_result_banner` are live in `DocumentDetailsScreen`
+        (`result_date_row` via `result_details_card`, `result_section_heading`
+        via `result_list_card`). Strings: `analysisResultTitle` (b140ed7,
+        d9fdc1a); the rest went in T48.
+      - **Assets:** `assets/fixtures/analysis/` (6 JSON) deleted with its
+        pubspec entry — its only reader, `MockAnalysisRemoteDataSource`, went
+        in T44. On the owner's call the F27-T13/M4 prod strip in
+        `build.gradle.kts` (its `whenReady` included; the H7 key gate keeps its
+        own) and the M4 group in `release_build_guards_test` went with it.
+        `docs/BUILD.md` and `supabase/README.md` no longer describe them.
+      - **Findings:** 1 (review) — BUILD.md and supabase/README still
+        described the fixtures, the strip and `USE_MOCK_ANALYSIS`; fixed.
+      - **Gate:** format 809 files (0 changed) · analyze 0 errors · 0
+        warnings · 13 info (pre-existing) · guards test 9/9 · suite 3230 pass
+        / 25 fail (baseline: shell, reminders_scan_routing,
+        manual_reminder_seed_routing, app_failure, paper_failure_screen) ·
+        prod debug APK builds, 0 `fixtures` entries
 - [x] **T48** Strings sweep over the three files + `app_strings_test`, and the
       prose/greps sweep above over all of `lib/` and `test/`, **after** the last
       deletion. *Done when:* the greps return only history.
@@ -935,10 +953,8 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       service off; daily limit; retry; back during waiting still saves.
       `app_harness.dart` gets a fake for every new DI-registered platform
       service. *Done when:* green, with no real delay (`settle()` idiom).
-      - **Order:** done before T47 on the owner's call (T47 stays `[ ]`: its
-        commits removed strings only; 7 of the 9 `core/widgets/result_*`
-        widgets are still on disk and dead — `result_list_card` and
-        `result_details_card` stay for `DocumentDetailsScreen`).
+      - **Order:** done before T47 on the owner's call (T47 stayed `[ ]`:
+        its commits removed strings only).
       - **Harness:** `FakeEdgeFunctions` serves `explain-document` (path
         imported from the production datasource) and reports
         `explain_enabled` in `get-usage`; `bootApp(explainEnabled:)`. New

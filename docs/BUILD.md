@@ -106,14 +106,6 @@ that build are still to hand.
 
 ## What ships, and what does not
 
-- **The dev-only mock fixtures do not.** `assets/fixtures/analysis/` backs
-  `MockAnalysisRemoteDataSource`, reachable only when
-  `env.isDev && USE_MOCK_ANALYSIS`. pubspec has no per-flavor asset list, so
-  they are deleted from the merged assets of every **prod** variant after the
-  Flutter plugin copies them in (F27-M4). A dev build keeps them, which is what
-  makes the mock work.
-  - Verify after a build: `unzip -l <apk> | grep fixtures` — 0 lines for prod,
-    6 for dev.
 - **Only the ABIs you asked for.** `--target-platform` drives both Flutter's
   engine libraries and the plugins' prebuilt `.so` files (Tesseract, OpenCV),
   which otherwise ship for every architecture — about 10 MB of code the device
@@ -180,8 +172,6 @@ Then, on the artifact:
 ```bash
 # signed with the release key, not the debug key
 apksigner verify --print-certs <apk>     # expect CN=…, O=War2aty — never "Android Debug"
-# dev fixtures absent
-unzip -l <apk> | grep -c fixtures        # expect 0
 # symbols archived alongside
 ls build/symbols/<version>/
 ```

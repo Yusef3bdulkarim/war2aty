@@ -204,46 +204,6 @@ android {
     }
 }
 
-/// Keeps the dev-only mock fixtures out of the prod bundle (F27-T13 / M4).
-///
-/// `assets/fixtures/analysis/` backs `MockAnalysisRemoteDataSource`, which is
-/// reachable only when `env.isDev && USE_MOCK_ANALYSIS` — so in a prod build
-/// the files are unreachable by construction, and shipping canned invoices and
-/// medical appointments inside the real app is sloppy at best and misleading at
-/// worst. pubspec has no per-flavor asset list, so they are removed after the
-/// Flutter plugin has copied them in, for prod variants only.
-///
-/// Deliberately not silent: if the task is ever renamed by a Flutter upgrade,
-/// the `prodAssetStripTasks` count below is zero and the build fails, rather
-/// than quietly shipping the fixtures again.
-val prodAssetStripTasks =
-    tasks.matching { it.name.matches(Regex("copyFlutterAssetsProd(Debug|Profile|Release)")) }
-
-prodAssetStripTasks.configureEach {
-    doLast {
-        val copy = this as Copy
-        val fixtures = File(copy.destinationDir, "flutter_assets/assets/fixtures")
-        if (fixtures.exists()) {
-            delete(fixtures)
-            logger.lifecycle("F27-T13: removed dev-only fixtures from ${'$'}{project.name} prod assets")
-        }
-    }
-}
-
-gradle.taskGraph.whenReady {
-    val buildsProd = allTasks.any { task ->
-        task.project == project && task.name.matches(Regex("copyFlutterAssetsProd(Debug|Profile|Release)"))
-    }
-    if (buildsProd && prodAssetStripTasks.isEmpty()) {
-        throw GradleException(
-            "F27-T13: no copyFlutterAssetsProd* task matched, so the dev-only " +
-                "mock fixtures would ship in the prod bundle. The Flutter Gradle " +
-                "plugin's task names have changed; fix the pattern in " +
-                "android/app/build.gradle.kts.",
-        )
-    }
-}
-
 flutter {
     source = "../.."
 }
