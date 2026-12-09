@@ -1095,6 +1095,14 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
         not carry PR #45 yet. Unless the deployed staging function differs,
         every explanation in T52 ends on «حصلت مشكلة». Needs a Groq-first
         swap in `explain-document/index.ts` and a staging deploy before T52.
+        **Done (owner's call, 2026-12-09):** `createExplainChain` now runs
+        Groq → Mistral → Gemma; a test reproduces the bug (Mistral
+        `bad_request`, Groq answers). `deno test` 1037 passed / 0 failed /
+        73 ignored. Deployed to staging as `explain-document` v3; one golden
+        photo through `explain-live-verify.ts` returned 200 in 4.5 s, and the
+        staging log's `explain.write` line reads `provider: groq`,
+        `failed_over: false`. Production untouched (dark).
+        `live-token` is not deployed on staging — T52's Live voice needs it.
 
 ### Phase I — the final test list on the device
 

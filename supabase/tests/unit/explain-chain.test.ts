@@ -90,34 +90,34 @@ const run = (chain: ReturnType<typeof setup>["chain"]) => chain({ readingText: R
 
 Deno.test("the first leg answering ends the chain", async () => {
   const { chain, seen, lines } = setup({
-    mistral: { answers: EXPLANATION },
-    groq: { fails: "network" },
+    groq: { answers: EXPLANATION },
+    mistral: { fails: "network" },
     gemma: { fails: "network" },
   });
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals([seen.mistral.length, seen.groq.length, seen.gemma.length], [1, 0, 0]);
+  assertEquals([seen.groq.length, seen.mistral.length, seen.gemma.length], [1, 0, 0]);
   assertEquals(lines.length, 1);
   assertEquals(lines[0].event, EXPLAIN_EVENT);
-  assertEquals(lines[0].fields.provider, "mistral");
+  assertEquals(lines[0].fields.provider, "groq");
   assertEquals(lines[0].fields.failed_over, false);
 });
 
 Deno.test("a rate-limited first leg falls to the second", async () => {
   const { chain, seen, lines } = setup({
-    mistral: { fails: "rate_limited" },
-    groq: { answers: EXPLANATION },
+    groq: { fails: "rate_limited" },
+    mistral: { answers: EXPLANATION },
     gemma: { fails: "network" },
   });
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals([seen.mistral.length, seen.groq.length, seen.gemma.length], [1, 1, 0]);
-  assertEquals(lines[0].fields.provider, "groq");
+  assertEquals([seen.groq.length, seen.mistral.length, seen.gemma.length], [1, 1, 0]);
+  assertEquals(lines[0].fields.provider, "mistral");
   assertEquals(lines[0].fields.primary_failure, "rate_limited");
 });
 
 Deno.test("two failures reach the third leg, Gemma", async () => {
   const { chain, seen, lines } = setup({
-    mistral: { fails: "upstream_unavailable" },
-    groq: { fails: "rate_limited" },
+    groq: { fails: "upstream_unavailable" },
+    mistral: { fails: "rate_limited" },
     gemma: { answers: EXPLANATION },
   });
   assertEquals(await run(chain), EXPLANATION);
@@ -137,12 +137,22 @@ Deno.test("a leg that answers the wrong shape falls through like any failure", a
 
 Deno.test("a bad key stops the chain: a deploy fault is not papered over", async () => {
   const { chain, seen } = setup({
-    mistral: { fails: "auth" },
-    groq: { answers: EXPLANATION },
+    groq: { fails: "auth" },
+    mistral: { answers: EXPLANATION },
   });
   const error = await assertRejects(() => run(chain), ApiError);
   assertEquals(error.code, "INTERNAL_ERROR");
-  assertEquals(seen.groq.length, 0);
+  assertEquals(seen.mistral.length, 0);
+});
+
+Deno.test("Groq leads, so a Mistral that answers bad_request is never asked", async () => {
+  const { chain, seen, lines } = setup({
+    mistral: { fails: "bad_request" },
+    groq: { answers: EXPLANATION },
+  });
+  assertEquals(await run(chain), EXPLANATION);
+  assertEquals(seen.mistral.length, 0);
+  assertEquals(lines[0].fields.provider, "groq");
 });
 
 Deno.test("the last leg's failure is the one the request ends on", async () => {

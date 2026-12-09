@@ -1217,7 +1217,7 @@ cannot finish.
 | Stage | Legs |
 |---|---|
 | Reading | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash` |
-| Explaining | Mistral `ministral-14b` → Groq `gpt-oss-120b` → Gemma 4 26B (native `generateContent`, `responseJsonSchema`) |
+| Explaining | Groq `gpt-oss-120b` → Mistral `ministral-14b` → Gemma 4 26B (native `generateContent`, `responseJsonSchema`) |
 
 Failover only on the closed allowlist in `provider-failure.ts` (rate limit,
 upstream outage, network, timeout, unusable output). Never on `auth` or

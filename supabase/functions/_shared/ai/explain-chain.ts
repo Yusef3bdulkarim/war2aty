@@ -2,13 +2,13 @@
  * F36-T11 · The explaining chain — one reading, up to three models, one
  * `ModelExplanation`.
  *
- * The order is D-settled: `ministral-14b` → `gpt-oss-120b` → Gemma 4 26B. Each
+ * The order: `gpt-oss-120b` → `ministral-14b` → Gemma 4 26B. Each
  * leg is the same prompt (`explain-prompt.ts`) and the same strict schema
  * (`explain-output.schema.ts`) over a different transport, so this file is
  * wiring: it names the legs, says the stage's log event and its §31 mapping,
  * and hands routing and time to {@link createLegChain}.
  *
- * - Legs 1 and 2 are OpenAI-compatible chat clients (Mistral, Groq).
+ * - Legs 1 and 2 are OpenAI-compatible chat clients (Groq, Mistral).
  * - Leg 3 is Gemma over the Gemini API's NATIVE `generateContent`
  *   (`gemma-native-client.ts`), because the OpenAI-compatible endpoint did not
  *   enforce the schema for Gemma 4. It is a `ChatClient` too, so it needs no
@@ -180,9 +180,9 @@ export function createExplainLeg(options: ExplainLegOptions): ExplainLeg {
 }
 
 export interface ExplainChainOptions {
-  /** Leg 1: Mistral (`ministral-14b`). */
+  /** Leg 2: Mistral (`ministral-14b`). */
   readonly mistral: ExplainLegOptions;
-  /** Leg 2: Groq (`gpt-oss-120b`). Pass `reasoningEffort`, as the analysis leg does. */
+  /** Leg 1: Groq (`gpt-oss-120b`). Pass `reasoningEffort`, as the analysis leg does. */
   readonly groq: ExplainLegOptions;
   /**
    * Leg 3: Gemma over the NATIVE client. Optional on purpose (see the header):
@@ -229,7 +229,7 @@ export function createExplainChain(options: ExplainChainOptions): ExplainChain {
     log,
   } = options;
 
-  const named: [ProviderName, ExplainLegOptions][] = [["mistral", mistral], ["groq", groq]];
+  const named: [ProviderName, ExplainLegOptions][] = [["groq", groq], ["mistral", mistral]];
   if (gemma !== undefined) named.push(["gemma", gemma]);
 
   const legs: ChainLeg<ExplainPromptInput, ModelExplanation>[] = named.map(

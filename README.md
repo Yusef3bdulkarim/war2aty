@@ -100,7 +100,7 @@ use cases, `Result<T, AppFailure>` instead of thrown exceptions — are in
 | **Local database** | Drift + SQLite — the local source of truth |
 | **Backend** | Supabase Edge Functions (TypeScript / Deno) + Postgres for counters only |
 | **Auth** | Supabase Anonymous Auth — no sign-in screen |
-| **Reading + explanation** | `explain-document`: Gemini reads the photo, then Mistral explains the text, falling back to Groq |
+| **Reading + explanation** | `explain-document`: Gemini reads the photo, then Groq explains the text, falling back to Mistral |
 | **Voice** | Gemini Live through a short-lived token from `live-token` |
 | **Encryption** | AES-256-GCM for optionally-saved images; `flutter_secure_storage` for keys |
 | **Notifications** | `flutter_local_notifications` |
