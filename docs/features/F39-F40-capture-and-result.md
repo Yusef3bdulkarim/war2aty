@@ -1102,7 +1102,10 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
         photo through `explain-live-verify.ts` returned 200 in 4.5 s, and the
         staging log's `explain.write` line reads `provider: groq`,
         `failed_over: false`. Production untouched (dark).
-        `live-token` is not deployed on staging — T52's Live voice needs it.
+        `live-token` was not deployed on staging; **deployed 2026-12-09 as
+        v1** (`GEMINI_API_KEY` already set, model and API version on their
+        code defaults). Smoke: a fresh anonymous user gets 200 in 2.6 s with
+        `ws_url` (Google host), `model` and `expires_at`; no JWT gets 401.
 
 ### Phase I — the final test list on the device
 
