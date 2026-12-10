@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a and T52b done; run 2 added T52f
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done; run 2 added T52f
 
 ## Why this feature exists
 
@@ -1218,7 +1218,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       (once, or every 10 s), what counts as "an action" (a tap, a drag, a
       rotate), and that a repeat never starts under a reading (D11).
       *Re-run:* 2.4 and every failure-screen row.
-- [ ] **T52f** **Found in run 2 (owner added it, 2026-12-10).** `explain`
+- [x] **T52f** **Found in run 2 (owner added it, 2026-12-10).** `explain`
       can return a date card whose `text` is only a label. Paper `5a6feb03`
       («خطاب ملكي»): `date_text` = «التاريخ», `date_day` = 2000-05-29. The
       date passed grounding (`explain-grounding.ts`, the `model.date`
@@ -1244,6 +1244,34 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       `date.text = "التاريخ"` and a traceable date → the rebuilt text.
       Deploy `explain-document` to staging after it (production stays dark).
       *Re-run:* 3.1, and a paper with a printed date.
+      > **Done (2026-12-10).** Prompt and schema description: `date.text` is
+      > read aloud on its own, so it says the date itself and what it is for,
+      > never only a label. Backstop in `groundExplanation`: a grounded date
+      > whose cleaned text has no digit and no month name is rebuilt as
+      > «label: ٢٩ مايو ٢٠٠٠ الساعة ١٠ الصبح» (Arabic-Indic digits, Egyptian
+      > month name, 12-hour clock with «١٠:٣٠» for minutes; part of the day
+      > by the owner's table: 05–11 الصبح, 12–14 الضهر, 15–17 العصر, 18–04
+      > بالليل). **Added in review (owner, 2026-12-10):** a text that names a
+      > day, month or year other than the grounded date (`d/m/yyyy`,
+      > «٢١ نوفمبر», a four-digit year) is rebuilt from the grounded date
+      > with no label, since none of its words can be trusted. Neither case
+      > drops the card or makes the status `partial`; both count in the new
+      > `dateTextsRebuilt` / log field `date_texts_rebuilt` (a count only), so
+      > staging shows whether the prompt alone is enough. *Tests:* the repro
+      > (`«التاريخ»` → «التاريخ: ٢٠ نوفمبر ٢٠٢٦») and the three contradiction
+      > tests failed first; plus every part-of-day boundary, minutes, a label
+      > ending in a colon, texts that already carry an agreeing date kept as
+      > written. The `BASE` fixture and three `explain-medical` fixtures were
+      > label-only (the bug's own shape) and now carry their date. Gate:
+      > `deno test tests/unit` **1048 passed / 0 failed**, the explain
+      > integration file 9 / 0 / 4 ignored; touched files fmt- and lint-clean
+      > (9 unformatted and 3 lint hits remain in untouched files). Deployed to
+      > staging (`explain-document` v5); production stays dark. *Device (run
+      > 4):* four papers, every `date_text` carries its date, all four read by
+      > Live to the end. **Open, not T52f:** the time in a `date.text` is not
+      > checked when grounding drops `time` (the text can still say
+      > «الساعة ٥»); run 4 also found a Live read that skipped the whole
+      > `todo` card and was saved as `nearVerbatim` (see the run log).
 
 ## Files
 
@@ -1449,6 +1477,19 @@ Facts below come from the phone's `papers` table, pulled after the run.
 | — | No pause while device TTS reads — as designed (F37-T19, `canPauseMidRead`). The owner flags it; open question for him. |
 | 3.10 | Not run: neither paper was `partial`. Re-run after T52f. |
 | 5.1 | Run 3: two papers, both fell from Live to device TTS through T52b's final verdict; no close codes (not a drop). Across runs 1–3, four of the five papers whose Live read failed carry a label-only `date_text` («التاريخ», «تاريخ الخطاب» ×2, «تاريخ العقد»): Live improvises the missing date and stops early. T52f is the cause to fix next; until then such papers will keep reading on the device. |
+
+**Run 4 — 2026-12-10, after T52f, same setup.** The stack, `functions
+serve` and `flutter run` still up (health 200); no app change, the fix is
+server-side only. Facts from the phone's `papers` / `paper_spans` tables.
+
+| Row | Observed |
+|---|---|
+| 1.x (paper `d1be8c0e`, «خطاب شكر», the run-3 letter again) | **T52f pass:** `date_text` = «التاريخ 29 مايو 2000» (the prompt alone did it; the backstop did not fire). Live to the end, 26.6 s, `audio_saved = 1`, `audio_verified = 0` (`nearVerbatim`). **New defect:** the owner heard explain and the date, **not the todo card** («مفيش حاجة مطلوب منك تعملها، احتفظ بالخطاب للمرجعية.», about a tenth of the page): Live skipped it and the verdict still passed it as `nearVerbatim`, so it was saved. Its `todo` span is the only inexact one (`exact = 0`, 19.6–23.5 s), and at 1× the highlight moved to «أعمل إيه» while explain was still being read. Candidate task for the owner: `nearVerbatim` must not accept a read that skips a whole card. |
+| 1.x (paper `ae8ee3ff`, «منشور إجازة يناير») | `date_text` = «تحريراً في ١ يناير ٢٠١٩». Live, 32.8 s, saved, `audio_verified = 1`. |
+| 1.x (paper `4a5a6522`, «فاتورة استهلاك») | `date_text` = «آخر موعد للسداد ٢٥/٠٨/٢٠٢٦». Live, 34.4 s, saved, verified. |
+| 1.x (paper `ede17d01`, «مصدقة تخرج») | `date_text` = «تاريخ الإصدار ٢٤ / ٩ / ٢٠٠٦ م». Live, 45.9 s, saved, verified; all four spans exact. |
+| 5.1 | Run 4: four papers, four Live reads to the end, none fell to the device — against four of five failing on label-only dates in runs 1–3. |
+| 3.1, 3.4, 3.10 | Still owed: re-run after this commit. |
 
 ## Definition of done
 

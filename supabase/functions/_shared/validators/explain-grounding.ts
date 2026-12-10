@@ -93,6 +93,7 @@ export interface GroundingReport {
   readonly medicalClaimsRemoved: number;
   /** 1 when the fixed pharmacist/doctor line had to be added to `todo` (T13). */
   readonly referralsAdded: number;
+  readonly dateTextsRebuilt: number;
   /** `explain` paragraphs dropped to fit the page cap. */
   readonly paragraphsTrimmed: number;
   /** False when the page still exceeds the cap with nothing left to trim. T15 decides. */
@@ -164,6 +165,12 @@ const DATE_LIKE = /\b(\d{1,4})[/-](\d{1,2})[/-](\d{1,4})\b/g;
 
 type ProseKind = "phone" | "amount" | "date";
 
+function isoOfDateLike([, a, b, c]: RegExpMatchArray): string {
+  return a.length === 4
+    ? `${a}-${b.padStart(2, "0")}-${c.padStart(2, "0")}`
+    : `${c}-${b.padStart(2, "0")}-${a.padStart(2, "0")}`;
+}
+
 /** The kinds of unverifiable value found in a sentence, none when it is clean. */
 function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind[] {
   const text = normaliseForMatching(sentence);
@@ -189,14 +196,102 @@ function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind
     // Year-first when the first part is four digits, day-first otherwise: how
     // an Egyptian paper writes it. `isDateTraceable` only asks that each part
     // be on the page, so a swapped day and month cannot cause a false drop.
-    const [, a, b, c] = match;
-    const iso = a.length === 4
-      ? `${a}-${b.padStart(2, "0")}-${c.padStart(2, "0")}`
-      : `${c}-${b.padStart(2, "0")}-${a.padStart(2, "0")}`;
+    const iso = isoOfDateLike(match);
     if (!isWellFormedDate(iso) || !isDateTraceable(iso, sources)) found.add("date");
   }
 
   return [...found];
+}
+
+// ── the date card's text ──────────────────────────────────────────────────
+
+const MONTH_NAMES = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+];
+
+const MONTH_PATTERNS = [
+  /يناير/,
+  /فبراير/,
+  /مارس/,
+  /[أإا]بريل/,
+  /مايو/,
+  /يوني[وةه]/,
+  /يولي[وةه]/,
+  /[أا]غسطس/,
+  /سبتمبر/,
+  /[أا]كتوبر/,
+  /نوفمبر/,
+  /ديسمبر/,
+];
+
+const MONTH_NAME = new RegExp(MONTH_PATTERNS.map((pattern) => pattern.source).join("|"));
+const DAY_AND_MONTH = new RegExp(`(?<!\\d)(\\d{1,2})?\\s*(${MONTH_NAME.source})`, "g");
+const YEAR = /(?<!\d)\d{4}(?!\d)/g;
+
+function carriesDate(text: string): boolean {
+  return /\d/.test(normaliseDigits(text)) || MONTH_NAME.test(text);
+}
+
+function monthNumberOf(name: string): number {
+  return MONTH_PATTERNS.findIndex((pattern) => pattern.test(name)) + 1;
+}
+
+function contradictsDate(text: string, isoDate: string): boolean {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const digits = normaliseDigits(text);
+  for (const match of digits.matchAll(DATE_LIKE)) {
+    if (isoOfDateLike(match) !== isoDate) return true;
+  }
+  const prose = digits.replaceAll(DATE_LIKE, " ");
+  for (const [, dayText, monthName] of prose.matchAll(DAY_AND_MONTH)) {
+    if (monthNumberOf(monthName) !== month) return true;
+    if (dayText !== undefined && Number(dayText) !== day) return true;
+  }
+  for (const [yearText] of prose.matchAll(YEAR)) {
+    if (Number(yearText) !== year) return true;
+  }
+  return false;
+}
+
+function arabicIndicDigits(value: string): string {
+  return value.replaceAll(/\d/g, (digit) => String.fromCharCode(0x0660 + Number(digit)));
+}
+
+function partOfDay(hour: number): string {
+  if (hour >= 5 && hour < 12) return "الصبح";
+  if (hour >= 12 && hour < 15) return "الضهر";
+  if (hour >= 15 && hour < 18) return "العصر";
+  return "بالليل";
+}
+
+function spokenTime(time: string): string {
+  const [hour, minute] = time.split(":").map(Number);
+  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+  const clock = minute === 0
+    ? `${displayHour}`
+    : `${displayHour}:${String(minute).padStart(2, "0")}`;
+  return `الساعة ${arabicIndicDigits(clock)} ${partOfDay(hour)}`;
+}
+
+function rebuiltDateText(label: string, isoDate: string, time: string | null): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const spokenDate = `${arabicIndicDigits(String(day))} ${MONTH_NAMES[month - 1]} ${
+    arabicIndicDigits(String(year))
+  }`;
+  const when = time === null ? spokenDate : `${spokenDate} ${spokenTime(time)}`;
+  const bareLabel = label.replace(/[\s:：.،,؛;…\-–—]+$/, "");
+  return bareLabel.length === 0 ? when : `${bareLabel}: ${when}`;
 }
 
 // ── the page ──────────────────────────────────────────────────────────────
@@ -232,6 +327,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
   let labelsCleaned = 0;
   let medicalClaimsRemoved = 0;
   let referralsAdded = 0;
+  let dateTextsRebuilt = 0;
   const medical = detectMedicalPaper(reading);
   const onLabel = () => labelsCleaned++;
 
@@ -247,6 +343,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
         labelsCleaned,
         medicalClaimsRemoved: 0,
         referralsAdded: 0,
+        dateTextsRebuilt: 0,
         paragraphsTrimmed: 0,
         fitsPage: true,
       },
@@ -301,7 +398,15 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
         ungroundedTimes++;
         time = null;
       }
-      date = { date: date.date, time, text: clean(date.text) };
+      let text = clean(date.text);
+      if (!carriesDate(text)) {
+        text = rebuiltDateText(text, date.date, time);
+        dateTextsRebuilt++;
+      } else if (contradictsDate(text, date.date)) {
+        text = rebuiltDateText("", date.date, time);
+        dateTextsRebuilt++;
+      }
+      date = { date: date.date, time, text };
     }
   }
 
@@ -394,6 +499,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
       labelsCleaned,
       medicalClaimsRemoved,
       referralsAdded,
+      dateTextsRebuilt,
       paragraphsTrimmed,
       fitsPage: pageLength(built) <= EXPLAIN_PAGE_MAX_CHARS,
     },

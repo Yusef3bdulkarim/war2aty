@@ -114,7 +114,8 @@ export const EXPLAIN_OUTPUT_SCHEMA = {
         },
         text: {
           type: "string",
-          description: "What the date is FOR, in a few Egyptian Arabic words. Read aloud.",
+          description:
+            "The date itself and what it is FOR, in a few Egyptian Arabic words. Read aloud on its own, so never only a label.",
         },
       },
     },

@@ -33,7 +33,7 @@ const BASE: ModelExplanation = {
   paper: { title: "جواب من مدرسة النور" },
   explain: ["دي ورقة من مدرسة النور لولي أمر الطالب."],
   todo: { required: true, text: "روح الاجتماع وخد معاك بطاقتك." },
-  date: { date: "2026-11-20", time: "10:00", text: "اجتماع أولياء الأمور" },
+  date: { date: "2026-11-20", time: "10:00", text: "اجتماع أولياء الأمور يوم 20/11/2026" },
   caution: null,
   contact: { name: "مدرسة النور", phone: "0453312244" },
   place: { text: "شارع الجمهورية، دمنهور" },
@@ -56,6 +56,7 @@ Deno.test("a fully grounded explanation passes through as success", () => {
     labelsCleaned: 0,
     medicalClaimsRemoved: 0,
     referralsAdded: 0,
+    dateTextsRebuilt: 0,
     paragraphsTrimmed: 0,
     fitsPage: true,
   });
@@ -167,6 +168,109 @@ Deno.test("a time the page does not print is dropped, the date stays", () => {
   assertEquals(explanation.date?.time, null);
   assertEquals(report.ungroundedTimes, 1);
   assertEquals(explanation.status, "partial");
+});
+
+Deno.test("a date card whose text is only a label is rebuilt from the grounded date", () => {
+  const { explanation } = ground({ date: { date: "2026-11-20", time: null, text: "التاريخ" } });
+  assertEquals(explanation.date, {
+    date: "2026-11-20",
+    time: null,
+    text: "التاريخ: ٢٠ نوفمبر ٢٠٢٦",
+  });
+});
+
+Deno.test("a rebuilt date text is counted in the report and does not make the status partial", () => {
+  const { explanation, report } = ground({
+    date: { date: "2026-11-20", time: null, text: "التاريخ" },
+  });
+  assertEquals(report.dateTextsRebuilt, 1);
+  assertEquals(explanation.status, "success");
+});
+
+Deno.test("a rebuilt date text carries the grounded time with its part of the day", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: "10:00", text: "اجتماع أولياء الأمور" },
+  });
+  assertEquals(explanation.date?.text, "اجتماع أولياء الأمور: ٢٠ نوفمبر ٢٠٢٦ الساعة ١٠ الصبح");
+});
+
+Deno.test("a rebuilt time keeps its minutes after a colon", () => {
+  const reading = "ميعاد الكشف 20/11/2026 الساعة 16:30";
+  const { explanation } = ground(
+    { date: { date: "2026-11-20", time: "16:30", text: "ميعاد الكشف" } },
+    reading,
+  );
+  assertEquals(explanation.date?.text, "ميعاد الكشف: ٢٠ نوفمبر ٢٠٢٦ الساعة ٤:٣٠ العصر");
+});
+
+for (
+  const [time, words] of [
+    ["05:00", "الساعة ٥ الصبح"],
+    ["11:59", "الساعة ١١:٥٩ الصبح"],
+    ["12:00", "الساعة ١٢ الضهر"],
+    ["14:59", "الساعة ٢:٥٩ الضهر"],
+    ["15:00", "الساعة ٣ العصر"],
+    ["17:59", "الساعة ٥:٥٩ العصر"],
+    ["18:00", "الساعة ٦ بالليل"],
+    ["00:00", "الساعة ١٢ بالليل"],
+    ["04:59", "الساعة ٤:٥٩ بالليل"],
+  ]
+) {
+  Deno.test(`a rebuilt ${time} is spoken as «${words}»`, () => {
+    const reading = `ميعاد 20/11/2026 الساعة ${time}`;
+    const { explanation } = ground(
+      { date: { date: "2026-11-20", time, text: "الميعاد:" } },
+      reading,
+    );
+    assertEquals(explanation.date?.text, `٢٠ نوفمبر ٢٠٢٦ ${words}`);
+  });
+}
+
+Deno.test("a label ending in a colon is not given a second one", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: null, text: "تاريخ الخطاب:" },
+  });
+  assertEquals(explanation.date?.text, "تاريخ الخطاب: ٢٠ نوفمبر ٢٠٢٦");
+});
+
+Deno.test("a date text that names the month is left as written", () => {
+  const { explanation, report } = ground({
+    date: { date: "2026-11-20", time: null, text: "الاجتماع يوم عشرين نوفمبر" },
+  });
+  assertEquals(explanation.date?.text, "الاجتماع يوم عشرين نوفمبر");
+  assertEquals(report.dateTextsRebuilt, 0);
+});
+
+Deno.test("a date text written in Arabic-Indic digits is left as written", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: null, text: "الاجتماع يوم ٢٠ / ١١" },
+  });
+  assertEquals(explanation.date?.text, "الاجتماع يوم ٢٠ / ١١");
+});
+
+for (
+  const [what, text] of [
+    ["day", "آخر ميعاد ٢١ نوفمبر ٢٠٢٦"],
+    ["month", "آخر ميعاد ٢٠ أكتوبر ٢٠٢٦"],
+    ["year", "آخر ميعاد ٢٠ نوفمبر ٢٠٢٥"],
+  ]
+) {
+  Deno.test(`a date text whose ${what} contradicts the grounded date is rebuilt from it`, () => {
+    const { explanation, report } = ground({
+      date: { date: "2026-11-20", time: null, text },
+    });
+    assertEquals(explanation.date?.text, "٢٠ نوفمبر ٢٠٢٦");
+    assertEquals(report.dateTextsRebuilt, 1);
+  });
+}
+
+Deno.test("a date text that agrees with the grounded date keeps its own words", () => {
+  const text = "الاجتماع يوم ٢٠ نوفمبر ٢٠٢٦ الساعة ١٠ الصبح";
+  const { explanation, report } = ground({
+    date: { date: "2026-11-20", time: "10:00", text },
+  });
+  assertEquals(explanation.date?.text, text);
+  assertEquals(report.dateTextsRebuilt, 0);
 });
 
 Deno.test("a malformed date is dropped, not repaired", () => {
