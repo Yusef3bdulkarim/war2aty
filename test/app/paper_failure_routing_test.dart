@@ -17,6 +17,7 @@ import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
+import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
@@ -97,7 +98,7 @@ void main() {
       ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
         (kind, _) => PaperFailureCubit(
           kind: kind,
-          speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
+          reminder: RemindWithFixedLine(SpeakFixedLine(FakeFixedLinePlayer())),
         ),
       )
       ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(

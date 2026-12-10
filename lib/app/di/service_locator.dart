@@ -134,6 +134,7 @@ import '../../core/voice/encrypted_audio_store.dart';
 import '../../core/voice/file_encrypted_audio_store.dart';
 import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
+import '../../core/voice/usecases/remind_with_fixed_line.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
@@ -648,7 +649,7 @@ void _registerCapture() {
         rotate: getIt(),
         cropImage: getIt(),
         cleanupFiles: getIt(),
-        speakFixedLine: getIt(),
+        reminder: getIt(),
       ),
     )
     ..registerFactory<CheckCaptureReadiness>(
@@ -1021,6 +1022,7 @@ void _registerVoice() {
     )
     ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
     ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))
+    ..registerFactory<RemindWithFixedLine>(() => RemindWithFixedLine(getIt()))
     // One per screen that plays a paper, like `AudioReaderCubit` above.
     ..registerFactory<VoicePlaybackCubit>(
       () => VoicePlaybackCubit(getIt(), getIt()),
@@ -1092,7 +1094,7 @@ void _registerExplain(AppEnvironment env) {
     )
     ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
     ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
-      (kind, _) => PaperFailureCubit(kind: kind, speakFixedLine: getIt()),
+      (kind, _) => PaperFailureCubit(kind: kind, reminder: getIt()),
     )
     ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
       (photo, _) => PaperWaitingCubit(

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/voice/usecases/speak_fixed_line.dart';
+import '../../../../core/voice/usecases/remind_with_fixed_line.dart';
 import '../../../../core/voice/voice_line.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/entities/unit_rect.dart';
@@ -25,14 +25,14 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
     required RotateImage rotate,
     required CropImage cropImage,
     required CleanupCaptureFiles cleanupFiles,
-    required SpeakFixedLine speakFixedLine,
+    required RemindWithFixedLine reminder,
   }) : _source = source,
        _rotate = rotate,
        _cropImage = cropImage,
        _cleanupFiles = cleanupFiles,
-       _speakFixedLine = speakFixedLine,
+       _reminder = reminder,
        super(const ImagePreviewReady(0)) {
-    unawaited(_speakFixedLine(VoiceLine.cropContinue));
+    _reminder.start(VoiceLine.cropContinue);
   }
 
   /// The image the user acquired (camera or gallery) before any rotation.
@@ -40,7 +40,7 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
   final RotateImage _rotate;
   final CropImage _cropImage;
   final CleanupCaptureFiles _cleanupFiles;
-  final SpeakFixedLine _speakFixedLine;
+  final RemindWithFixedLine _reminder;
 
   /// Path of the rotated file produced by [confirm], when the rotation differs
   /// from the source. Tracked so [close] can delete it alongside the source.
@@ -98,7 +98,7 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
         state is ImagePreviewConfirmed) {
       return;
     }
-    unawaited(_speakFixedLine.stop());
+    unawaited(_reminder.stop());
     final turns = state.quarterTurns;
     final cropRect = state.cropRect;
     emit(ImagePreviewProcessing(turns, cropRect: cropRect));
@@ -178,9 +178,15 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
     if (leftover.isNotEmpty) unawaited(_cleanupFiles(leftover.toList()));
   }
 
+  void userActed() => _reminder.userActed();
+
+  void appHidden() => _reminder.appHidden();
+
+  void appShown() => _reminder.appShown();
+
   @override
   Future<void> close() async {
-    await _speakFixedLine.stop();
+    await _reminder.stop();
     // When the confirmed photo was handed off to the explain pipeline, its
     // own cleanup already ran in handOffToExplain() — repeating it here would
     // just be a no-op delete, but the flag also means ownership transferred.

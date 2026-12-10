@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
@@ -27,7 +29,9 @@ ImagePreviewCubit cubitFor(
     rotate: RotateImage(rotator),
     cropImage: CropImage(cropper ?? FakeImageCropper()),
     cleanupFiles: CleanupCaptureFiles(c),
-    speakFixedLine: SpeakFixedLine(linePlayer ?? FakeFixedLinePlayer()),
+    reminder: RemindWithFixedLine(
+      SpeakFixedLine(linePlayer ?? FakeFixedLinePlayer()),
+    ),
   );
 }
 
@@ -521,6 +525,82 @@ void main() {
       );
     },
   );
+
+  group('ImagePreviewCubit repeats crop_continue (T52e)', () {
+    test('says it again after ten quiet seconds, twice at most', () {
+      fakeAsync((async) {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        async.flushMicrotasks();
+
+        async.elapse(const Duration(seconds: 10));
+        expect(player.played, hasLength(2));
+
+        async.elapse(const Duration(minutes: 1));
+        expect(player.played, [
+          for (var i = 0; i < 3; i++) VoiceLine.cropContinue.assetPath,
+        ]);
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a touch restarts the ten-second wait', () {
+      fakeAsync((async) {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        async.flushMicrotasks();
+
+        async.elapse(const Duration(seconds: 8));
+        cubit.userActed();
+        async.elapse(const Duration(seconds: 8));
+        expect(player.played, hasLength(1));
+
+        async.elapse(const Duration(seconds: 2));
+        expect(player.played, hasLength(2));
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('tapping «كمّل» ends the repeats', () {
+      fakeAsync((async) {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        async.flushMicrotasks();
+
+        unawaited(cubit.confirm());
+        async.flushMicrotasks();
+        async.elapse(const Duration(minutes: 1));
+
+        expect(player.played, [VoiceLine.cropContinue.assetPath]);
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('nothing is said while the app is in the background', () {
+      fakeAsync((async) {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        async.flushMicrotasks();
+
+        cubit.appHidden();
+        async.elapse(const Duration(minutes: 1));
+        expect(player.played, hasLength(1));
+
+        cubit.appShown();
+        async.elapse(const Duration(seconds: 10));
+        expect(player.played, hasLength(2));
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+  });
 
   group('ImagePreviewCubit crop_continue (F39-T18)', () {
     test('speaks crop_continue on open', () async {

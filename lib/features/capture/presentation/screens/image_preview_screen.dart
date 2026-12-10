@@ -9,6 +9,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/user_activity_scope.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/entities/unit_rect.dart';
 import '../capture_palette.dart';
@@ -43,57 +44,62 @@ class ImagePreviewScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: previewBackground,
-        body: BlocConsumer<ImagePreviewCubit, ImagePreviewState>(
-          listenWhen: (_, s) =>
-              s is ImagePreviewConfirmed || s is ImagePreviewFailed,
-          listener: (context, state) {
-            switch (state) {
-              case ImagePreviewConfirmed(:final photo):
-                context.read<ImagePreviewCubit>().handOffToExplain();
-                onConfirmed(photo);
-              case ImagePreviewFailed():
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(context.strings.previewErrorMessage),
-                    ),
-                  );
-              case ImagePreviewReady():
-              case ImagePreviewProcessing():
-                break;
-            }
-          },
-          builder: (context, state) {
-            final isProcessing = state is ImagePreviewProcessing;
-            return SafeArea(
-              child: Column(
-                children: [
-                  _TopBar(
-                    onRotate: isProcessing
-                        ? null
-                        : context.read<ImagePreviewCubit>().rotateClockwise,
-                  ),
-                  Expanded(
-                    child: _ImageArea(
-                      imagePath: imagePath,
-                      quarterTurns: state.quarterTurns,
-                      cropRect: state.cropRect,
-                      isProcessing: isProcessing,
-                      onCropChanged: isProcessing
+        body: UserActivityScope(
+          onActivity: context.read<ImagePreviewCubit>().userActed,
+          onHidden: context.read<ImagePreviewCubit>().appHidden,
+          onShown: context.read<ImagePreviewCubit>().appShown,
+          child: BlocConsumer<ImagePreviewCubit, ImagePreviewState>(
+            listenWhen: (_, s) =>
+                s is ImagePreviewConfirmed || s is ImagePreviewFailed,
+            listener: (context, state) {
+              switch (state) {
+                case ImagePreviewConfirmed(:final photo):
+                  context.read<ImagePreviewCubit>().handOffToExplain();
+                  onConfirmed(photo);
+                case ImagePreviewFailed():
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(context.strings.previewErrorMessage),
+                      ),
+                    );
+                case ImagePreviewReady():
+                case ImagePreviewProcessing():
+                  break;
+              }
+            },
+            builder: (context, state) {
+              final isProcessing = state is ImagePreviewProcessing;
+              return SafeArea(
+                child: Column(
+                  children: [
+                    _TopBar(
+                      onRotate: isProcessing
                           ? null
-                          : context.read<ImagePreviewCubit>().updateCrop,
+                          : context.read<ImagePreviewCubit>().rotateClockwise,
                     ),
-                  ),
-                  _ActionBar(
-                    onContinue: isProcessing
-                        ? null
-                        : context.read<ImagePreviewCubit>().confirm,
-                  ),
-                ],
-              ),
-            );
-          },
+                    Expanded(
+                      child: _ImageArea(
+                        imagePath: imagePath,
+                        quarterTurns: state.quarterTurns,
+                        cropRect: state.cropRect,
+                        isProcessing: isProcessing,
+                        onCropChanged: isProcessing
+                            ? null
+                            : context.read<ImagePreviewCubit>().updateCrop,
+                      ),
+                    ),
+                    _ActionBar(
+                      onContinue: isProcessing
+                          ? null
+                          : context.read<ImagePreviewCubit>().confirm,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

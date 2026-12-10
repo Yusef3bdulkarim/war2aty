@@ -9,6 +9,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
 import '../../core/reminders/reminder.dart';
 import '../../core/voice/voice_playback_cubit.dart';
+import '../../core/widgets/user_activity_scope.dart';
 import '../../features/capture/domain/entities/capture_source.dart';
 import '../../features/capture/domain/entities/captured_photo.dart';
 import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -172,10 +173,20 @@ GoRouter createAppRouter({
 
           return BlocProvider<PaperFailureCubit>(
             create: (_) => getIt<PaperFailureCubit>(param1: kind),
-            child: PaperFailureScreen(
-              kind: kind,
-              onRetry: () => _handleFailureRetry(context, source),
-              onHome: () => _handleFailureHome(context),
+            child: Builder(
+              builder: (scopeContext) {
+                final cubit = scopeContext.read<PaperFailureCubit>();
+                return UserActivityScope(
+                  onActivity: cubit.userActed,
+                  onHidden: cubit.appHidden,
+                  onShown: cubit.appShown,
+                  child: PaperFailureScreen(
+                    kind: kind,
+                    onRetry: () => _handleFailureRetry(context, source),
+                    onHome: () => _handleFailureHome(context),
+                  ),
+                );
+              },
             ),
           );
         },

@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done, T52c and T52d cancelled (F42 replaces Live and re-voices the fixed lines); run 2 added T52f
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b, T52e and T52f done, T52c and T52d cancelled (F42 replaces Live and re-voices the fixed lines); run 2 added T52f
 
 ## Why this feature exists
 
@@ -1210,7 +1210,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       `F37-voice-lines.md`, the owner runs
       `supabase/tools/generate-voice-lines.ts --only=crop_continue`,
       `voice_line_test` green. *Re-run:* 2.4. *Not re-run: cancelled.*
-- [ ] **T52e** **New behaviour (owner, 2026-12-10).** A screen that is waiting
+- [x] **T52e** **New behaviour (owner, 2026-12-10).** A screen that is waiting
       for the user re-speaks its fixed line after 10 s with no action
       (crop's `crop_continue` first; the owner wants the same "anywhere a
       line asks the user to do something"). Built after T52a, on the same
@@ -1218,6 +1218,31 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       (once, or every 10 s), what counts as "an action" (a tap, a drag, a
       rotate), and that a repeat never starts under a reading (D11).
       *Re-run:* 2.4 and every failure-screen row.
+      > **Done (2026-12-10).** Plan agreed with the owner first: **three
+      > screens** repeat their line — crop (`crop_continue`), the offline
+      > failure (`fail_offline`) and the service failure (`fail_service`);
+      > `fail_limit` is said once (nothing to do on that screen today), and
+      > the result screen's voice-failure lines are untouched. **At most two
+      > repeats**, each **10 s after the previous line ended**. **Any touch
+      > on the screen** (tap, drag, rotate, scroll) restarts the 10 s;
+      > leaving the screen or confirming ends the repeats; the app going to
+      > the background cancels the wait and coming back restarts it without
+      > speaking at once. New `RemindWithFixedLine` in `core/voice/usecases`
+      > (one per screen, `registerFactory`) speaks with `playToEnd` and
+      > owns the timer; a generation counter makes a stop, or a stop during
+      > the line, schedule nothing. `UserActivityScope` in `core/widgets`
+      > (a translucent `Listener` + `AppLifecycleListener` onHide/onShow)
+      > reports touches and visibility; the preview screen wraps its body,
+      > the failure route wraps `PaperFailureScreen`. Both screens are only
+      > ever left by `go`/`pushReplacement`/`pop` (the crop help button has
+      > no action yet), so no repeat can sound over another screen. Known
+      > edge: a failed rotate/crop export leaves the crop screen without
+      > repeats (the confirm already stopped them). *Tests:* 13 for the
+      > reminder (fake async), 6 on `PaperFailureCubit`, 4 on
+      > `ImagePreviewCubit`, 2 widget tests for the scope; the preview
+      > screen test holds its line open so no repeat timer outlives the tree.
+      > Gate: `flutter analyze` 13 infos, all in untouched files;
+      > `flutter test` **3289 passed / 0 failed**.
 - [x] **T52f** **Found in run 2 (owner added it, 2026-12-10).** `explain`
       can return a date card whose `text` is only a label. Paper `5a6feb03`
       («خطاب ملكي»): `date_text` = «التاريخ», `date_day` = 2000-05-29. The

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/entities/unit_rect.dart';
@@ -37,7 +38,9 @@ Future<_Result> _pumpPreview(
     rotate: RotateImage(rotator ?? FakeImageRotator()),
     cropImage: CropImage(cropper ?? FakeImageCropper()),
     cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
-    speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
+    reminder: RemindWithFixedLine(
+      SpeakFixedLine(FakeFixedLinePlayer()..playToEndGate = Completer<void>()),
+    ),
   );
   addTearDown(cubit.close);
 
