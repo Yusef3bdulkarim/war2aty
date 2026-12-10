@@ -1,0 +1,17 @@
+model_repo: oddadmix/tiny-voca-neural-egyptian-code-switching
+model_revision: 608ae27657690b44f18559a44f68b743e7c5604e
+source: espeak-ng-arz.tar.gz sha256 d6d1c6444acd0263b2aebcebf87fe516e3a8708fed012af8607ecb8044e9030f
+emcc: emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.4 (77bd61788958e87dc61248b1b6675294bcc46290)
+brotli: brotli 1.1.0
+outputs:
+8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  ./COPYING
+73416239950f54a37e7e2aa9681c0c76f5dc073df9b3bc1cb863d15b690d63ea  ./NOTICE.md
+eb56dfe1f29e96f9f0db7b93beb9e3d5d0b8b757b697e50e6065b86de1f39eb8  ./espeak-ng-data/arz_dict
+95c277e45a5a256327034d1651a600249585ab06c397aac930974de446869ca1  ./espeak-ng-data/arz_dict.br
+c4ff28c76c30cf7d9f07643e08ec39e68769ef648098269b5c0ab7731218e219  ./espeak-ng-data/intonations
+59ed79fe682637977eafa3b05274dbaa08063de819a9ebfa58611163f3d91444  ./espeak-ng-data/lang/sem/arz
+fbf85d4b2d5ed7f0da20e22a3063cfb2ad0bb36cfb322d5e21a2e9710ad509b7  ./espeak-ng-data/phondata
+f541505b0fc3644afc6432d472a630cfe03ab142c5c3b35d00b73c15eb73c7ce  ./espeak-ng-data/phonindex
+77948f74514362e38a0cac8bb6f64dbd42843c612d8c3b1ebf1b7b2459b30322  ./espeak-ng-data/phontab
+cf5abab6c54ea1888b11214e6be6b6f472c2d8c6ebc097e48268644b3ac21f9b  ./phonemizer.mjs
+93ed4d248102bad3adb7a7b9e7d0e48784ff5ed3801697805080d3305cc37c3d  ./phonemizer.wasm

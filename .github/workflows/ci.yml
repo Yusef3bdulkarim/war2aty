@@ -105,4 +105,4 @@ jobs:
       # never needs a key — and the live-analysis test stays opt-in behind
       # RUN_LIVE_ANALYSIS, which is never set here: it would spend real quota.
       - name: deno test
-        run: deno test --allow-env --allow-net supabase/tests
+        run: deno test --allow-env --allow-net --allow-read supabase/tests

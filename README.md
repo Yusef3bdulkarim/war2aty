@@ -191,7 +191,7 @@ quotas, incidents — is [docs/OPERATIONS.md](docs/OPERATIONS.md).
 dart format --set-exit-if-changed .
 flutter analyze
 flutter test
-deno test --allow-env --allow-net supabase/tests
+deno test --allow-env --allow-net --allow-read supabase/tests
 ```
 
 All four run in CI on every pull request. The backend's integration tests skip

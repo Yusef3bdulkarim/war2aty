@@ -121,7 +121,7 @@ supabase stop                                     # stop (keeps data)
 supabase stop --no-backup                         # stop + wipe local data
 supabase db reset                                 # re-apply every migration
 supabase functions serve --env-file supabase/.env # hot-reload functions
-deno test --allow-env --allow-net supabase/tests  # backend tests
+deno test --allow-env --allow-net --allow-read supabase/tests  # backend tests
 deno fmt supabase/functions supabase/tests        # format
 deno lint supabase/functions supabase/tests       # lint
 ```
