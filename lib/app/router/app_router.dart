@@ -5,37 +5,43 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/audio/audio_reader_cubit.dart';
-import '../../core/documents/recent_document.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
 import '../../core/reminders/reminder.dart';
-import '../../core/storage/analysis_session.dart';
-import '../../core/usage/usage_hint_holder.dart';
-import '../../core/usage/usecases/get_daily_usage.dart';
-import '../../features/analysis/domain/entities/analysis_source.dart';
-import '../../features/analysis/presentation/cubit/analysis_result_cubit.dart';
-import '../../features/analysis/presentation/cubit/analysis_result_state.dart';
-import '../../features/analysis/presentation/cubit/ocr_review_cubit.dart';
-import '../../features/analysis/presentation/image_analysis_session_holder.dart';
-import '../../features/analysis/presentation/screens/analysis_result_screen.dart';
-import '../../features/analysis/presentation/screens/ocr_review_screen.dart';
+import '../../core/voice/voice_playback_cubit.dart';
+import '../../core/widgets/user_activity_scope.dart';
 import '../../features/capture/domain/entities/capture_source.dart';
+import '../../features/capture/domain/entities/captured_photo.dart';
+import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
 import '../../features/capture/presentation/cubit/camera_capture_cubit.dart';
 import '../../features/capture/presentation/cubit/camera_permission_cubit.dart';
+import '../../features/capture/presentation/cubit/capture_gate_cubit.dart';
+import '../../features/capture/presentation/cubit/capture_gate_state.dart';
 import '../../features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import '../../features/capture/presentation/cubit/image_preview_cubit.dart';
 import '../../features/capture/presentation/screens/camera_capture_screen.dart';
 import '../../features/capture/presentation/screens/camera_permission_gate.dart';
 import '../../features/capture/presentation/screens/gallery_picker_screen.dart';
 import '../../features/capture/presentation/screens/image_preview_screen.dart';
+import '../../features/explain/domain/entities/paper_failure_kind.dart';
+import '../../features/explain/domain/services/paper_explain_runner.dart';
+import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
+import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
+import '../../features/explain/presentation/cubit/paper_waiting_state.dart';
+import '../../features/explain/presentation/paper_retry_holder.dart';
+import '../../features/explain/presentation/screens/paper_failure_screen.dart';
+import '../../features/explain/presentation/screens/paper_waiting_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
-import '../../features/ocr/presentation/cubit/ocr_processing_cubit.dart';
-import '../../features/ocr/presentation/ocr_session_holder.dart';
-import '../../features/ocr/presentation/screens/ocr_processing_screen.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_state.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
+import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
+import '../../features/paper/presentation/cubit/paper_speed_cubit.dart';
+import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
+import '../../features/paper/presentation/screens/paper_screen.dart';
+import '../../features/paper/presentation/widgets/paper_voice_starter.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminders_cubit.dart';
@@ -46,14 +52,10 @@ import '../../features/reminders/presentation/screens/reminder_success_screen.da
 import '../../features/reminders/presentation/screens/reminders_list_screen.dart';
 import '../../features/saved_papers/presentation/cubit/document_details_cubit.dart';
 import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
-import '../../features/saved_papers/presentation/cubit/save_document_cubit.dart';
 import '../../features/saved_papers/presentation/screens/document_details_screen.dart';
 import '../../features/saved_papers/presentation/screens/documents_list_screen.dart';
-import '../../features/saved_papers/presentation/widgets/save_document_listener.dart';
-import '../../features/saved_papers/presentation/widgets/save_mode_sheet.dart';
 import '../../features/settings/presentation/screens/privacy_policy_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
-import '../dev/voice_harness_screen.dart';
 import '../di/service_locator.dart';
 import '../launch_status.dart';
 import '../shell/scaffold_with_nav_bar.dart';
@@ -68,19 +70,12 @@ abstract final class AppRoutes {
   static const String settingsPrivacyPolicy = '/settings/privacy-policy';
   static const String capture = '/capture';
   static const String preview = '/preview';
-  static const String ocr = '/ocr';
-  static const String ocrReview = '/ocr-review';
-  static const String result = '/result';
   static const String documentDetails = '/documents';
+  static const String paperFailure = '/paper-failure';
+  static const String paperWaiting = '/paper-waiting';
+  static const String paper = '/paper';
   static const String reminderManual = '/reminders/manual';
   static const String reminderSuccess = '/reminders/success';
-
-  /// F37-T21's voice harness — **dev builds only**.
-  ///
-  /// The route is only added to the router when `AppEnvironment.isDev`, so in
-  /// a release build this path resolves to nothing. The constant itself is
-  /// unconditional because the guard test needs to name it.
-  static const String devVoiceHarness = '/dev/voice';
 
   /// The first-run flow, which sits outside the bottom-nav shell.
   static const Set<String> firstRun = {onboarding};
@@ -98,6 +93,22 @@ abstract final class AppRoutes {
   /// kills and restores the app mid-scan.
   static String captureWith(CaptureSource source) =>
       '$capture?source=${source.name}';
+
+  static String paperFailureWith(
+    PaperFailureKind kind, {
+    CaptureSource? source,
+  }) => Uri(
+    path: paperFailure,
+    queryParameters: {
+      'kind': kind.name,
+      if (source != null) 'source': source.name,
+    },
+  ).toString();
+
+  static String paperWith(String id, {bool fresh = false}) => Uri(
+    path: '$paper/$id',
+    queryParameters: {if (fresh) 'fresh': '1'},
+  ).toString();
 
   /// The crop/rotate preview for the acquired image at [imagePath].
   ///
@@ -117,34 +128,15 @@ abstract final class AppRoutes {
 /// [launchStatus] hears from the first screen the app opens on once it has its
 /// content, so the launch screen lifts on a whole Home rather than a half-drawn
 /// one (F28-T07).
-/// [devVoiceHarness] adds F37-T21's voice harness route **and opens on it**.
-/// The one real caller passes `env.isDev && bool.fromEnvironment('VOICE_HARNESS')`,
-/// so it takes a dev build *and* a run that asked for it:
-///
-/// ```
-/// flutter run --flavor dev -t lib/main_dev.dart --dart-define=VOICE_HARNESS=true
-/// ```
-///
-/// It defaults to **false** so a test, or any future caller that forgets,
-/// cannot ship it — the route is absent from the router rather than merely
-/// unreachable, and no product screen carries a link to it.
 GoRouter createAppRouter({
   required OnboardingCubit onboardingGate,
   LaunchStatus? launchStatus,
-  bool devVoiceHarness = false,
 }) {
   return GoRouter(
-    // F37-T21: a run that asked for the harness opens on it. Nothing else
-    // changes, and on any normal run this is `home` as before.
-    initialLocation: devVoiceHarness
-        ? AppRoutes.devVoiceHarness
-        : AppRoutes.home,
+    initialLocation: AppRoutes.home,
     refreshListenable: _CubitListenable(onboardingGate.stream),
-    redirect: (context, state) => _firstRunRedirect(
-      onboardingGate.state,
-      state.matchedLocation,
-      devVoiceHarness: devVoiceHarness,
-    ),
+    redirect: (context, state) =>
+        _firstRunRedirect(onboardingGate.state, state.matchedLocation),
     // Lets a screen notice it has been popped back onto (see
     // `appRouteObserver`'s doc) — used by the camera and gallery capture
     // screens to re-arm themselves instead of showing a stale, already
@@ -169,6 +161,36 @@ GoRouter createAppRouter({
           CaptureSource.parse(state.uri.queryParameters['source']),
         ),
       ),
+      GoRoute(
+        path: AppRoutes.paperFailure,
+        builder: (context, state) {
+          final kindName = state.uri.queryParameters['kind'];
+          final kind = PaperFailureKind.values.asNameMap()[kindName];
+          if (kind == null) return const _BackToHome();
+
+          final sourceName = state.uri.queryParameters['source'];
+          final source = CaptureSource.values.asNameMap()[sourceName];
+
+          return BlocProvider<PaperFailureCubit>(
+            create: (_) => getIt<PaperFailureCubit>(param1: kind),
+            child: Builder(
+              builder: (scopeContext) {
+                final cubit = scopeContext.read<PaperFailureCubit>();
+                return UserActivityScope(
+                  onActivity: cubit.userActed,
+                  onHidden: cubit.appHidden,
+                  onShown: cubit.appShown,
+                  child: PaperFailureScreen(
+                    kind: kind,
+                    onRetry: () => _handleFailureRetry(context, source),
+                    onHome: () => _handleFailureHome(context),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
       // Pushed on top of the capture route: retake pops back to the camera or
       // picker; confirm leaves the flow. Full-screen, outside the shell.
       GoRoute(
@@ -179,194 +201,95 @@ GoRouter createAppRouter({
             create: (_) => getIt<ImagePreviewCubit>(param1: path),
             child: ImagePreviewScreen(
               imagePath: path,
-              onSessionCreated: (session) =>
-                  context.pushReplacement(AppRoutes.ocr, extra: session),
-              // The on-device OCR screen is skipped on this route (F13
-              // locked decision #1) — but unlike before F14, the online
-              // route still stops at an OCR review before analysis: the
-              // review screen reads the corrected photo back out of
-              // `ImageAnalysisSessionHolder` and runs the online reading itself.
-              onOnlineReady: (_) =>
-                  context.pushReplacement(AppRoutes.ocrReview),
+              onConfirmed: (photo) {
+                getIt<PaperRetryHolder>().photo = photo;
+                context.pushReplacement(AppRoutes.paperWaiting, extra: photo);
+              },
               onRetake: context.pop,
             ),
           );
         },
       ),
       GoRoute(
-        path: AppRoutes.ocr,
+        path: AppRoutes.paperWaiting,
         builder: (context, state) {
-          final session = state.extra as AnalysisSession?;
-          if (session == null) return const _BackToHome();
-          return BlocProvider<OcrProcessingCubit>(
-            create: (_) =>
-                getIt<OcrProcessingCubit>(param1: session)..process(),
-            // The builder's own `context` sits *above* this provider, so a
-            // `read` on it cannot find the cubit. This [Builder] puts the
-            // callbacks' context below it — without one, continuing threw
-            // `ProviderNotFoundException` and the button did nothing.
-            child: Builder(
-              builder: (context) => OcrProcessingScreen(
-                // Auto-navigates on OCR completion: stores the result in
-                // `OcrSessionHolder` and push-replaces to the unified
-                // review screen.
-                onCompleted: () {
-                  context.read<OcrProcessingCubit>().confirm();
-                  context.pushReplacement(AppRoutes.ocrReview);
-                },
-                // `go(home)` then `push(capture)` rather than
-                // `pushReplacement`: `pushReplacement` only swaps the current
-                // top route, leaving the original `/capture` entry `Home`
-                // pushed underneath still on the stack. Collapsing to Home
-                // first guarantees the stack is always `[Home, capture(new)]`,
-                // so Back from the fresh Camera can never resurface a stale,
-                // covered capture route.
-                onRetake: () {
-                  context.go(AppRoutes.home);
-                  context.push(AppRoutes.captureWith(CaptureSource.camera));
-                },
-                onPickAnother: () {
-                  context.go(AppRoutes.home);
-                  context.push(AppRoutes.captureWith(CaptureSource.gallery));
-                },
+          final photo = state.extra as CapturedPhoto?;
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (_, _) =>
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) context.go(AppRoutes.home);
+                }),
+            child: BlocProvider<PaperWaitingCubit>(
+              create: (_) => getIt<PaperWaitingCubit>(param1: photo),
+              child: Builder(
+                builder: (context) =>
+                    BlocListener<PaperWaitingCubit, PaperWaitingState>(
+                      listener: (context, waitingState) {
+                        switch (waitingState) {
+                          case PaperWaitingNavigateToPaper(:final paperId):
+                            getIt<PaperRetryHolder>().clear();
+                            context.pushReplacement(
+                              AppRoutes.paperWith(paperId, fresh: true),
+                            );
+                          case PaperWaitingFailed(:final kind):
+                            context.pushReplacement(
+                              AppRoutes.paperFailureWith(kind),
+                            );
+                          case PaperWaitingInProgress():
+                            break;
+                        }
+                      },
+                      child: const PaperWaitingScreen(),
+                    ),
               ),
             ),
           );
         },
       ),
-      // The unified OCR review screen — serves both the online route (the
-      // online reading runs here) and the offline route (Tesseract already finished on
-      // `/ocr`, result handed off via `OcrSessionHolder`). Also outside the
-      // shell, like the routes either side of it.
       GoRoute(
-        path: AppRoutes.ocrReview,
+        path: '${AppRoutes.paper}/:id',
         builder: (context, state) {
-          // Detect whether we arrived from the offline or online path.
-          // Only one holder is ever populated at a time — `ImagePreviewCubit`
-          // clears both before populating the route it chose.
-          final ocrHandoff = getIt<OcrSessionHolder>();
-          final onlineHandoff = getIt<ImageAnalysisSessionHolder>();
-
-          final AnalysisSession? session;
-          final OcrReviewCubit cubit;
-
-          if (ocrHandoff.session != null && ocrHandoff.result != null) {
-            // Offline path: OCR already ran on `/ocr`.
-            session = ocrHandoff.session;
-            cubit = getIt<OcrReviewCubit>(
-              instanceName: 'offline',
-              param1: session,
-              param2: ocrHandoff.result,
-            )..loadOffline(ocrHandoff.result!);
-          } else if (onlineHandoff.session != null &&
-              onlineHandoff.photo != null) {
-            // Online path: the online reading runs inside the cubit.
-            session = onlineHandoff.session;
-            cubit = getIt<OcrReviewCubit>(
-              param1: session,
-              param2: onlineHandoff.photo,
-            )..runOcr();
-          } else {
-            return const _BackToHome();
-          }
-
+          final id = state.pathParameters['id'];
+          if (id == null) return const _BackToHome();
+          final fresh = state.uri.queryParameters['fresh'] == '1';
           return MultiBlocProvider(
             providers: [
-              BlocProvider<OcrReviewCubit>(create: (_) => cubit),
-              BlocProvider<AudioReaderCubit>(
-                create: (_) => getIt<AudioReaderCubit>(),
+              BlocProvider<PaperScreenCubit>(
+                create: (_) =>
+                    getIt<PaperScreenCubit>(param1: id, param2: fresh)..start(),
+              ),
+              BlocProvider<PhoneDialerCubit>(
+                create: (_) => getIt<PhoneDialerCubit>(),
+              ),
+              BlocProvider<VoicePlaybackCubit>(
+                create: (_) => getIt<VoicePlaybackCubit>(),
+              ),
+              BlocProvider<PaperVoiceFailureCubit>(
+                create: (_) => getIt<PaperVoiceFailureCubit>(),
+              ),
+              BlocProvider<PaperSpeedCubit>(
+                create: (_) => getIt<PaperSpeedCubit>()..load(),
               ),
             ],
-            // Same reasoning as the `/ocr` route's `Builder` above: the
-            // callbacks need a `context` below the provider to `read` it.
-            child: Builder(
-              builder: (context) => OcrReviewScreen(
-                // Replaces this route: once the approved text is on its way
-                // to Groq (online) or the result screen (offline) there is
-                // no going back to the OCR review of it.
-                onAnalyze: () {
-                  final reviewCubit = context.read<OcrReviewCubit>();
-                  final extraction = reviewCubit.buildReviewedResult();
-                  // The re-extracted result, not the server's original
-                  // candidates — see `buildReviewedResult`'s doc (locked
-                  // correction #1).
-                  getIt<OcrSessionHolder>().set(session!, extraction);
-                  reviewCubit.cleanupImage();
-                  context.pushReplacement(AppRoutes.result);
-                },
-                // See the `/ocr` route's `onRetake` above for why this is
-                // `go(home)` + `push(capture)` rather than `pushReplacement`.
-                onRetake: () {
-                  context.read<OcrReviewCubit>().cleanupImage();
-                  context.go(AppRoutes.home);
-                  context.push(AppRoutes.captureWith(CaptureSource.camera));
-                },
-                onPickAnother: () {
-                  context.read<OcrReviewCubit>().cleanupImage();
-                  context.go(AppRoutes.home);
-                  context.push(AppRoutes.captureWith(CaptureSource.gallery));
-                },
-              ),
-            ),
-          );
-        },
-      ),
-      // Also outside the shell: the result belongs to the scan the user just
-      // finished, and it is left through its own back control.
-      GoRoute(
-        path: AppRoutes.result,
-        builder: (context, state) {
-          // Picked up from a hand-off holder rather than from `extra`, which
-          // the OS drops when it kills and restores the app — and redoing OCR
-          // silently would be expensive. Both routes arrive here through the
-          // OCR review, which leaves the reviewed text in `OcrSessionHolder`:
-          // every analysis is text (F20-T19).
-          final ocrHandoff = getIt<OcrSessionHolder>();
-          final session = ocrHandoff.session;
-          final ocrExtraction = ocrHandoff.result;
-          if (session == null || ocrExtraction == null) {
-            return const _BackToHome();
-          }
-          final AnalysisSource source = OcrAnalysisSource(ocrExtraction);
-          return _UsageHintOnLeave(
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider<AnalysisResultCubit>(
-                  create: (_) => getIt<AnalysisResultCubit>(
-                    param1: session,
-                    param2: source,
-                  )..analyze(),
-                ),
-                BlocProvider<SaveDocumentCubit>(
-                  create: (_) => getIt<SaveDocumentCubit>(),
-                ),
-                BlocProvider<AudioReaderCubit>(
-                  create: (_) => getIt<AudioReaderCubit>(),
-                ),
-              ],
-              child: SaveDocumentListener(
-                // Under both providers: the save reads what the analysis
-                // produced, and this is the only place that knows about both.
-                child: Builder(
-                  builder: (context) => AnalysisResultScreen(
-                    // The remaining-analyses hint is stored by
-                    // `_UsageHintOnLeave` above, on this exit and every other.
-                    onClose: () => context.go(AppRoutes.home),
-                    // See the `/ocr` route's `onRetake` above for why this is
-                    // `go(home)` + `push(capture)` rather than `pushReplacement`.
-                    onCaptureAnother: () {
-                      context.go(AppRoutes.home);
-                      context.push(AppRoutes.captureWith(CaptureSource.camera));
-                    },
-                    // Same shape as `onCaptureAnother`, into the gallery
-                    // (F23 #5).
-                    onPickFromGallery: () {
-                      context.go(AppRoutes.home);
-                      context.push(
-                        AppRoutes.captureWith(CaptureSource.gallery),
-                      );
-                    },
-                    onSave: () => unawaited(_saveResult(context, session)),
+            child: PopScope(
+              canPop: !fresh,
+              onPopInvokedWithResult: (didPop, _) {
+                if (didPop) return;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) context.go(AppRoutes.home);
+                });
+              },
+              child: PaperVoiceStarter(
+                fresh: fresh,
+                child: PaperScreen(
+                  onBack: () => context.go(AppRoutes.home),
+                  onRemind: (eventDate, eventMinuteOfDay) => context.push(
+                    AppRoutes.reminderManual,
+                    extra: ManualReminderSeed(
+                      eventDate: eventDate,
+                      eventMinuteOfDay: eventMinuteOfDay,
+                    ),
                   ),
                 ),
               ),
@@ -374,9 +297,8 @@ GoRouter createAppRouter({
           );
         },
       ),
-      // Also outside the shell, like the result route it shares a layout
-      // with: opened from a row in the list, and left through its own back
-      // control rather than the bottom nav.
+      // Also outside the shell: opened from a row in the list, and left
+      // through its own back control rather than the bottom nav.
       GoRoute(
         path: '${AppRoutes.documentDetails}/:id',
         builder: (context, state) {
@@ -388,17 +310,15 @@ GoRouter createAppRouter({
               BlocProvider<DocumentDetailsCubit>(
                 create: (_) => getIt<DocumentDetailsCubit>(param1: id)..start(),
               ),
-              // Mirrors the `/result` route: the details screen grew its own
-              // Listen action and mini-player (F08 follow-up), reusing the
-              // same reader.
+              // The details screen grew its own Listen action and mini-player
+              // (F08 follow-up), reusing the same reader.
               BlocProvider<AudioReaderCubit>(
                 create: (_) => getIt<AudioReaderCubit>(),
               ),
             ],
             // The outer `context` sits *above* this provider, so callbacks
-            // built from it can't `read` the cubit — the same
-            // `ProviderNotFoundException` trap the `/ocr` and `/ocr-review`
-            // routes above already work around. This [Builder] gives the
+            // built from it can't `read` the cubit — a
+            // `ProviderNotFoundException` trap. This [Builder] gives the
             // callbacks a context from below the provider instead.
             child: Builder(
               builder: (context) => DocumentDetailsScreen(onClose: context.pop),
@@ -476,13 +396,6 @@ GoRouter createAppRouter({
         path: AppRoutes.settingsPrivacyPolicy,
         builder: (context, state) => PrivacyPolicyScreen(onClose: context.pop),
       ),
-      // F37-T21. Outside the shell, like the privacy policy: it is a tool, not
-      // a destination. Present only in dev — see `createAppRouter`'s doc.
-      if (devVoiceHarness)
-        GoRoute(
-          path: AppRoutes.devVoiceHarness,
-          builder: (context, state) => const VoiceHarnessScreen(),
-        ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ScaffoldWithNavBar(navigationShell: navigationShell),
@@ -491,23 +404,54 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => BlocProvider<HomeCubit>(
-                  create: (_) => getIt<HomeCubit>()..start(),
-                  // Pushed, not switched to: the user comes back to Home when
-                  // the scan is done or cancelled, and Home keeps its scroll
-                  // position and its live streams while they are away.
-                  child: HomeScreen(
-                    onContentLoaded: launchStatus?.markFirstScreenReady,
-                    onScan: () => context.push(
-                      AppRoutes.captureWith(CaptureSource.camera),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider<HomeCubit>(
+                      create: (_) => getIt<HomeCubit>()..start(),
                     ),
-                    onPickImage: () => context.push(
-                      AppRoutes.captureWith(CaptureSource.gallery),
+                    BlocProvider<CaptureGateCubit>(
+                      create: (_) => getIt<CaptureGateCubit>(),
                     ),
-                    onOpenDocument: (document) => context.push(
-                      AppRoutes.documentDetailsWith(document.id),
+                  ],
+                  child: BlocListener<CaptureGateCubit, CaptureGateState>(
+                    listenWhen: (_, current) => current is! CaptureGateIdle,
+                    listener: (context, gateState) {
+                      switch (gateState) {
+                        case CaptureGateOpen(:final source):
+                          context.push(AppRoutes.captureWith(source));
+                        case CaptureGateOffline(:final source):
+                          context.push(
+                            AppRoutes.paperFailureWith(
+                              PaperFailureKind.offline,
+                              source: source,
+                            ),
+                          );
+                        case CaptureGateServiceOff(:final source):
+                          context.push(
+                            AppRoutes.paperFailureWith(
+                              PaperFailureKind.serviceProblem,
+                              source: source,
+                            ),
+                          );
+                        case CaptureGateIdle():
+                          break;
+                      }
+                    },
+                    child: Builder(
+                      builder: (context) => HomeScreen(
+                        onContentLoaded: launchStatus?.markFirstScreenReady,
+                        onScan: () => context.read<CaptureGateCubit>().check(
+                          CaptureSource.camera,
+                        ),
+                        onPickImage: () => context
+                            .read<CaptureGateCubit>()
+                            .check(CaptureSource.gallery),
+                        onOpenDocument: (document) => context.push(
+                          AppRoutes.documentDetailsWith(document.id),
+                        ),
+                        onSeeAllDocuments: () => context.go(AppRoutes.saved),
+                      ),
                     ),
-                    onSeeAllDocuments: () => context.go(AppRoutes.saved),
                   ),
                 ),
               ),
@@ -577,27 +521,38 @@ GoRouter createAppRouter({
 /// Returning `null` means "stay here". An unresolved gate is treated like a
 /// first run: the app only builds the router once the flag is known, so that
 /// branch is a safety net rather than a state the user can reach.
-String? _firstRunRedirect(
-  OnboardingState gate,
-  String location, {
-  required bool devVoiceHarness,
-}) {
-  // F37-T21. The harness is a tool, not part of the product flow: sending it
-  // through the first-run gate would mean completing onboarding before the
-  // device checklist could be run on a fresh install.
-  //
-  // Gated on the same flag that registers the route, so the exemption exists
-  // only where the route does. Unconditional, it would read as though a
-  // release build had a path out of onboarding — it does not, since no route
-  // matches — but a reader would have to check two functions to know that.
-  if (devVoiceHarness && location == AppRoutes.devVoiceHarness) return null;
-
+String? _firstRunRedirect(OnboardingState gate, String location) {
   final inFirstRun = AppRoutes.firstRun.contains(location);
   return switch (gate) {
     OnboardingUnknown() ||
     OnboardingRequired() => inFirstRun ? null : AppRoutes.onboarding,
     OnboardingCompleted() => inFirstRun ? AppRoutes.home : null,
   };
+}
+
+void _handleFailureRetry(BuildContext context, CaptureSource? source) {
+  final holder = getIt<PaperRetryHolder>();
+  final photo = holder.photo;
+  holder.clear();
+  if (photo != null) {
+    getIt<PaperExplainRunner>().start(photo);
+    context.go(AppRoutes.paperWaiting);
+  } else if (source != null) {
+    context.go(AppRoutes.home);
+    context.push(AppRoutes.captureWith(source));
+  } else {
+    context.go(AppRoutes.home);
+  }
+}
+
+void _handleFailureHome(BuildContext context) {
+  final holder = getIt<PaperRetryHolder>();
+  final photo = holder.photo;
+  holder.clear();
+  if (photo != null) {
+    unawaited(getIt<CleanupCaptureFiles>()([photo.path]));
+  }
+  context.go(AppRoutes.home);
 }
 
 /// The entry point of the capture flow, for the source the user chose.
@@ -659,10 +614,9 @@ Widget _galleryPicker(BuildContext context) {
 
 /// Sends the user back to Home, one frame after this builds.
 ///
-/// The scan routes carry their subject with them — a session, an OCR result —
-/// and reaching one without it means the flow was restored or deep-linked into
-/// halfway through. There is nothing to show, so the route bounces instead of
-/// rendering an empty screen.
+/// The scan routes carry their subject with them, and reaching one without it
+/// means the flow was restored or deep-linked into halfway through. There is
+/// nothing to show, so the route bounces instead of rendering an empty screen.
 class _BackToHome extends StatelessWidget {
   const _BackToHome();
 
@@ -673,82 +627,6 @@ class _BackToHome extends StatelessWidget {
     });
     return const SizedBox.shrink();
   }
-}
-
-/// Hands the analysis on screen to the save action.
-///
-/// The result screen exposes a plain callback, so the two cubits are joined
-/// here rather than inside either feature: analysis produces the paper, saved
-/// papers keeps it, and neither has to import the other.
-///
-/// Asks which mode to save in first (F08-T04) — the picture is only ever kept
-/// because the sheet's own confirm button was pressed, never as a default.
-Future<void> _saveResult(BuildContext context, AnalysisSession session) async {
-  final state = context.read<AnalysisResultCubit>().state;
-  // The save button only exists on a ready result; this guards the case where
-  // the state moved on between the tap and this frame.
-  if (state is! AnalysisResultReady) return;
-
-  final mode = await showSaveModeSheet(context);
-  if (mode == null || !context.mounted) return;
-
-  await context.read<SaveDocumentCubit>().save(
-    analysis: state.result.analysis,
-    extractedText: state.result.extractedText,
-    imagePath: mode == DocumentStorageMode.withImage ? session.imagePath : null,
-  );
-}
-
-/// Stores the remaining-analyses hint when the result route leaves the tree
-/// (F26-T04) — the back arrow, the system back, «صوّر ورقة تانية» / «اختار
-/// من المعرض», or the reminder flow ending on a tab. Hooking each exit
-/// instead is how all but the arrow came to be missed.
-///
-/// Entering drops a hint still held from an earlier analysis — say the shell
-/// was covered by the camera when it arrived — so a stale count never shows
-/// ahead of this one's.
-class _UsageHintOnLeave extends StatefulWidget {
-  const _UsageHintOnLeave({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_UsageHintOnLeave> createState() => _UsageHintOnLeaveState();
-}
-
-class _UsageHintOnLeaveState extends State<_UsageHintOnLeave> {
-  @override
-  void initState() {
-    super.initState();
-    getIt<UsageHintHolder>().clear();
-  }
-
-  @override
-  void dispose() {
-    unawaited(_storeUsageHint());
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
-/// Reads today's cached quota and, when part of it has been used but some
-/// remains, stores the remaining count in [UsageHintHolder] so the nav shell
-/// can show it as a SnackBar.
-///
-/// Called as the result route leaves the tree. The read is a local DB look-up
-/// (sub-millisecond), so the SnackBar follows the transition closely.
-Future<void> _storeUsageHint() async {
-  final result = await getIt<GetDailyUsage>()();
-  result.when(
-    ok: (usage) {
-      if (usage != null && usage.hasQuotaLeft && usage.usedCount > 0) {
-        getIt<UsageHintHolder>().set(usage.remainingCount);
-      }
-    },
-    err: (_) {},
-  );
 }
 
 /// Adapts a Cubit's [Stream] to the [Listenable] `GoRouter` expects, so gate

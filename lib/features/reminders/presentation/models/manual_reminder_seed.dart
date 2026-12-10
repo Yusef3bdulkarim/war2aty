@@ -13,19 +13,13 @@
 /// `QuickReminderSlot` in `core/`: the form does not need to know that a
 /// seed came from a quick row rather than from anywhere else.
 final class ManualReminderSeed {
-  const ManualReminderSeed({
-    required this.eventDate,
-    required this.eventMinuteOfDay,
-  });
+  const ManualReminderSeed({required this.eventDate, this.eventMinuteOfDay});
 
   /// The calendar day, as the date pickers themselves produce one — only
   /// `year`/`month`/`day` are read downstream.
   final DateTime eventDate;
 
-  /// Minutes since midnight on [eventDate]. Required: a manual reminder's
-  /// time is mandatory, so a seed that omitted it would open a form that
-  /// still could not be saved.
-  final int eventMinuteOfDay;
+  final int? eventMinuteOfDay;
 
   @override
   bool operator ==(Object other) =>

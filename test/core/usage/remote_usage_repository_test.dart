@@ -35,7 +35,7 @@ final class _FakeRemote implements UsageRemoteDataSource {
     ),
   );
 
-  final Future<UsageApiResponse> Function() respond;
+  Future<UsageApiResponse> Function() respond;
   int calls = 0;
 
   @override
@@ -95,6 +95,19 @@ void main() {
       expect(result.valueOrNull!.remainingCount, 2);
     });
 
+    test(
+      'offline fallback carries unknown explain_enabled, not the last known value',
+      () async {
+        await repository(
+          _FakeRemote.ok({..._body, 'explain_enabled': true}),
+        ).syncUsage();
+
+        final result = await repository(_FakeRemote.offline()).syncUsage();
+
+        expect(result.valueOrNull!.explainEnabled, isNull);
+      },
+    );
+
     test('offline with nothing cached surfaces the network failure', () async {
       final result = await repository(_FakeRemote.offline()).syncUsage();
 
@@ -146,30 +159,39 @@ void main() {
       );
     });
 
-    test('online_ocr_enabled is read from the wire (F20-T17)', () async {
+    test('explain_enabled true is read from the wire', () async {
       final repo = repository(
-        _FakeRemote.ok({..._body, 'online_ocr_enabled': true}),
+        _FakeRemote.ok({..._body, 'explain_enabled': true}),
       );
 
-      expect((await repo.syncUsage()).valueOrNull!.onlineOcrEnabled, isTrue);
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isTrue);
     });
 
-    test('an absent online_ocr_enabled reads as off', () async {
+    test('explain_enabled false is read from the wire', () async {
+      final repo = repository(
+        _FakeRemote.ok({..._body, 'explain_enabled': false}),
+      );
+
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isFalse);
+    });
+
+    test('an absent explain_enabled reads as unknown, not false', () async {
       final repo = repository(_FakeRemote.ok());
 
-      expect((await repo.syncUsage()).valueOrNull!.onlineOcrEnabled, isFalse);
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isNull);
     });
 
     test(
-      'the retired azure_ocr_enabled never turns the online route on',
+      'a wrong-typed explain_enabled reads as unknown and keeps the quota',
       () async {
-        // It switched on a different provider (F20-T14). A server still sending
-        // it must not route anyone online.
         final repo = repository(
-          _FakeRemote.ok({..._body, 'azure_ocr_enabled': true}),
+          _FakeRemote.ok({..._body, 'explain_enabled': 'yes'}),
         );
 
-        expect((await repo.syncUsage()).valueOrNull!.onlineOcrEnabled, isFalse);
+        final usage = (await repo.syncUsage()).valueOrNull!;
+
+        expect(usage.explainEnabled, isNull);
+        expect(usage.dailyLimit, 3);
       },
     );
   });
@@ -183,12 +205,104 @@ void main() {
       expect(result.valueOrNull, isNull);
     });
 
+    test(
+      'a cached reading carries unknown explain_enabled, never false',
+      () async {
+        final repo = repository(
+          _FakeRemote.ok({..._body, 'explain_enabled': true}),
+        );
+        await repo.syncUsage();
+
+        final cached = (await repo.cachedUsage()).valueOrNull!;
+
+        expect(cached.explainEnabled, isNull);
+      },
+    );
+
     test('never hits the network', () async {
       final remote = _FakeRemote.ok();
 
       await repository(remote).cachedUsage();
 
       expect(remote.calls, 0);
+    });
+  });
+
+  group('lastKnownExplainEnabled', () {
+    test('starts at null on a fresh repository', () {
+      expect(repository(_FakeRemote.ok()).lastKnownExplainEnabled, isNull);
+    });
+
+    test('a fresh sync with a known value updates it', () async {
+      final repo = repository(
+        _FakeRemote.ok({..._body, 'explain_enabled': true}),
+      );
+
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isTrue);
+    });
+
+    test('a later fresh sync overwrites an earlier known value', () async {
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = repository(remote);
+      await repo.syncUsage();
+
+      remote.respond = () async => const UsageApiResponse(
+        statusCode: 200,
+        body: {..._body, 'explain_enabled': false},
+      );
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isFalse);
+    });
+
+    test('a fresh sync with an unknown value resets it to unknown', () async {
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = repository(remote);
+      await repo.syncUsage();
+
+      remote.respond = () async =>
+          const UsageApiResponse(statusCode: 200, body: _body);
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isNull);
+    });
+
+    test(
+      'a failed sync falling back to the cache leaves a known value as it was',
+      () async {
+        final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+        final repo = repository(remote);
+        await repo.syncUsage();
+
+        remote.respond = () async => throw DioException(
+          requestOptions: RequestOptions(path: '/get-usage'),
+          type: DioExceptionType.connectionError,
+        );
+        await repo.syncUsage();
+
+        expect(repo.lastKnownExplainEnabled, isTrue);
+      },
+    );
+
+    test('a failed sync with nothing cached for the day leaves a known value '
+        'as it was', () async {
+      var now = _now;
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = RemoteUsageRepository(remote, db, clock: () => now);
+      await repo.syncUsage();
+      expect(repo.lastKnownExplainEnabled, isTrue);
+
+      now = _now.add(const Duration(days: 1));
+      remote.respond = () async => throw DioException(
+        requestOptions: RequestOptions(path: '/get-usage'),
+        type: DioExceptionType.connectionError,
+      );
+      final result = await repo.syncUsage();
+
+      expect(result, isA<Err<DailyUsage, AppFailure>>());
+      expect(repo.lastKnownExplainEnabled, isTrue);
     });
   });
 

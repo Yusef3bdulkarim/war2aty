@@ -60,6 +60,7 @@ import 'package:war2aty/core/storage/analysis_session_storage.dart';
 import 'package:war2aty/core/storage/secure_storage_service.dart';
 import 'package:war2aty/core/usage/daily_usage.dart';
 import 'package:war2aty/core/usage/usage_repository.dart';
+import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/features/audio_reader/domain/entities/tts_event.dart';
 import 'package:war2aty/features/audio_reader/domain/services/reading_queue.dart';
 import 'package:war2aty/features/audio_reader/domain/services/text_to_speech_service.dart';
@@ -77,13 +78,13 @@ import 'package:war2aty/features/capture/domain/repositories/camera_permission_r
 import 'package:war2aty/features/capture/domain/services/camera_service.dart';
 import 'package:war2aty/features/capture/domain/services/capture_file_cleanup.dart';
 import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
+import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
-import 'package:war2aty/features/ocr/domain/entities/ocr_result.dart';
-import 'package:war2aty/features/ocr/domain/services/image_preprocessor.dart';
-import 'package:war2aty/features/ocr/domain/services/ocr_engine.dart';
+import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
 import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
 import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
 
@@ -570,6 +571,70 @@ final class FakeImageRotator implements ImageRotator {
   }
 }
 
+final class FakeImageDownscaler implements ImageDownscaler {
+  FakeImageDownscaler({
+    this.output = const CapturedPhoto('/tmp/downscaled.jpg'),
+    this.fails = false,
+  });
+
+  final CapturedPhoto output;
+  bool fails;
+
+  int downscaleCount = 0;
+  CapturedPhoto? lastPhoto;
+
+  @override
+  Future<Result<CapturedPhoto, AppFailure>> downscale(
+    CapturedPhoto photo,
+  ) async {
+    downscaleCount++;
+    lastPhoto = photo;
+    if (fails) return const Err(ImageProcessingFailure());
+    return Ok(output);
+  }
+}
+
+final class FakeExplainRepository implements ExplainRepository {
+  FakeExplainRepository({this.output, this.fails = false, this.failure});
+
+  ExplainOutcome? output;
+  bool fails;
+
+  AppFailure? failure;
+
+  Completer<void>? gate;
+
+  Object? thrown;
+
+  int explainCount = 0;
+  CapturedPhoto? lastPhoto;
+
+  @override
+  Future<Result<ExplainOutcome, AppFailure>> explain(
+    CapturedPhoto photo,
+  ) async {
+    explainCount++;
+    lastPhoto = photo;
+    final gate = this.gate;
+    if (gate != null) await gate.future;
+    final thrown = this.thrown;
+    if (thrown != null) throw thrown;
+    if (fails) return Err(failure ?? const AnalysisServiceFailure());
+    return Ok(output ?? _defaultExplainOutcome());
+  }
+}
+
+ExplainOutcome _defaultExplainOutcome() => (
+  explanation: PaperExplanation(
+    title: 'فاتورة كهرباء',
+    status: PaperStatus.success,
+    paragraphs: const ['الفقرة الأولى.'],
+    todo: const PaperTodo(required: true, text: 'روح لأقرب فرع'),
+  ),
+  sessionId: 'session-1',
+  explainSchemaVersion: '1.0',
+);
+
 /// Scriptable [ImageCropper] — no `image` package/isolate work.
 final class FakeImageCropper implements ImageCropper {
   FakeImageCropper({this.output, this.fails = false});
@@ -603,10 +668,6 @@ final class FakeImageCropper implements ImageCropper {
   }
 }
 
-/// Scriptable [ConnectivityService] — no platform channel.
-///
-/// Defaults to online. Set [fails] to model a plugin-channel error, which
-/// [DecideAnalysisRoute] treats as offline rather than letting it escape.
 final class FakeConnectivityService implements ConnectivityService {
   FakeConnectivityService({this.connected = true, this.fails = false});
 
@@ -695,13 +756,16 @@ final class FakeUsageRepository implements UsageRepository {
       Err(:final failure) => Err(failure),
     };
   }
+
+  @override
+  bool? lastKnownExplainEnabled;
 }
 
 /// A quota with [remaining] of [limit] analyses left today.
 DailyUsage usageWith({
   required int limit,
   required int remaining,
-  bool onlineOcrEnabled = false,
+  bool? explainEnabled,
 }) {
   final today = DateTime.utc(2026, 7, 22);
   return DailyUsage(
@@ -710,7 +774,7 @@ DailyUsage usageWith({
     usedCount: limit - remaining,
     remainingCount: remaining,
     resetsAt: today.add(const Duration(days: 1)),
-    onlineOcrEnabled: onlineOcrEnabled,
+    explainEnabled: explainEnabled,
   );
 }
 
@@ -1583,44 +1647,6 @@ final class FakeTextToSpeechService implements TextToSpeechService {
   Future<void> dispose() => _events.close();
 }
 
-/// Scriptable [OcrEngine] — the Tesseract plugin's boundary, with no plugin
-/// and no image behind it.
-///
-/// [text] is what a run recognizes; set [failure] to make every run fail.
-/// [runs] counts the recognitions, so a test can assert the phone read the
-/// page exactly once — or never (F20 §1).
-final class FakeOcrEngine implements OcrEngine {
-  FakeOcrEngine({this.text = 'فاتورة كهرباء', this.failure});
-
-  String text;
-  AppFailure? failure;
-
-  int runs = 0;
-  final List<String> imagePaths = [];
-
-  @override
-  Future<Result<OcrResult, AppFailure>> extractText(String imagePath) async {
-    runs++;
-    imagePaths.add(imagePath);
-    final failure = this.failure;
-    if (failure != null) return Err(failure);
-    return Ok(OcrResult(originalText: text, detectedLanguages: const ['ar']));
-  }
-}
-
-/// Scriptable [ImagePreprocessor] — hands the path straight back, the way the
-/// real one does for an image already within bounds, without the `image`
-/// package or an isolate.
-final class FakeImagePreprocessor implements ImagePreprocessor {
-  FakeImagePreprocessor({this.fails = false});
-
-  bool fails;
-
-  @override
-  Future<Result<String, AppFailure>> preprocess(String imagePath) async =>
-      fails ? const Err(ImageProcessingFailure()) : Ok(imagePath);
-}
-
 /// Scriptable [SavedAudioPlayer] — the second phase's player with no platform
 /// behind it (F37-T19).
 ///
@@ -1651,6 +1677,7 @@ final class FakeSavedAudioPlayer implements SavedAudioPlayer {
   var pauses = 0;
   var stops = 0;
   final List<Duration> seeks = [];
+  final List<double> speedCalls = [];
 
   @override
   Future<Result<Duration, AppFailure>> load(String id) async {
@@ -1672,6 +1699,9 @@ final class FakeSavedAudioPlayer implements SavedAudioPlayer {
 
   @override
   Future<void> seek(Duration position) async => seeks.add(position);
+
+  @override
+  Future<void> setSpeed(double multiplier) async => speedCalls.add(multiplier);
 
   @override
   Future<void> stop() async => stops++;
@@ -1706,8 +1736,12 @@ final class FakePaperImageStore implements PaperImageStore {
 
   final Map<String, String> stored = {};
   final List<String> deletedIds = [];
+  final List<String> loadedIds = [];
   bool deleteAllCalled = false;
   Uint8List? loadResult;
+  Completer<void>? loadGate;
+
+  int get loadCallCount => loadedIds.length;
 
   @override
   Future<Result<String, AppFailure>> encryptAndStore({
@@ -1721,6 +1755,8 @@ final class FakePaperImageStore implements PaperImageStore {
 
   @override
   Future<Result<Uint8List, AppFailure>> load(String paperId) async {
+    loadedIds.add(paperId);
+    if (loadGate != null) await loadGate!.future;
     if (fails) return const Err(FileStorageFailure());
     return Ok(loadResult ?? Uint8List(0));
   }
@@ -1843,6 +1879,8 @@ SavedPaper savedPaperWith({
   DateTime? photographedAt,
   DateTime? savedAt,
   String? encryptedImagePath,
+  bool audioSaved = false,
+  List<SpokenCardSpan> spans = const [],
 }) {
   return SavedPaper(
     id: id,
@@ -1859,5 +1897,62 @@ SavedPaper savedPaperWith({
     photographedAt: photographedAt ?? DateTime(2026, 11, 16, 9),
     savedAt: savedAt ?? DateTime(2026, 11, 16, 9, 2),
     encryptedImagePath: encryptedImagePath,
+    audioSaved: audioSaved,
+    spans: spans,
   );
+}
+
+final class FakeFixedLinePlayer implements FixedLinePlayer {
+  final List<String> played = [];
+  String? playing;
+  Object? _owner;
+  int stopCount = 0;
+  int disposeCount = 0;
+  AppFailure? failure;
+  Completer<void>? playToEndGate;
+
+  @override
+  Future<Result<void, AppFailure>> play(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    played.add(assetPath);
+    playing = assetPath;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> playToEnd(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
+    final gate = playToEndGate;
+    if (gate != null) {
+      played.add(assetPath);
+      playing = assetPath;
+      await gate.future;
+      return const Ok(null);
+    }
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    played.add(assetPath);
+    playing = assetPath;
+    return const Ok(null);
+  }
+
+  @override
+  Future<void> stop({required Object owner}) async {
+    stopCount++;
+    if (!identical(owner, _owner)) return;
+    playing = null;
+    final gate = playToEndGate;
+    if (gate != null && !gate.isCompleted) gate.complete();
+  }
+
+  @override
+  Future<void> dispose() async => disposeCount++;
 }

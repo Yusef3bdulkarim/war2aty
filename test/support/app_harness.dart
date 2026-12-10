@@ -8,17 +8,19 @@
 ///
 /// What is faked is only where the app meets something outside itself:
 ///
-/// - **the platform**: camera, photo picker, Tesseract, the `image` package's
-///   rotate/crop/quality work, the notifications plugin, TTS, permissions,
-///   connectivity, secure storage, the session directory and the encrypted
-///   image store;
+/// - **the platform**: camera, photo picker, the `image` package's
+///   rotate/crop/downscale work, the notifications plugin, TTS, permissions,
+///   connectivity, secure storage, the session directory, the encrypted
+///   document and paper image stores, the voice edges (Live session, PCM sink,
+///   encoder, audio store, players — through [VoicePlaybackRig]), the system
+///   TTS settings channel and the external link launcher;
 /// - **the network**: one [FakeEdgeFunctions] HTTP adapter under the app's own
-///   Dio, so `get-usage`, `ocr-document` and `analyze-document` answer with
-///   real wire JSON — including the bundled `invoice.json` fixture — and every
-///   request the app sent can be read back and asserted on.
+///   Dio, so `get-usage` and `explain-document` answer with real wire JSON —
+///   including the `fixtures/explain_invoice.json` fixture — and every request
+///   the app sent can be read back and asserted on.
 ///
 /// Nothing between those two edges is replaced. That is the point: a journey
-/// test that stubbed `AnalysisRepository` would prove the screens talk to each
+/// test that stubbed `ExplainRepository` would prove the screens talk to each
 /// other, and nothing about the DTOs, the failure mapping, the quota cache or
 /// the notification the user actually gets.
 ///
@@ -29,12 +31,11 @@
 ///    datasources, then registers [StubAuthRepository] over it — the same
 ///    class an unconfigured build uses. `Supabase.initialize` is a process
 ///    global that `bootstrap` owns, and a test must not call it.
-/// 2. **The online route needs the real clock.** The online reading reads the
-///    photo off disk and base64-encodes it in `Isolate.run`
-///    (`DefaultAnalysisRepository._buildImageRequest`), and neither completes
-///    inside `testWidgets`'s `FakeAsync` zone. Use [AppHarness.settleWithIo]
-///    around any step that crosses it, or the journey hangs on the review
-///    screen's spinner. The offline route touches neither.
+/// 2. **The explain run needs the real clock.** It reads the photo off disk
+///    and base64-encodes it in `Isolate.run` (`DefaultExplainRepository`), and
+///    neither completes inside `testWidgets`'s `FakeAsync` zone. Use
+///    [AppHarness.settleExplainRun] after any step that starts it, or the
+///    journey hangs on the waiting screen.
 library;
 
 import 'dart:async';
@@ -53,7 +54,10 @@ import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/documents/document_image_store.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/paper_image_store.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
+import 'package:war2aty/core/platform/external_link_service.dart';
+import 'package:war2aty/core/platform/system_tts_settings.dart';
 import 'package:war2aty/core/reminders/local_notifications_port.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/storage/analysis_session.dart';
@@ -61,7 +65,8 @@ import 'package:war2aty/core/storage/analysis_session_storage.dart';
 import 'package:war2aty/core/storage/secure_storage_service.dart';
 import 'package:war2aty/core/time/cairo_day.dart';
 import 'package:war2aty/core/usage/usage_remote_data_source.dart';
-import 'package:war2aty/features/analysis/data/datasources/edge_function_analysis_remote_data_source.dart';
+import 'package:war2aty/core/voice/fixed_line_player.dart';
+import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/audio_reader/domain/services/text_to_speech_service.dart';
 import 'package:war2aty/features/bootstrap/data/repositories/stub_auth_repository.dart';
 import 'package:war2aty/features/bootstrap/domain/repositories/auth_repository.dart';
@@ -69,6 +74,7 @@ import 'package:war2aty/features/bootstrap/domain/services/legacy_document_files
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/services/capture_file_cleanup.dart';
 import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
+import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
 import 'package:war2aty/features/capture/domain/usecases/capture_photo.dart';
@@ -77,20 +83,12 @@ import 'package:war2aty/features/capture/domain/usecases/focus_camera.dart';
 import 'package:war2aty/features/capture/domain/usecases/initialize_camera.dart';
 import 'package:war2aty/features/capture/domain/usecases/set_camera_flash.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_capture_cubit.dart';
-import 'package:war2aty/features/ocr/domain/services/image_preprocessor.dart';
-import 'package:war2aty/features/ocr/domain/services/ocr_engine.dart';
+import 'package:war2aty/features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
+import 'package:war2aty/features/explain/domain/services/paper_explain_runner.dart';
 import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
 
 import 'fakes.dart';
-
-/// What the on-device reader (Tesseract) "sees" by default: the vertical
-/// slice's electricity bill, in the shape a real scan comes back in.
-const String kDeviceOcrText =
-    'شركة جنوب القاهرة لتوزيع الكهرباء\n'
-    'فاتورة استهلاك شهر مارس\n'
-    'رقم الحساب: 12345678\n'
-    'المبلغ المطلوب: 850.50 جنيه\n'
-    'آخر موعد للسداد: 15/04/2026';
+import 'voice_playback_rig.dart';
 
 /// The hour the journey's deadline carries, so the reminder form opens with
 /// its default alert already in place (a date with no time has none, and the
@@ -159,22 +157,22 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
   FakeEdgeFunctions({
     this.dailyLimit = 3,
     this.usedToday = 0,
-    this.onlineOcrEnabled = false,
     this.analysisEnabled = true,
-    Map<String, Object?>? analyzeBody,
-  }) : analyzeBody = analyzeBody ?? journeyInvoiceBody();
+    this.explainEnabled = true,
+    Map<String, Object?>? explainBody,
+  }) : explainBody = explainBody ?? journeyExplainBody();
 
   /// The quota this backend is holding, which `get-usage` reports and a
-  /// successful `analyze-document` consumes a slot of — as the server does,
+  /// successful `explain-document` consumes a slot of — as the server does,
   /// so the count Home shows afterwards is the one the journey earned.
   int dailyLimit;
   int usedToday;
-  bool onlineOcrEnabled;
   bool analysisEnabled;
+  bool explainEnabled;
 
-  /// The analyze-document success body. Defaults to the bundled invoice
-  /// fixture with a reminder-worthy deadline (see [journeyInvoiceBody]).
-  Map<String, Object?> analyzeBody;
+  /// The explain-document success body. Defaults to the bundled invoice
+  /// fixture with a reminder-worthy deadline (see [journeyExplainBody]).
+  Map<String, Object?> explainBody;
 
   /// Every call the app made, in order.
   final List<EdgeCall> calls = [];
@@ -225,7 +223,7 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
     // The server reserves and consumes the user's slot; the app only mirrors
     // it. Only a success consumes one — a refused or failed analysis does not
     // (§31 rule 6, and the result screen's «المحاولة دي مش محسوبة»).
-    if (path == kAnalyzeDocumentPath && _isSuccess(reply.statusCode)) {
+    if (path == kExplainDocumentPath && _isSuccess(reply.statusCode)) {
       usedToday++;
     }
 
@@ -245,10 +243,8 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
     switch (path) {
       case kGetUsagePath:
         return EdgeReply.json(200, usageBody());
-      case kOcrDocumentPath:
-        return const EdgeReply.json(200, kOcrDocumentBody);
-      case kAnalyzeDocumentPath:
-        return EdgeReply.json(200, analyzeBody);
+      case kExplainDocumentPath:
+        return EdgeReply.json(200, explainBody);
       default:
         unexpectedPaths.add(path);
         return EdgeReply.error(500, 'INTERNAL_ERROR');
@@ -269,7 +265,7 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
       'remaining_today': remainingToday,
       'resets_at': nextCairoResetAfter(DateTime.now()).toIso8601String(),
       'analysis_enabled': analysisEnabled,
-      'online_ocr_enabled': onlineOcrEnabled,
+      'explain_enabled': explainEnabled,
     };
   }
 
@@ -285,22 +281,23 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
   }
 }
 
-/// The bundled `invoice.json` fixture — a real analyze-document success body —
-/// with its deadline moved to [kJourneyDeadlineLeadTime] from today and given
-/// a time.
+/// The `fixtures/explain_invoice.json` fixture — a real explain-document success
+/// body — with its deadline moved to [kJourneyDeadlineLeadTime] from today and
+/// given a time.
 ///
 /// Read off disk synchronously on purpose: real file I/O inside a
 /// `testWidgets` body never completes (see `flutter_test_config.dart`), and
 /// this is the one place the journey needs the shipped fixture rather than a
 /// JSON literal written to match it.
-Map<String, Object?> journeyInvoiceBody({DateTime? deadline}) {
-  final raw = File('assets/fixtures/analysis/invoice.json').readAsStringSync();
+Map<String, Object?> journeyExplainBody({DateTime? deadline}) {
+  final raw = File(
+    'test/support/fixtures/explain_invoice.json',
+  ).readAsStringSync();
   final body = jsonDecode(raw) as Map<String, dynamic>;
-  final dates = body['dates'] as List<dynamic>;
   final at = deadline ?? journeyDeadline();
 
-  dates[0] = {
-    ...dates[0] as Map<String, dynamic>,
+  body['date'] = {
+    ...(body['date'] as Map<String, dynamic>),
     'date':
         '${at.year.toString().padLeft(4, '0')}-'
         '${at.month.toString().padLeft(2, '0')}-'
@@ -315,47 +312,6 @@ DateTime journeyDeadline() {
   final now = DateTime.now().add(kJourneyDeadlineLeadTime);
   return DateTime(now.year, now.month, now.day);
 }
-
-/// A real `ocr-document` success body (API_CONTRACT §29b), the same shape the
-/// bundled mock datasource serves.
-const Map<String, Object?> kOcrDocumentBody = {
-  'schema_version': '2.0',
-  'session_id': 'journey-ocr-session',
-  'ocr_text':
-      'شركة جنوب القاهرة لتوزيع الكهرباء\n'
-      'فاتورة استهلاك شهر مارس\n'
-      'رقم الحساب: 12345678\n'
-      'المبلغ المطلوب: 850.50 جنيه\n'
-      'آخر موعد للسداد: 15/04/2026\n'
-      'للاستفسار: 19980',
-  'detected_languages': ['ar'],
-  'candidates': {
-    'dates': [
-      {
-        'raw_text': '15/04/2026',
-        'normalized_date': '2026-04-15',
-        'is_ambiguous': false,
-      },
-    ],
-    'times': <Map<String, Object?>>[],
-    'amounts': [
-      {
-        'raw_text': '850.50 جنيه',
-        'value': 850.5,
-        'currency': 'EGP',
-        'is_ambiguous': false,
-      },
-    ],
-    'phones': [
-      {
-        'raw_text': '19980',
-        'normalized_number': '19980',
-        'is_ambiguous': false,
-      },
-    ],
-    'references': <Map<String, Object?>>[],
-  },
-};
 
 /// An [AnalysisSessionStorage] that creates a session on real disk.
 ///
@@ -406,10 +362,13 @@ final class AppHarness {
     required this.picker,
     required this.permissions,
     required this.connectivity,
-    required this.ocrEngine,
     required this.notifications,
     required this.tts,
     required this.documentImages,
+    required this.paperImages,
+    required this.cleanup,
+    required this.fixedLines,
+    required this.voice,
     required this.sessions,
     required this.database,
     required this.photoPath,
@@ -422,10 +381,13 @@ final class AppHarness {
   final FakeImagePickerService picker;
   final FakePermissionService permissions;
   final FakeConnectivityService connectivity;
-  final FakeOcrEngine ocrEngine;
   final FakeLocalNotificationsPort notifications;
   final FakeTextToSpeechService tts;
   final FakeDocumentImageStore documentImages;
+  final FakePaperImageStore paperImages;
+  final FakeCaptureFileCleanup cleanup;
+  final FakeFixedLinePlayer fixedLines;
+  final VoicePlaybackRig voice;
   final TempAnalysisSessionStorage sessions;
   final AppDatabase database;
 
@@ -454,6 +416,9 @@ final class AppHarness {
   Future<List<ReminderRow>> savedReminders() =>
       database.select(database.reminders).get();
 
+  Future<List<PaperRow>> savedPapers() =>
+      database.select(database.papers).get();
+
   /// Every alert row, for asserting what a saved reminder scheduled.
   Future<List<ReminderAlertRow>> savedAlerts() =>
       database.select(database.reminderAlerts).get();
@@ -461,38 +426,19 @@ final class AppHarness {
   /// Where the app is right now, as a path.
   String get location => router.state.uri.toString();
 
-  /// Advances the app while letting real (non-`FakeAsync`) work complete.
-  ///
-  /// Two things make this necessary on the online route, and neither applies
-  /// to the on-device one:
-  ///
-  /// - the online reading reads the photo off disk and base64-encodes it in
-  ///   `Isolate.run`, and real I/O and real isolates do not complete inside a
-  ///   `testWidgets` body — `runAsync` hands the framework back to the real
-  ///   clock for long enough that they do;
-  /// - while that is in flight the screen shows the waiting animation, which
-  ///   repeats, so `pumpAndSettle` alone never returns.
-  ///
-  /// So it pumps in slices with real time in between until nothing is
-  /// animating any more — which is the screen's own way of saying the work it
-  /// was waiting on has landed — and only settles then. Spawning the isolate
-  /// alone takes a few hundred real milliseconds, so a fixed number of rounds
-  /// would be either flaky or slow; the early exit keeps the normal cost at
-  /// about half a second, while the round budget leaves **three real seconds**
-  /// for a loaded CI runner to get there.
-  Future<void> settleWithIo({int maxRounds = 60}) async {
-    var quietRounds = 0;
-    for (var round = 0; round < maxRounds; round++) {
+  bool get explainRunning => getIt<PaperExplainRunner>().isRunning;
+
+  Future<void> settleExplainRun({int maxRounds = 60}) async {
+    for (var round = 0; round < maxRounds && explainRunning; round++) {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      // Two in a row, not one: a single quiet round could be a gap between
-      // two animations rather than the end of the work.
-      quietRounds = tester.hasRunningAnimations ? 0 : quietRounds + 1;
-      if (quietRounds == 2) break;
     }
-    await tester.pumpAndSettle();
+    expect(explainRunning, isFalse, reason: 'the explain run never finished');
+    for (var frame = 0; frame < 6; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 
   /// Tears the app down inside the test body, where the clock can still run.
@@ -513,8 +459,7 @@ final class AppHarness {
 
 /// A journey over a freshly booted app, torn down the way one has to be.
 ///
-/// [boot] defaults to [bootApp]'s own defaults; pass a closure to change them
-/// (`boot: (tester) => bootApp(tester, onlineOcrEnabled: true)`).
+/// [boot] defaults to [bootApp]'s own defaults; pass a closure to change them.
 void journeyTest(
   String description,
   Future<void> Function(AppHarness harness) body, {
@@ -530,20 +475,15 @@ void journeyTest(
 /// Boots the real app over the real dependency graph, with the boundaries
 /// above faked, and settles on whatever screen it opens on.
 ///
-/// [onlineOcrEnabled] is the server's own flag, so it decides the route the
-/// same way production does: with it off (the default), a capture takes the
-/// on-device pipeline; with it on and [connected] true, it takes the online
-/// one.
 Future<AppHarness> bootApp(
   WidgetTester tester, {
-  bool onlineOcrEnabled = false,
   bool connected = true,
   PermissionOutcome permissions = PermissionOutcome.granted,
   int dailyLimit = 3,
   int usedToday = 0,
   bool analysisEnabled = true,
+  bool explainEnabled = true,
   bool seenOnboarding = true,
-  String ocrText = kDeviceOcrText,
   DateTime? deadline,
 }) async {
   final temp = Directory.systemTemp.createTempSync('war2aty-journey');
@@ -589,21 +529,24 @@ Future<AppHarness> bootApp(
   final backend = FakeEdgeFunctions(
     dailyLimit: dailyLimit,
     usedToday: usedToday,
-    onlineOcrEnabled: onlineOcrEnabled,
     analysisEnabled: analysisEnabled,
-    analyzeBody: journeyInvoiceBody(deadline: paperDeadline),
+    explainEnabled: explainEnabled,
+    explainBody: journeyExplainBody(deadline: paperDeadline),
   );
   final camera = FakeCameraService(photo: CapturedPhoto(photo.path));
   final picker = FakeImagePickerService(photo: CapturedPhoto(photo.path));
   final permissionService = FakePermissionService(outcome: permissions);
   final connectivityService = FakeConnectivityService(connected: connected);
-  final ocrEngine = FakeOcrEngine(text: ocrText);
   final notifications = FakeLocalNotificationsPort();
   final tts = FakeTextToSpeechService();
   addTearDown(tts.dispose);
   final documentImages = FakeDocumentImageStore();
+  final paperImages = FakePaperImageStore()..loadResult = _onePxJpeg;
   final sessions = TempAnalysisSessionStorage(temp);
   final cleanup = FakeCaptureFileCleanup();
+  final fixedLines = FakeFixedLinePlayer();
+  final voice = VoicePlaybackRig();
+  addTearDown(() => unawaited(voice.dispose()));
 
   getIt
     // Identity: the stub, over fake secure storage — never Supabase (see the
@@ -618,11 +561,15 @@ Future<AppHarness> bootApp(
     ..registerLazySingleton<LocalNotificationsPort>(() => notifications)
     ..registerLazySingleton<TextToSpeechService>(() => tts)
     ..registerLazySingleton<ImagePickerService>(() => picker)
-    // The `image` package's isolate-bound services, and Tesseract.
     ..registerLazySingleton<ImageRotator>(FakeImageRotator.new)
+    ..registerLazySingleton<ImageDownscaler>(
+      () => FakeImageDownscaler(output: CapturedPhoto(photo.path)),
+    )
+    ..registerLazySingleton<FixedLinePlayer>(() => fixedLines)
+    ..registerLazySingleton<SystemTtsSettings>(FakeSystemTtsSettings.new)
+    ..registerLazySingleton<ExternalLinkService>(FakeExternalLinkService.new)
+    ..registerFactory<VoicePlaybackCubit>(() => voice.cubit)
     ..registerLazySingleton<ImageCropper>(FakeImageCropper.new)
-    ..registerLazySingleton<ImagePreprocessor>(FakeImagePreprocessor.new)
-    ..registerLazySingleton<OcrEngine>(() => ocrEngine)
     // Files: the session directory is real (the online route reads from it),
     // the encrypted store and the temp-file sweep are not.
     ..registerLazySingleton<AnalysisSessionStorage>(() => sessions)
@@ -631,6 +578,7 @@ Future<AppHarness> bootApp(
     )
     ..registerLazySingleton<CaptureFileCleanup>(() => cleanup)
     ..registerLazySingleton<DocumentImageStore>(() => documentImages)
+    ..registerLazySingleton<PaperImageStore>(() => paperImages)
     // The one dependency DI builds inside a cubit factory rather than
     // registering: `PlatformCameraService` is constructed in place, so the
     // only way past it is to re-wire this one cubit exactly as DI does.
@@ -664,10 +612,13 @@ Future<AppHarness> bootApp(
     picker: picker,
     permissions: permissionService,
     connectivity: connectivityService,
-    ocrEngine: ocrEngine,
     notifications: notifications,
     tts: tts,
     documentImages: documentImages,
+    paperImages: paperImages,
+    cleanup: cleanup,
+    fixedLines: fixedLines,
+    voice: voice,
     sessions: sessions,
     database: database,
     photoPath: photo.path,

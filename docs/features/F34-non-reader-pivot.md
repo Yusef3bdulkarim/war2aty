@@ -182,11 +182,11 @@ needlessly sequential.
 | ID | Feature | Depends on |
 |---|---|---|
 | F35 | Groundwork and safe removals — [task file](F35-groundwork-and-removals.md), **closed 2026-11-09** | — |
-| F36 | Server: `explain-document` — [task file](F36-server-explain-document.md), **in progress** | F35 |
+| F36 | Server: `explain-document` — [task file](F36-server-explain-document.md), **closed** (21/21, PR #41 merged) | F35 |
 | F37 | Voice spine: Gemini Live — [task file](F37-voice-spine.md), **closed 2026-11-15 with one open defect, see below** | F35 |
-| F38 | Paper model, auto-save and audio storage — [task file](F38-paper-model.md), **planned 2026-11-15** | F36 schema, F37 |
-| F39 | Capture flow | F38 |
-| F40 | Result screen | F38, F37 |
+| F38 | Paper model, auto-save and audio storage — [task file](F38-paper-model.md), **closed 2026-11-17** (PR #44 merged) | F36 schema, F37 |
+| F39 | Capture flow — built together with F40, [task file](F39-F40-capture-and-result.md), **code complete 2026-12-08**; the full gate (T51) and the device pass (T52) close it, then one PR | F38 |
+| F40 | Result screen — built together with F39, [task file](F39-F40-capture-and-result.md), **code complete 2026-12-08**; closes with F39 | F38, F37 |
 | F41 | Home and مستنداتي | F38, F40 |
 | F42 | Share from WhatsApp | F39 |
 | F43 | Video, «؟» clips and splash | F39, F40 |
@@ -196,7 +196,13 @@ needlessly sequential.
 
 F37 closed on the owner's decision with its device pass accepted and **one open
 defect**. Recorded here, not only in F37's own file, because the features that
-have to act on it do not have task files yet.
+had to act on it had no task files when F37 closed. They do now: F38's D12
+logs #1's close code and reason and deletes #4's zero-byte temp file, and #1
+itself is still open — F39+F40's final test list counts it (§5); #2 and #3 are
+F39+F40's D5
+(«كمّل» stays at the bottom, so `crop_continue` stays true) and D11 (every
+fixed line is ordered around a reading); #5's three rows are rows 4.5–4.7 of
+F39+F40's final test list.
 
 1. **Live sessions fail intermittently, about one read in four** (F37-T21,
    defect 5). The tier ladder covers it — the user always hears their paper —

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../../core/audio/reading_speed.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/voice/encrypted_audio_store.dart';
@@ -114,6 +115,8 @@ final class ReadPaperAloud {
   /// cubit above does to the first read's subscription.
   _Read? _current;
 
+  ReadingSpeed _speed = ReadingSpeed.normal;
+
   /// Below this, restarting Live is better than falling to the device.
   ///
   /// The Live API cannot replay a partial turn — reconnecting restarts from
@@ -172,6 +175,18 @@ final class ReadPaperAloud {
     read.paused = true;
     await _sink.pause();
     return true;
+  }
+
+  Future<void> setSpeed(ReadingSpeed speed) async {
+    _speed = speed;
+    switch (_current?.engine) {
+      case VoiceEngine.geminiLive:
+        await _sink.setSpeed(speed.multiplier);
+      case VoiceEngine.deviceTts:
+        await _deviceReader.setSpeed(speed.rate);
+      case null:
+        break;
+    }
   }
 
   /// Resumes a reading [pause] paused, and answers whether it is now playing
@@ -244,6 +259,7 @@ final class ReadPaperAloud {
       await session.cancel();
       return _LiveOutcome.fallBack;
     }
+    await _sink.setSpeed(_speed.multiplier);
 
     // A read that cannot be *saved* is still a read. The user hears their
     // paper; all that is lost is the offline replay.
@@ -364,6 +380,12 @@ final class ReadPaperAloud {
       return _LiveOutcome.fallBack;
     }
 
+    final comparison = _verify(source: turn.text, heard: transcript.toString());
+    if (comparison.verdict == VerbatimVerdict.notVerbatim) {
+      await _abandonLive(session, canSave: canSave, positionSub: positionSub);
+      return _LiveOutcome.retry;
+    }
+
     // Live has finished *sending*, which at roughly twice real time is about
     // halfway through what the user is hearing — so the spans land while the
     // paper is still being spoken, which is the whole point of them.
@@ -381,7 +403,7 @@ final class ReadPaperAloud {
       drainTarget = duration;
       final waiter = drained = Completer<void>();
       await waiter.future.timeout(
-        duration - lastPosition + _drainGrace,
+        _speed.wallClockOf(duration - lastPosition) + _drainGrace,
         onTimeout: () {},
       );
       // A clock standing still because the user asked for silence is not the
@@ -402,11 +424,6 @@ final class ReadPaperAloud {
     await _release(session.cancel);
 
     final audioSaved = canSave && await _saveAudio(audioId);
-
-    // The final comparison, over the whole page. A divergence found this late
-    // cannot be un-heard, so the audio is kept and the doubt is recorded
-    // instead of spending another 75 seconds re-reading it (F38 reads this).
-    final comparison = _verify(source: turn.text, heard: transcript.toString());
 
     out.add(
       VoiceReadCompleted(
@@ -492,6 +509,7 @@ final class ReadPaperAloud {
   ) async {
     read.beginTier(VoiceEngine.deviceTts);
     out.add(const VoiceReadStarted(VoiceEngine.deviceTts));
+    await _deviceReader.setSpeed(_speed.rate);
 
     var spans = const <SpokenCardSpan>[];
     final sub = _deviceReader.events.listen((event) {

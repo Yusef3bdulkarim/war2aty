@@ -21,6 +21,7 @@ import '../../core/audio/usecases/get_available_voices.dart';
 import '../../core/audio/usecases/get_default_reading_speed.dart';
 import '../../core/audio/usecases/get_default_reading_voice.dart';
 import '../../core/audio/usecases/get_resume_reading_enabled.dart';
+import '../../core/audio/usecases/next_reading_speed.dart';
 import '../../core/audio/usecases/open_system_tts_settings.dart';
 import '../../core/audio/usecases/preview_default_voice.dart';
 import '../../core/audio/usecases/set_default_reading_speed.dart';
@@ -95,6 +96,7 @@ import '../../core/platform/external_link_service.dart';
 import '../../core/platform/method_channel_system_tts_settings.dart';
 import '../../core/platform/system_tts_settings.dart';
 import '../../core/platform/url_launcher_external_link_service.dart';
+import '../../core/platform/usecases/open_phone_dialer.dart';
 import '../../core/reminders/drift_reminders_repository.dart';
 import '../../core/reminders/flutter_local_notifications_port.dart';
 import '../../core/reminders/flutter_local_notifications_reminder_scheduler.dart';
@@ -118,14 +120,11 @@ import '../../core/result/result.dart';
 import '../../core/settings/app_settings_repository.dart';
 import '../../core/settings/drift_app_settings_repository.dart';
 import '../../core/settings/usecases/delete_all_app_data.dart';
-import '../../core/storage/analysis_session.dart';
 import '../../core/storage/analysis_session_storage.dart';
 import '../../core/storage/flutter_secure_storage_service.dart';
 import '../../core/storage/secure_storage_service.dart';
-import '../../core/storage/usecases/discard_analysis_session.dart';
 import '../../core/usage/remote_usage_repository.dart';
 import '../../core/usage/stub_usage_repository.dart';
-import '../../core/usage/usage_hint_holder.dart';
 import '../../core/usage/usage_remote_data_source.dart';
 import '../../core/usage/usage_repository.dart';
 import '../../core/usage/usecases/get_daily_usage.dart';
@@ -135,20 +134,9 @@ import '../../core/voice/encrypted_audio_store.dart';
 import '../../core/voice/file_encrypted_audio_store.dart';
 import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
+import '../../core/voice/usecases/remind_with_fixed_line.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
 import '../../core/voice/voice_playback_cubit.dart';
-import '../../features/analysis/data/datasources/analysis_remote_data_source.dart';
-import '../../features/analysis/data/datasources/disabled_analysis_remote_data_source.dart';
-import '../../features/analysis/data/datasources/edge_function_analysis_remote_data_source.dart';
-import '../../features/analysis/data/datasources/mock_analysis_remote_data_source.dart';
-import '../../features/analysis/data/repositories/default_analysis_repository.dart';
-import '../../features/analysis/domain/entities/analysis_source.dart';
-import '../../features/analysis/domain/repositories/analysis_repository.dart';
-import '../../features/analysis/domain/usecases/analyze_document.dart';
-import '../../features/analysis/domain/usecases/ocr_image.dart';
-import '../../features/analysis/presentation/cubit/analysis_result_cubit.dart';
-import '../../features/analysis/presentation/cubit/ocr_review_cubit.dart';
-import '../../features/analysis/presentation/image_analysis_session_holder.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
 import '../../features/audio_reader/domain/services/reading_queue.dart';
 import '../../features/audio_reader/domain/services/text_to_speech_service.dart';
@@ -178,6 +166,7 @@ import '../../features/bootstrap/domain/usecases/initialize_app.dart';
 import '../../features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import '../../features/capture/data/repositories/system_camera_permission_repository.dart';
 import '../../features/capture/data/services/image_package_cropper.dart';
+import '../../features/capture/data/services/image_package_downscaler.dart';
 import '../../features/capture/data/services/image_package_rotator.dart';
 import '../../features/capture/data/services/io_capture_file_cleanup.dart';
 import '../../features/capture/data/services/platform_camera_service.dart';
@@ -186,14 +175,15 @@ import '../../features/capture/domain/entities/captured_photo.dart';
 import '../../features/capture/domain/repositories/camera_permission_repository.dart';
 import '../../features/capture/domain/services/capture_file_cleanup.dart';
 import '../../features/capture/domain/services/image_cropper.dart';
+import '../../features/capture/domain/services/image_downscaler.dart';
 import '../../features/capture/domain/services/image_picker_service.dart';
 import '../../features/capture/domain/services/image_rotator.dart';
 import '../../features/capture/domain/usecases/capture_photo.dart';
+import '../../features/capture/domain/usecases/check_capture_readiness.dart';
 import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
-import '../../features/capture/domain/usecases/create_analysis_session.dart';
 import '../../features/capture/domain/usecases/crop_image.dart';
-import '../../features/capture/domain/usecases/decide_analysis_route.dart';
 import '../../features/capture/domain/usecases/dispose_camera.dart';
+import '../../features/capture/domain/usecases/downscale_photo.dart';
 import '../../features/capture/domain/usecases/focus_camera.dart';
 import '../../features/capture/domain/usecases/get_camera_permission.dart';
 import '../../features/capture/domain/usecases/initialize_camera.dart';
@@ -204,36 +194,30 @@ import '../../features/capture/domain/usecases/rotate_image.dart';
 import '../../features/capture/domain/usecases/set_camera_flash.dart';
 import '../../features/capture/presentation/cubit/camera_capture_cubit.dart';
 import '../../features/capture/presentation/cubit/camera_permission_cubit.dart';
+import '../../features/capture/presentation/cubit/capture_gate_cubit.dart';
 import '../../features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import '../../features/capture/presentation/cubit/image_preview_cubit.dart';
 import '../../features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
 import '../../features/explain/data/datasources/explain_remote_data_source.dart';
 import '../../features/explain/data/repositories/default_explain_repository.dart';
+import '../../features/explain/domain/entities/paper_failure_kind.dart';
 import '../../features/explain/domain/repositories/explain_repository.dart';
+import '../../features/explain/domain/services/paper_explain_runner.dart';
+import '../../features/explain/domain/usecases/explain_and_save_paper.dart';
 import '../../features/explain/domain/usecases/explain_paper.dart';
+import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
+import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
+import '../../features/explain/presentation/paper_retry_holder.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
-import '../../features/ocr/data/repositories/device_ocr_repository.dart';
-import '../../features/ocr/data/services/dart_image_preprocessor.dart';
-import '../../features/ocr/data/services/tesseract_ocr_engine.dart';
-import '../../features/ocr/domain/entities/extraction_result.dart';
-import '../../features/ocr/domain/repositories/ocr_repository.dart';
-import '../../features/ocr/domain/services/amount_extractor.dart';
-import '../../features/ocr/domain/services/date_extractor.dart';
-import '../../features/ocr/domain/services/image_preprocessor.dart';
-import '../../features/ocr/domain/services/ocr_engine.dart';
-import '../../features/ocr/domain/services/phone_extractor.dart';
-import '../../features/ocr/domain/services/reference_extractor.dart';
-import '../../features/ocr/domain/services/text_normalizer.dart';
-import '../../features/ocr/domain/services/time_extractor.dart';
-import '../../features/ocr/domain/usecases/extract_candidates.dart';
-import '../../features/ocr/domain/usecases/extract_document_text.dart';
-import '../../features/ocr/presentation/cubit/ocr_processing_cubit.dart';
-import '../../features/ocr/presentation/ocr_session_holder.dart';
 import '../../features/onboarding/data/repositories/drift_onboarding_repository.dart';
 import '../../features/onboarding/domain/repositories/onboarding_repository.dart';
 import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
 import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
+import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
+import '../../features/paper/presentation/cubit/paper_speed_cubit.dart';
+import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminders_cubit.dart';
@@ -282,8 +266,6 @@ Future<void> configureDependencies(
   _registerOnboarding();
   _registerHome();
   _registerCapture();
-  _registerOcr();
-  _registerAnalysis(env);
   _registerSavedPapers();
   _registerReminders();
   _registerAudioReader();
@@ -591,13 +573,7 @@ void _registerHome() {
     // Settings' «حدود الاستخدام» row (F11-T12) — a one-shot snapshot rather
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
-    // Called by `AnalysisResultCubit` after a successful analysis so Home's
-    // live stream above reflects the freshly consumed slot (registered here,
-    // next to its read-only counterpart, though it's consumed by `_registerAnalysis`).
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    // One-shot hint shown as a SnackBar when the user leaves the result
-    // screen — set by the router, consumed by `ScaffoldWithNavBar`.
-    ..registerLazySingleton<UsageHintHolder>(UsageHintHolder.new)
     // Likewise replaced when F09 builds the `reminders` table.
     ..registerLazySingleton<UpcomingReminderRepository>(
       StubUpcomingReminderRepository.new,
@@ -657,21 +633,14 @@ void _registerCapture() {
     )
     ..registerLazySingleton<ImageRotator>(ImagePackageRotator.new)
     ..registerFactory<RotateImage>(() => RotateImage(getIt()))
+    ..registerLazySingleton<ImageDownscaler>(ImagePackageDownscaler.new)
+    ..registerFactory<DownscalePhoto>(() => DownscalePhoto(getIt()))
     // The preview screen's manual drag-crop (F15).
     ..registerLazySingleton<ImageCropper>(ImagePackageCropper.new)
     ..registerFactory<CropImage>(() => CropImage(getIt()))
-    ..registerFactory<CreateAnalysisSession>(
-      () => CreateAnalysisSession(getIt()),
-    )
-    ..registerFactory<DiscardAnalysisSession>(
-      () => DiscardAnalysisSession(getIt()),
-    )
     ..registerLazySingleton<CaptureFileCleanup>(IOCaptureFileCleanup.new)
     ..registerFactory<CleanupCaptureFiles>(() => CleanupCaptureFiles(getIt()))
     ..registerLazySingleton<ConnectivityService>(ConnectivityPlusService.new)
-    ..registerFactory<DecideAnalysisRoute>(
-      () => DecideAnalysisRoute(getIt(), getIt()),
-    )
     // Parameterised by the acquired image's path — the cubit rotates, crops
     // and exports that specific file.
     ..registerFactoryParam<ImagePreviewCubit, String, void>(
@@ -679,124 +648,15 @@ void _registerCapture() {
         source: CapturedPhoto(path),
         rotate: getIt(),
         cropImage: getIt(),
-        decideRoute: getIt(),
-        createSession: getIt(),
-        onlineHandoff: getIt(),
-        ocrHandoff: getIt(),
         cleanupFiles: getIt(),
-      ),
-    );
-}
-
-void _registerOcr() {
-  getIt
-    ..registerLazySingleton<ImagePreprocessor>(DartImagePreprocessor.new)
-    ..registerLazySingleton<OcrEngine>(TesseractOcrEngine.new)
-    ..registerLazySingleton<OcrRepository>(
-      () => DeviceOcrRepository(preprocessor: getIt(), engine: getIt()),
-    )
-    ..registerFactory<ExtractDocumentText>(() => ExtractDocumentText(getIt()))
-    ..registerLazySingleton<TextNormalizer>(TextNormalizer.new)
-    ..registerLazySingleton<DateExtractor>(DateExtractor.new)
-    ..registerLazySingleton<TimeExtractor>(TimeExtractor.new)
-    ..registerLazySingleton<AmountExtractor>(AmountExtractor.new)
-    ..registerLazySingleton<PhoneExtractor>(PhoneExtractor.new)
-    ..registerLazySingleton<ReferenceExtractor>(ReferenceExtractor.new)
-    ..registerFactory<ExtractCandidates>(
-      () => ExtractCandidates(
-        normalizer: getIt(),
-        dateExtractor: getIt(),
-        timeExtractor: getIt(),
-        amountExtractor: getIt(),
-        phoneExtractor: getIt(),
-        referenceExtractor: getIt(),
+        reminder: getIt(),
       ),
     )
-    ..registerLazySingleton<OcrSessionHolder>(OcrSessionHolder.new)
-    ..registerFactoryParam<OcrProcessingCubit, AnalysisSession, void>(
-      (session, _) => OcrProcessingCubit(
-        session: session,
-        extractText: getIt(),
-        extractCandidates: getIt(),
-        sessionHolder: getIt(),
-      ),
-    );
-}
-
-/// Forces the bundled fixtures even in a configured build.
-///
-/// Kept so UI work (F07) does not require Docker and a Groq key on the desk:
-/// `flutter run --flavor dev -t lib/main_dev.dart --dart-define=USE_MOCK_ANALYSIS=true`.
-/// It cannot affect a release build — the mock is only reachable in dev.
-const bool _useMockAnalysis = bool.fromEnvironment('USE_MOCK_ANALYSIS');
-
-void _registerAnalysis(AppEnvironment env) {
-  final useMock = env.isDev && _useMockAnalysis;
-
-  getIt
-    // The real Edge Function client (F06-T14). An unconfigured build refuses
-    // outright rather than falling back to fixtures: showing invented amounts
-    // and deadlines to a real user would be worse than showing nothing, which
-    // is the one thing this app must never do (§7).
-    ..registerLazySingleton<AnalysisRemoteDataSource>(
-      () => switch ((useMock, env.isConfigured)) {
-        (true, _) => MockAnalysisRemoteDataSource(),
-        (false, true) => EdgeFunctionAnalysisRemoteDataSource(getIt()),
-        (false, false) => const DisabledAnalysisRemoteDataSource(),
-      },
+    ..registerFactory<CheckCaptureReadiness>(
+      () => CheckCaptureReadiness(getIt(), getIt()),
     )
-    ..registerLazySingleton<AnalysisRepository>(
-      () => DefaultAnalysisRepository(
-        dataSource: getIt(),
-        installationId: getIt(),
-        logger: getIt(),
-        appVersion: env.appVersion,
-      ),
-    )
-    ..registerFactory<AnalyzeDocument>(() => AnalyzeDocument(getIt()))
-    // OCR-only half of the online route's two-call split (F14) — stops
-    // before Groq so the user can review the text first.
-    ..registerFactory<OcrImage>(() => OcrImage(getIt()))
-    ..registerFactory<BuildAnalysisResult>(BuildAnalysisResult.new)
-    // The online route's handoff (F13-T15) — the counterpart of
-    // `OcrSessionHolder`, registered with F04's OCR feature below.
-    ..registerLazySingleton<ImageAnalysisSessionHolder>(
-      ImageAnalysisSessionHolder.new,
-    )
-    ..registerFactoryParam<
-      AnalysisResultCubit,
-      AnalysisSession,
-      AnalysisSource
-    >(
-      (session, source) => AnalysisResultCubit(
-        session: session,
-        source: source,
-        analyzeDocument: getIt(),
-        buildResult: getIt(),
-        syncDailyUsage: getIt(),
-        getDailyUsage: getIt(),
-        discardSession: getIt(),
-      ),
-    )
-    // The OCR review screen (F14) — reuses `ExtractCandidates`, already
-    // registered by `_registerOcr`, to re-extract candidates from the user's
-    // approved text before it reaches Groq, and `ExtractDocumentText` for the
-    // explicit on-device fallback (F20-T22).
-    ..registerFactoryParam<OcrReviewCubit, AnalysisSession, CapturedPhoto>(
-      (session, photo) => OcrReviewCubit(
-        session: session,
-        photo: photo,
-        ocrImage: getIt(),
-        extractCandidates: getIt(),
-        imageHolder: getIt<ImageAnalysisSessionHolder>(),
-        extractDocumentText: getIt(),
-      ),
-    )
-    // Offline variant: Tesseract already ran on `/ocr`, result handed off.
-    ..registerFactoryParam<OcrReviewCubit, AnalysisSession, ExtractionResult>(
-      (session, _) =>
-          OcrReviewCubit.offline(session: session, extractCandidates: getIt()),
-      instanceName: 'offline',
+    ..registerFactory<CaptureGateCubit>(
+      () => CaptureGateCubit(checkCaptureReadiness: getIt()),
     );
 }
 
@@ -841,6 +701,7 @@ void _registerSavedPapers() {
     ..registerFactory<LoadDocumentImage>(() => LoadDocumentImage(getIt()))
     // F11-T11.
     ..registerFactory<DeleteAllDocuments>(() => DeleteAllDocuments(getIt()))
+    ..registerFactory<BuildAnalysisResult>(BuildAnalysisResult.new)
     // Parameterised by the document id — one cubit instance per opened
     // details screen, the same shape [ImagePreviewCubit]'s registration uses.
     ..registerFactoryParam<DocumentDetailsCubit, String, void>(
@@ -959,9 +820,9 @@ void _registerReminders() {
 
 void _registerAudioReader() {
   // F10-T01. `FlutterTtsTextToSpeechService` is the only file allowed to
-  // import `flutter_tts` — everything above it speaks `TextToSpeechService`,
-  // the same boundary `TesseractOcrEngine` keeps for its own plugin. One
-  // instance app-wide: the OS TTS engine is itself a single shared resource.
+  // import `flutter_tts` — everything above it speaks `TextToSpeechService`.
+  // One instance app-wide: the OS TTS engine is itself a single shared
+  // resource.
   getIt
     ..registerLazySingleton<TextToSpeechService>(
       // The logger is F30-T08's: an engine error reports its own code to
@@ -1013,6 +874,7 @@ void _registerAudioReader() {
     ..registerFactory<SetDefaultReadingSpeed>(
       () => SetDefaultReadingSpeed(getIt()),
     )
+    ..registerFactory<NextReadingSpeed>(() => const NextReadingSpeed())
     ..registerLazySingleton<DefaultReadingVoiceStore>(
       () => DriftDefaultReadingVoiceStore(getIt()),
     )
@@ -1160,6 +1022,7 @@ void _registerVoice() {
     )
     ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
     ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))
+    ..registerFactory<RemindWithFixedLine>(() => RemindWithFixedLine(getIt()))
     // One per screen that plays a paper, like `AudioReaderCubit` above.
     ..registerFactory<VoicePlaybackCubit>(
       () => VoicePlaybackCubit(getIt(), getIt()),
@@ -1180,7 +1043,25 @@ void _registerPapers() {
     ..registerFactory<DeletePaper>(() => DeletePaper(getIt()))
     ..registerFactory<DeleteAllPapers>(() => DeleteAllPapers(getIt()))
     ..registerFactory<LoadPaperImage>(() => LoadPaperImage(getIt()))
-    ..registerFactory<BuildPaperVoiceSegments>(BuildPaperVoiceSegments.new);
+    ..registerFactory<BuildPaperVoiceSegments>(BuildPaperVoiceSegments.new)
+    ..registerFactoryParam<PaperScreenCubit, String, bool>(
+      (paperId, fresh) => PaperScreenCubit(
+        getIt(),
+        getIt(),
+        getIt(),
+        getIt(),
+        paperId: paperId,
+        fresh: fresh,
+      ),
+    )
+    ..registerFactory<OpenPhoneDialer>(() => OpenPhoneDialer(getIt()))
+    ..registerFactory<PhoneDialerCubit>(() => PhoneDialerCubit(getIt()))
+    ..registerFactory<PaperVoiceFailureCubit>(
+      () => PaperVoiceFailureCubit(getIt(), getIt()),
+    )
+    ..registerFactory<PaperSpeedCubit>(
+      () => PaperSpeedCubit(getIt(), getIt(), getIt()),
+    );
 }
 
 void _registerExplain(AppEnvironment env) {
@@ -1197,7 +1078,31 @@ void _registerExplain(AppEnvironment env) {
         config: getIt(),
       ),
     )
-    ..registerFactory<ExplainPaper>(() => ExplainPaper(getIt()));
+    ..registerFactory<ExplainPaper>(() => ExplainPaper(getIt()))
+    ..registerFactory<ExplainAndSavePaper>(
+      () => ExplainAndSavePaper(
+        getIt(),
+        getIt(),
+        getIt(),
+        getIt(),
+        getIt(),
+        getIt(),
+      ),
+    )
+    ..registerLazySingleton<PaperExplainRunner>(
+      () => PaperExplainRunner(getIt()),
+    )
+    ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
+    ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
+      (kind, _) => PaperFailureCubit(kind: kind, reminder: getIt()),
+    )
+    ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
+      (photo, _) => PaperWaitingCubit(
+        speakFixedLine: getIt(),
+        runner: getIt(),
+        photo: photo,
+      ),
+    );
 }
 
 /// F27-T20. The published privacy policy and terms, and the support mailbox.
@@ -1277,17 +1182,6 @@ void _registerRouting() {
     // and the notification opener read it (F28-T07).
     ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
     ..registerLazySingleton<GoRouter>(
-      () => createAppRouter(
-        onboardingGate: getIt(),
-        launchStatus: getIt(),
-        // F37-T21. Dev builds only — see `createAppRouter`'s doc and
-        // `voice_harness_guard_test`.
-        // Two conditions, both required: a dev build AND the run asking for
-        // it. The dart-define means a normal dev run is untouched, and
-        // `isDev` means no define can conjure it in a release build.
-        devVoiceHarness:
-            getIt<AppEnvironment>().isDev &&
-            const bool.fromEnvironment('VOICE_HARNESS'),
-      ),
+      () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
     );
 }

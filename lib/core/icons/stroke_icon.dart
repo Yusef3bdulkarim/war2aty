@@ -174,6 +174,18 @@ enum StrokeGlyph {
   /// المستندات».
   trash,
 
+  paperExplanationSheet,
+
+  paperChecklist,
+
+  bell,
+
+  phone,
+
+  locationPin,
+
+  expand,
+
   navHome,
   navDocuments,
   navReminders,
@@ -321,6 +333,26 @@ final Map<StrokeGlyph, String> _glyphPaths = {
       'M9.5 3 11 8l5 1.5-5 1.5L9.5 16 8 11l-5-1.5L8 8z '
       'M18 13l.8 2.5L21 16l-2.2.5L18 19l-.8-2.5L15 16l2.2-.5z',
   StrokeGlyph.star: 'M9.5 3 11 8l5 1.5-5 1.5L9.5 16 8 11l-5-1.5L8 8z',
+  StrokeGlyph.paperExplanationSheet:
+      'M14 3v4a1 1 0 0 0 1 1h4 '
+      'M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z '
+      'M9 9h1 M9 13h6 M9 17h6',
+  StrokeGlyph.paperChecklist:
+      'M9 11l3 3 8-8 '
+      'M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9',
+  StrokeGlyph.bell:
+      'M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 '
+      '7 0 0 1 4-6 M9 17v1a3 3 0 0 0 6 0v-1',
+  StrokeGlyph.phone:
+      'M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2A16 16 0 '
+      '0 1 3 6a2 2 0 0 1 2-2',
+  StrokeGlyph.locationPin:
+      '${_circle(12, 11, 3)} '
+      'M17.657 16.657 13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 '
+      '11.314 0z',
+  StrokeGlyph.expand:
+      'M4 8V6a2 2 0 0 1 2-2h2 M4 16v2a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v2 '
+      'M16 20h2a2 2 0 0 0 2-2v-2',
   StrokeGlyph.navHome: 'M3 10.5 12 3l9 7.5 M5 9.5V20h14V9.5',
   StrokeGlyph.navDocuments:
       'M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1'

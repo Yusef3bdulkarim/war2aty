@@ -22,18 +22,16 @@ import '../voice_line.dart';
 /// not this use case's — F39 and F40 own that. What this guarantees is that two
 /// fixed *lines* never overlap.
 final class SpeakFixedLine {
-  const SpeakFixedLine(this._player);
+  SpeakFixedLine(this._player);
 
   final FixedLinePlayer _player;
 
   /// Starts [line] and returns once it is playing, not once it has finished.
   Future<Result<void, AppFailure>> call(VoiceLine line) =>
-      _player.play(line.assetPath);
+      _player.play(line.assetPath, owner: this);
 
-  /// Stops the line that is playing, if any.
-  ///
-  /// A screen calls this when it is left before its line has finished: a
-  /// message about the screen the user has just walked away from is worse than
-  /// no message.
-  Future<void> stop() => _player.stop();
+  Future<Result<void, AppFailure>> playToEnd(VoiceLine line) =>
+      _player.playToEnd(line.assetPath, owner: this);
+
+  Future<void> stop() => _player.stop(owner: this);
 }

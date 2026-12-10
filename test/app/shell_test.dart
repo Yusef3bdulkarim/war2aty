@@ -46,7 +46,6 @@ import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_
 import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
-import 'package:war2aty/core/usage/usage_hint_holder.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/audio_reader/domain/usecases/select_voice_for_reading.dart';
@@ -55,11 +54,13 @@ import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
+import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/capture/domain/usecases/pick_image_from_gallery.dart';
 import 'package:war2aty/features/capture/domain/usecases/request_camera_permission.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cubit.dart';
+import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
@@ -125,6 +126,14 @@ void main() {
           watchDailyUsage: WatchDailyUsage(usage),
           watchRecentDocuments: WatchRecentDocuments(documents),
           watchUpcomingReminder: WatchUpcomingReminder(reminders),
+        ),
+      )
+      ..registerFactory<CaptureGateCubit>(
+        () => CaptureGateCubit(
+          checkCaptureReadiness: CheckCaptureReadiness(
+            FakeConnectivityService(),
+            usage,
+          ),
         ),
       )
       // Denied, so tapping «صوّر ورقتك» lands on the permission sheet — the
@@ -225,7 +234,6 @@ void main() {
           ),
         ),
       )
-      ..registerLazySingleton<UsageHintHolder>(UsageHintHolder.new)
       ..registerLazySingleton<ReminderNotificationTaps>(
         ReminderNotificationTaps.new,
       )

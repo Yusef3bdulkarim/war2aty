@@ -26,10 +26,11 @@ explains it in simple **Egyptian Arabic** — written for people who struggle
 with formal paperwork, including the elderly and those with limited reading
 ability.
 
-The user takes a photo; the app reads the text (on the phone when offline, or
-through a reader service when online), then classifies and explains it:
-what kind of paper it is, the key information, what is required of them, and
-which dates are worth a reminder.
+The user takes a photo; the app sends it once to our backend, which reads it
+and explains it as a few short cards: what kind of paper it is, the key
+information, what is required of them, and which dates are worth a reminder.
+Reading needs a connection — without one, the app says so before the camera
+opens.
 
 The interface is **Arabic and fully RTL**, portrait only. The document itself
 may be Arabic, English or mixed.
@@ -40,10 +41,9 @@ may be Arabic, English or mixed.
 
 | Feature | Description |
 |---------|-------------|
-| 📸 **Smart capture** | Live camera with document edge detection and auto-crop |
-| 🔍 **Dual OCR** | Online when connected; on-device Tesseract when offline, or as an explicit, flagged fallback for four specific online failures |
-| 🤖 **Analysis** | Classifies the document, extracts key fields, and says what action is needed — in Egyptian Arabic, with per-field confidence |
-| 🔊 **Audio reader** | Text-to-speech reads the extracted text or narrates the whole result |
+| 📸 **Capture** | Live camera or gallery, then crop and rotate before sending |
+| 🤖 **Explanation** | One call reads the photo and explains it in Egyptian Arabic as short cards; anything it cannot read clearly is left out rather than guessed |
+| 🔊 **Voice** | The explanation is read aloud, at a speed the user picks |
 | 💾 **Saved papers** | Browse, search and filter past documents, stored locally |
 | ⏰ **Reminders** | Local notifications for deadlines found in a document — never scheduled without the user reviewing them |
 | 🔒 **Privacy-first** | Nothing is stored on our servers, and the app states plainly what a free-tier provider may see rather than promising otherwise |
@@ -61,16 +61,17 @@ lib/
 ├── app/              # DI, routing, the 4-tab shell
 ├── core/             # Shared: database, network, crypto, logging, localization, time, …
 └── features/
-    ├── analysis/     # Classification and explanation
     ├── audio_reader/ # Text-to-speech
     ├── bootstrap/    # Splash and launch sequence
-    ├── capture/      # Camera, edge detection, crop
+    ├── capture/      # Camera, gallery, crop, rotate
+    ├── explain/      # The explain-document call, waiting and failure screens
     ├── home/         # Main screen
-    ├── ocr/          # Text extraction, online and on-device
-    ├── onboarding/   # First-launch consent flow
+    ├── onboarding/   # First-launch flow
+    ├── paper/        # The result screen
     ├── reminders/    # Deadline notifications
     ├── saved_papers/ # History and details
-    └── settings/     # Permissions, privacy, about
+    ├── settings/     # Permissions, privacy, about
+    └── voice/        # Reading the explanation aloud
 ```
 
 Each feature:
@@ -99,13 +100,12 @@ use cases, `Result<T, AppFailure>` instead of thrown exceptions — are in
 | **Local database** | Drift + SQLite — the local source of truth |
 | **Backend** | Supabase Edge Functions (TypeScript / Deno) + Postgres for counters only |
 | **Auth** | Supabase Anonymous Auth — no sign-in screen |
-| **OCR, online** | Gemini Flash-Lite, behind the `ocr-document` function |
-| **OCR, on-device** | Tesseract — the offline route, and the explicit fallback for four online failures |
-| **Analysis** | Structured Output, text only: Mistral (Ministral) falling back to Groq, behind `analyze-document` |
+| **Reading + explanation** | `explain-document`: Gemini reads the photo, then Groq explains the text, falling back to Mistral |
+| **Voice** | Gemini Live through a short-lived token from `live-token` |
 | **Encryption** | AES-256-GCM for optionally-saved images; `flutter_secure_storage` for keys |
 | **Notifications** | `flutter_local_notifications` |
 | **TTS** | `flutter_tts` |
-| **Camera** | `camera` + `doclens` |
+| **Camera** | `camera` |
 
 Every upstream service runs on a **free tier**, deliberately and permanently.
 Capacity is handled by caps and graceful degradation, never by paying.
@@ -128,8 +128,7 @@ The non-negotiable part of this project. `CLAUDE.md` §7 is authoritative.
   by mistake.
 - **Images saved on the phone are encrypted** (AES-256-GCM, app-private
   directory), and only saved at all if the user asks. Temporary files are wiped.
-- **The text is sent encrypted**, and only with the user's consent — the consent
-  gate blocks the whole path otherwise.
+- **Everything is sent encrypted** (HTTPS) to our own backend.
 - **No EXIF or GPS** leaves the device.
 - **Keys stay server-side.** Only Supabase's publishable key is in the app.
 
@@ -137,8 +136,7 @@ The non-negotiable part of this project. `CLAUDE.md` §7 is authoritative.
 
 - **Not that nobody sees the image.** When online, the photo goes to an outside
   reader on a free tier whose terms permit keeping it for a while and having
-  staff review it. Offline, it is read only on the phone. The app's privacy
-  screen says exactly that.
+  staff review it. Offline, the app reads nothing at all.
 - **Not that nobody reads the text.** It goes to an analysis provider on a free
   tier, under terms we cannot narrow.
 - **No user-facing text names a provider**, and none claims an unscoped "not
@@ -161,17 +159,19 @@ serialisation and one access-log line.
 
 | Endpoint | Method | Auth | Purpose |
 |---|---|---|---|
-| `analyze-document` | POST | anon JWT | Classify and explain OCR **text** (never an image) |
-| `ocr-document` | POST | anon JWT | Read text from a photo, behind the `online_ocr_enabled` flag |
-| `get-usage` | GET | anon JWT | Today's quota, so the UI can say so before capture |
+| `explain-document` | POST | anon JWT | Photo in, explanation cards out, behind `explain_enabled` |
+| `live-token` | POST | anon JWT | A short-lived token for the voice |
+| `get-usage` | GET | anon JWT | Today's quota and `explain_enabled`, so the UI can say so before capture |
+| `analyze-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |
+| `ocr-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |
 | `report-error` | POST | anon JWT | Allowlisted error codes only |
 | `health` | GET | none | Liveness; touches no table |
 
 - **3 successful analyses per user per Cairo day**, tunable from runtime config,
   plus a global daily cap in front of the shared provider quotas.
 - **Kill switches** in `app_runtime_config` take effect on the next request:
-  `analysis_enabled`, `online_ocr_enabled`, `minimum_app_version`, `daily_limit`,
-  `global_daily_call_cap`.
+  `analysis_enabled`, `explain_enabled`, `online_ocr_enabled`,
+  `minimum_app_version`, `daily_limit`, `global_daily_call_cap`.
 - **RLS is forced with no policies** on every table; only the service role, from
   inside a function, can reach them.
 - **Retention runs nightly** (`pg_cron`): attempts 90 days, idle anonymous users

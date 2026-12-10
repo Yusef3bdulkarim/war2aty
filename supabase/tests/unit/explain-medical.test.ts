@@ -45,7 +45,7 @@ const GOOD_PRESCRIPTION: ModelExplanation = {
   paper: { title: "روشتة د. أحمد سمير" },
   explain: ["دي روشتة من دكتور أحمد سمير، بتاريخ 12 نوفمبر، وفيها 4 أدوية."],
   todo: { required: true, text: "خلي الصيدلي يقرالك الأدوية ومواعيدها." },
-  date: { date: "2026-11-12", time: null, text: "تاريخ الروشتة" },
+  date: { date: "2026-11-12", time: null, text: "تاريخ الروشتة ١٢ نوفمبر ٢٠٢٦" },
   ...NO_FIELDS,
 };
 
@@ -54,7 +54,7 @@ const GOOD_LAB: ModelExplanation = {
   paper: { title: "نتيجة تحاليل معمل الأمل" },
   explain: ["دي نتيجة تحاليل من معمل الأمل، بتاريخ 8 نوفمبر."],
   todo: { required: true, text: "وري النتيجة لدكتورك عشان يشرحهالك." },
-  date: { date: "2026-11-08", time: null, text: "تاريخ التحاليل" },
+  date: { date: "2026-11-08", time: null, text: "تاريخ التحاليل ٨ نوفمبر ٢٠٢٦" },
   ...NO_FIELDS,
 };
 
@@ -176,7 +176,7 @@ Deno.test("an ordinary paper is not touched by the medical rules", () => {
     paper: { title: "فاتورة الكهربا" },
     explain: ["دي فاتورة كهربا، وفيها ارتفاع في الاستهلاك عن الشهر اللي فات."],
     todo: { required: true, text: "ادفع 850 جنيه." },
-    date: { date: "2026-04-15", time: null, text: "آخر ميعاد للدفع" },
+    date: { date: "2026-04-15", time: null, text: "آخر ميعاد للدفع ١٥ أبريل ٢٠٢٦" },
     ...NO_FIELDS,
   };
   const { explanation, report } = run(answer, reading);

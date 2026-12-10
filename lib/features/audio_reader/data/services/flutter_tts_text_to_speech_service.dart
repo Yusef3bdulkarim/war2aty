@@ -16,8 +16,7 @@ import '../../domain/services/text_to_speech_service.dart';
 ///
 /// This is the only file allowed to import `package:flutter_tts` — the rest
 /// of the app speaks [TextToSpeechService], the same boundary
-/// `TesseractOcrEngine` and `FlutterLocalNotificationsPort` keep for their
-/// own plugins.
+/// `FlutterLocalNotificationsPort` keeps for its own plugin.
 final class FlutterTtsTextToSpeechService implements TextToSpeechService {
   FlutterTtsTextToSpeechService(this._logger, [ft.FlutterTts? tts])
     : _tts = tts ?? ft.FlutterTts() {

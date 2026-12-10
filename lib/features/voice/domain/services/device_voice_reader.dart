@@ -44,6 +44,8 @@ abstract interface class DeviceVoiceReader {
   /// tier the same auto-scroll the Live tier has.
   Stream<VoiceReadEvent> get events;
 
+  Future<void> setSpeed(double rate);
+
   /// Stops a reading in progress, whether or not it finished.
   Future<void> stop();
 }

@@ -37,6 +37,8 @@ abstract interface class SavedAudioPlayer {
   /// Jumps to [position] — the thing this phase exists for.
   Future<void> seek(Duration position);
 
+  Future<void> setSpeed(double multiplier);
+
   /// Stops the playback and releases what it holds, leaving the player able to
   /// [load] again.
   Future<void> stop();

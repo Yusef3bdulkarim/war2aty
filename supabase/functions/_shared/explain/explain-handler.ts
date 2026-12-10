@@ -237,6 +237,7 @@ export function createExplainHandler(
           labels_cleaned: groundingReport.labelsCleaned,
           medical_claims_removed: groundingReport.medicalClaimsRemoved,
           referrals_added: groundingReport.referralsAdded,
+          date_texts_rebuilt: groundingReport.dateTextsRebuilt,
           paragraphs_trimmed: groundingReport.paragraphsTrimmed,
           fits_page: groundingReport.fitsPage,
         });

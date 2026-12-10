@@ -17,10 +17,17 @@ abstract interface class FixedLinePlayer {
   /// audio would be blocked for seconds on a screen that has already drawn.
   /// Returns [AudioPlaybackFailure] when the asset cannot be loaded or the
   /// platform player refuses it.
-  Future<Result<void, AppFailure>> play(String assetPath);
+  Future<Result<void, AppFailure>> play(
+    String assetPath, {
+    required Object owner,
+  });
 
-  /// Stops the line that is playing, if any. A no-op otherwise.
-  Future<void> stop();
+  Future<Result<void, AppFailure>> playToEnd(
+    String assetPath, {
+    required Object owner,
+  });
+
+  Future<void> stop({required Object owner});
 
   /// Releases the platform player.
   Future<void> dispose();

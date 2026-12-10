@@ -106,25 +106,21 @@ that build are still to hand.
 
 ## What ships, and what does not
 
-- **The dev-only mock fixtures do not.** `assets/fixtures/analysis/` backs
-  `MockAnalysisRemoteDataSource`, reachable only when
-  `env.isDev && USE_MOCK_ANALYSIS`. pubspec has no per-flavor asset list, so
-  they are deleted from the merged assets of every **prod** variant after the
-  Flutter plugin copies them in (F27-M4). A dev build keeps them, which is what
-  makes the mock work.
-  - Verify after a build: `unzip -l <apk> | grep fixtures` — 0 lines for prod,
-    6 for dev.
 - **Only the ABIs you asked for.** `--target-platform` drives both Flutter's
-  engine libraries and the plugins' prebuilt `.so` files (Tesseract, OpenCV),
-  which otherwise ship for every architecture — about 10 MB of code the device
-  cannot run. Deliberately **not** pinned for the `.aab`: Play splits per device
+  engine libraries and the plugins' prebuilt `.so` files (SQLite, CameraX
+  and the like), which otherwise ship for every architecture. When this was
+  measured they also carried Tesseract and its image libraries — about 10 MB of
+  code the device could not run; F39+F40 (T45) removed Tesseract.
+  Deliberately **not** pinned for the `.aab`: Play splits per device
   itself, and pinning one ABI would drop every 32-bit phone from the listing.
 - **R8 with keep rules**, and `isShrinkResources`. One trap already paid for:
   shrinking strips resources named only from Dart strings, so
   `res/raw/keep.xml` holds `ic_stat_notify` (F27-P02). A resource referenced
   only from Dart needs an entry there.
 
-Sizes, measured 2026-10-06 at `1.0.0+3`:
+Sizes, measured 2026-10-06 at `1.0.0+3` — before Tesseract and its trained
+data were removed, so today's artifacts are smaller; re-measure at the next
+release:
 
 | Artifact | Size |
 |---|---|
@@ -180,8 +176,6 @@ Then, on the artifact:
 ```bash
 # signed with the release key, not the debug key
 apksigner verify --print-certs <apk>     # expect CN=…, O=War2aty — never "Android Debug"
-# dev fixtures absent
-unzip -l <apk> | grep -c fixtures        # expect 0
 # symbols archived alongside
 ls build/symbols/<version>/
 ```
@@ -210,10 +204,10 @@ needs a signed release build, which CI does not produce. It is this document's
 job to make sure it is run.
 
 It matters at every release and not just the first because half of what it
-checks belongs to files this project does not build: `libtesseract.so`,
-`libleptonica.so`, `libjpeg.so`, `libpngx.so` and `libsqlite3.so` are prebuilt
-binaries inside plugin AARs, and `libflutter.so` comes from the engine. A
-`flutter pub upgrade` can therefore break Play compliance with no change to this
+checks belongs to files this project does not build: `libsqlite3.so` and
+CameraX's `libimage_processing_util_jni.so` / `libsurface_util_jni.so` are
+prebuilt binaries inside plugin AARs, and `libflutter.so` comes from the
+engine. A `flutter pub upgrade` can therefore break Play compliance with no change to this
 repo, and nothing in `flutter test` can see it.
 
 Also verify the bundle's signature — `apksigner` does not read an `.aab`:

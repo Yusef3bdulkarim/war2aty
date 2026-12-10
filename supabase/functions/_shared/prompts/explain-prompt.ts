@@ -73,7 +73,7 @@ The page is read aloud from top to bottom, so a repeated sentence is heard twice
 - "explain" says what the paper IS and who it is from or for. It never restates what "todo", "date", "caution", "contact" or "place" say.
 - Each fact lives in exactly one place. If the paper's deadline is in "date", it is not in "explain".
 - "todo" is ONE paragraph: what to do, including any money or papers to bring. Money and required papers go inside this text, not anywhere else. When the paper asks nothing of the reader ("required": false), still write text saying what to do with the paper, for example that it is for information only and to keep it.
-- "date" is null unless the paper carries a date worth a card. "date.text" says what the date is FOR, in a few words.
+- "date" is null unless the paper carries a date worth a card. "date.text" is read aloud on its own, so it says the date itself and what it is FOR, e.g. «آخر ميعاد للدفع ٢٠ نوفمبر ٢٠٢٦». Never only what it is for, such as «التاريخ» or «تاريخ الخطاب»: a text with no day and month says nothing.
 - "caution" is null unless the paper carries a real warning. A reminder to keep the paper is not a warning.
 - "contact" is null unless a phone number is printed. Digits exactly as printed.
 - "place" is null unless an address is printed. Text exactly as printed.

@@ -92,14 +92,11 @@ flutter run --flavor dev -t lib/main_dev.dart
 ```
 
 The dev flavor needs no dart-defines: it resolves the local URL and the
-well-known local anon key itself. Two overrides exist:
+well-known local anon key itself. One override exists:
 
 ```bash
 # A physical device on the same LAN as the dev machine:
 --dart-define=SUPABASE_URL=http://192.168.1.5:54321
-
-# UI work with no Docker and no provider keys — serves the bundled fixtures:
---dart-define=USE_MOCK_ANALYSIS=true
 ```
 
 `prod` has no hosted project yet, so it takes `SUPABASE_URL` and

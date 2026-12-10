@@ -14,7 +14,7 @@
  * T11 marks it optional: the premise that Gemma 4 honours
  * `responseJsonSchema` on the native API is unmeasured (trap #2), and T18's
  * benchmark is where it is measured. Until then the chain is two legs
- * (Mistral → Groq), which is an acceptable outcome. If T18 confirms, add
+ * (Groq → Mistral), which is an acceptable outcome. If T18 confirms, add
  * the leg here with `gemmaOptionsFromEnv` and `createGemmaNativeClient`.
  */
 
@@ -59,7 +59,7 @@ function createReader(stageSeconds: number, requestId: string) {
  * Credentials are read HERE, eagerly, for the same reason as the reading
  * chain: a missing Mistral or Groq key is a deploy fault that costs no slot.
  *
- * Mistral first, Groq on a fallback-eligible failure — the same order as
+ * Groq first, Mistral on a fallback-eligible failure — the same order as
  * `analyze-document`, but over a different prompt and schema. Groq keeps its
  * `reasoning_effort`; Mistral is not a reasoning model and gets none.
  *
