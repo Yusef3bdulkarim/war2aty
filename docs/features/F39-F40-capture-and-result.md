@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done, T52d cancelled (F42 re-voices the fixed lines); run 2 added T52f
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done, T52c and T52d cancelled (F42 replaces Live and re-voices the fixed lines); run 2 added T52f
 
 ## Why this feature exists
 
@@ -1190,7 +1190,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       > `nearVerbatim` read still saves, unverified. Gate: `flutter test`
       > 3264 passed; `flutter analyze` 13 pre-existing infos, none in the
       > touched files. Device: run 3 in the T52 run log.
-- [ ] **T52c** The spoken card is not highlighted during the first Live
+- [~] **T52c** **Cancelled (owner, 2026-12-10)** — F42 removes Gemini Live (F42-D9) and takes card spans from the model's own durations (F42-T18), so provisional Live spans would be deleted unused. The 1.5× highlight check of rows 3.1/3.6 moves to F42-T36. The spoken card is not highlighted during the first Live
       read. Spans are computed only after `turnComplete` ("Live sends at
       ~2× real time, so spans land halfway"); until then `segmentAt([])`
       leaves the highlight on the first card. At 1.5× the playback catches
@@ -1200,7 +1200,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       provisional spans from the transcript anchors as they arrive
       (`AlignSegmentsToAudio` over the transcript so far), replaced by the
       final spans at `turnComplete`. Plan it with the owner before coding.
-      *Re-run:* 3.1, 3.3, 3.6.
+      *Re-run:* 3.1, 3.3, 3.6. *Not re-run: cancelled.*
 - [~] **T52d** **Cancelled (owner, 2026-12-10)** — F42 re-voices every fixed line with the on-device voice in both voices (F42-T23/T24), so this take is retired rather than re-recorded. **Owner-gated.** `crop_continue`'s verb is not heard. On the
       device, camera and gallery alike, the owner heard «الورقة جاهزة … على
       الزرار الكبير اللي تحت» — «دوس» is lost. The asset is not clipped
