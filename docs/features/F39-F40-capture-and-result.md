@@ -1119,6 +1119,9 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       the rows each one names are re-run on the device after it. Order:
       T52a and T52b first (owner's priority), then T52c, T52d, T52e.
       Run 2 (after T52a) added **T52f**.
+      **Device walk closed by the owner (2026-12-10)** after T52e, without
+      re-running 3.1, 3.4 and 3.10 (see the run log). What T52 still owes:
+      `/explain-feature`, then the PR (Definition of done).
 
 - [x] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
       The fixed-line player is one lazy singleton (`service_locator.dart`
@@ -1528,6 +1531,16 @@ prints (removed before the next restart, never committed):
 | 2.4 + T52e | **Pass.** Crop left untouched: `crop_continue`, then 10 s after it ended a repeat, then a second, then silence. A drag during the wait restarted the 10 s, two repeats followed. App to the background during the wait: nothing said; back in the app, the repeat came 10 s later, not at once. Touches and a return after the two repeats started nothing. |
 | T52e on `fail_offline` | Airplane mode: the line was said and the repeat scheduled; a touch restarted the wait and the screen was left before it ran out, so no repeat was heard there. Same reminder and timer as the crop rows above. |
 | 3.1, 3.4, 3.10 | Still owed. |
+
+**Close — 2026-12-10.** The owner closed the device walk here; 3.1, 3.4 and
+3.10 were not re-run after T52f / T52e. Their last results stand: 3.1 failed
+only on the Live highlight (T52c, cancelled — F42-T36 carries the check);
+3.4 passed on a verified Live file in run 1; 3.10 played `explain_partial`
+after the read in run 1, and its "not on replay" half was never seen. Left
+open, no task on this branch: run 4's `nearVerbatim` verdict accepting a Live
+read that skipped the whole todo card — a Live-only path that F42 removes.
+Rows never run (1.3, 2.1–2.3, 2.5, 2.8–2.11, 3.2, 3.3, 3.5, 3.7–3.9,
+3.11–3.14, 4.2–4.7) stay unrun.
 
 ## Definition of done
 
