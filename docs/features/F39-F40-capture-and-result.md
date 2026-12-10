@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat)
 
 ## Why this feature exists
 
@@ -1113,6 +1113,73 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       owner**. Every problem found is fixed (each fix through the same
       review → commit loop) and its row re-run before the merge. Then
       `/explain-feature`, then `@git-expert` opens the one PR (D19).
+      **Run 1 (2026-12-10) found five problems — see "T52 run log" under the
+      final test list.** They are fixed as T52a–T52e below, **one per new
+      chat** (owner, 2026-12-10), each through the review → commit loop, and
+      the rows each one names are re-run on the device after it. Order:
+      T52a and T52b first (owner's priority), then T52c, T52d, T52e.
+
+- [ ] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
+      The fixed-line player is one lazy singleton (`service_locator.dart`
+      `registerLazySingleton<FixedLinePlayer>`). Crop → waiting is a
+      `pushReplacement`, so the waiting screen's cubit starts
+      `waiting_reading` first and the crop route is disposed after it; the
+      crop cubit's `close()` then calls `_speakFixedLine.stop()`
+      unconditionally and cuts `waiting_reading` after «استنى». It also
+      completes `playToEnd` early, so D11's "line done → then Live" order is
+      broken (the hand-over no longer waits for the line). `confirm()`
+      already stops the crop line, so the stop in `close()` is only needed
+      when the user leaves crop without confirming. *Fix at the root:* a
+      stop must only silence the line its caller started (the player knows
+      which asset/request is current), not whatever is playing — then the
+      crop guard falls out. Audit the other `stop()` callers
+      (`paper_waiting_cubit`, `paper_failure_cubit`,
+      `paper_voice_failure_cubit`) against the same race. *Test first:* a
+      cubit test that starts the waiting line, then closes the crop cubit,
+      and asserts the waiting line was not stopped. *Re-run:* 2.4, 2.6, 2.7.
+- [ ] **T52b** `ReadPaperAloud` accepts a truncated Live read as done.
+      Observed: Live returned 4.68 s of audio for a page of ~45 words, sent
+      `turnComplete`, and the ladder saved it (`audio_verified = 0`) — no
+      retry, no device fallback; the user heard almost nothing, then
+      `explain_partial`; the replay is 4 s of nothing. Cause: the in-flight
+      check (`checkPrefix`) needs `minWordsBeforeEarlyJudgement = 20` heard
+      words, and the final comparison after `turnComplete` only sets
+      `verified: false`. **Owner's decision (2026-12-10):** a finished Live
+      read whose final comparison is `notVerbatim` is treated as failed —
+      the encoded audio is discarded (never saved), Live is tried once more
+      (within `maxLiveAttempts`), and if that also fails the device reads
+      the whole page. `nearVerbatim` stays accepted as today. *Test first:*
+      a fake session that streams a few words then `turnComplete` → expect a
+      second Live attempt, then `VoiceStarted(deviceTts)`, no stored audio.
+      *Re-run:* 1.1, 1.2, 3.4, 3.10, 5.1.
+- [ ] **T52c** The spoken card is not highlighted during the first Live
+      read. Spans are computed only after `turnComplete` ("Live sends at
+      ~2× real time, so spans land halfway"); until then `segmentAt([])`
+      leaves the highlight on the first card. At 1.5× the playback catches
+      up with the stream, so the highlight sat on card 1 through most of
+      card 2 and moved only near its end (paper `cf78b2b7…`, 20.9 s,
+      spans explain 0–14.2 s, todo 14.2–20.9 s). *Proposal for the owner:*
+      provisional spans from the transcript anchors as they arrive
+      (`AlignSegmentsToAudio` over the transcript so far), replaced by the
+      final spans at `turnComplete`. Plan it with the owner before coding.
+      *Re-run:* 3.1, 3.3, 3.6.
+- [ ] **T52d** **Owner-gated.** `crop_continue`'s verb is not heard. On the
+      device, camera and gallery alike, the owner heard «الورقة جاهزة … على
+      الزرار الكبير اللي تحت» — «دوس» is lost. The asset is not clipped
+      (speech from 0.0 s; 1.09–1.45 s carries audio at −19.6 dB mean, the
+      same level as the rest), so the take's word is unclear, not the
+      device. Owner's wording to consider: «اضغط». Edit row 1 of
+      `F37-voice-lines.md`, the owner runs
+      `supabase/tools/generate-voice-lines.ts --only=crop_continue`,
+      `voice_line_test` green. *Re-run:* 2.4.
+- [ ] **T52e** **New behaviour (owner, 2026-12-10).** A screen that is waiting
+      for the user re-speaks its fixed line after 10 s with no action
+      (crop's `crop_continue` first; the owner wants the same "anywhere a
+      line asks the user to do something"). Built after T52a, on the same
+      player. Plan with the owner first: which screens, how many repeats
+      (once, or every 10 s), what counts as "an action" (a tap, a drag, a
+      rotate), and that a repeat never starts under a reading (D11).
+      *Re-run:* 2.4 and every failure-screen row.
 
 ## Files
 
@@ -1261,6 +1328,37 @@ records what was actually observed; a row not run says so.
 | ID | Record |
 |---|---|
 | 5.1 | Over every paper read in this pass: how many were Live, how many fell to device TTS, and the close codes logged for each fall (F38-T10) |
+
+### T52 run log
+
+**Run 1 — 2026-12-10, local stack, RMX2001 over USB, Opus.**
+
+Setup: free RAM was 0.04 GB at the start; the owner closed apps, the stray
+Python job finished, `gradlew --stop` freed the IDE's Gradle daemons → 5.5 GB.
+APK built first with Docker off (338 s), Gradle stopped, then
+`supabase start -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,supavisor,mailpit`,
+`functions serve --env-file`, health 200, `adb reverse`, then
+`flutter run --use-application-binary` (no second Gradle run). Free RAM with
+everything up: ~0.5 GB.
+
+| Row | Observed |
+|---|---|
+| 0.1 | Build first, then the stack — done as written. |
+| 0.2 | `GEMINI_API_KEY` and `GEMINI_OCR_MODELS` present. |
+| 0.3 | `analysis_enabled = true`; `explain_enabled` was **false** in the local DB and was set to true. |
+| 0.4 | Done (`--dart-define-from-file=config/dev.usb.json`). |
+| 0.5 / 0.6 | `explain_partial.m4a` is bundled (it played). Arabic TTS voice not checked yet. |
+| 1.2 (gallery) | `explain-document` 200 in 5.2 s (read leg ≈ 4.0 s `gemini_read_1`, write ≈ 1.5 s `groq`), `partial` (one ungrounded amount). Live minted in 0.86 s. **Fail — T52b:** Live returned 4.68 s of audio and `turnComplete`; saved as done with `audio_verified = 0`. `explain_partial` played after. Saved: `image.enc` 27,372 B, `audio.m4a.enc` 22,138 B. Uploaded image size: **not recorded** — no log line carries it. |
+| 1.1 / 1.2 (second read) | `explain-document` 200 in 4.3 s (read ≈ 3.2 s, write ≈ 1.1 s), `success`. Live 20.9 s, `audio_verified = 1`. The owner: the voice took a while to start. Only **one** explain request reached the server for the owner's camera + gallery attempt — which one it was is not yet confirmed. |
+| 2.4 | **Fail — T52d:** «دوس» not heard, camera and gallery alike. |
+| 2.6 | **Fail — T52a:** `waiting_reading` cut after «استنى», twice. |
+| 3.1 / 3.6 | **Fail — T52c:** at 1.5×, the highlight stayed on card 1 through most of card 2. |
+| 3.4 | Replay of the second paper: good. Replay of the first: 4 s of silence (T52b's file). |
+| 4.1 | Both papers have `paper_images/<id>/image.enc` and `voice_audio/<id>/audio.m4a.enc`. |
+| — | The paper does not appear on Home — planned (F41, "New papers are invisible after their screen until F41"); no task. |
+| 5.1 | Two reads, both Live, none fell to device TTS, no close codes. One of the two was the truncated read (T52b). |
+
+Not yet run: 1.3, 2.1–2.3, 2.5, 2.7–2.11, 3.2, 3.3, 3.5, 3.7–3.14, 4.2–4.7.
 
 ## Definition of done
 
