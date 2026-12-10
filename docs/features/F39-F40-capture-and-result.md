@@ -1236,9 +1236,10 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       and when a returned text still carries no date (no digit and no month
       name once cleaned) the server keeps the grounded `date`/`time` and
       rebuilds the text from them (the label, then the date — e.g. «تاريخ
-      الخطاب: ٢٩ مايو ٢٠٠٠»); the card is never dropped. The exact wording
-      and digits of the built text are settled with the owner in the T52f
-      chat. *Test first:* an `explain-grounding` test with
+      الخطاب: ٢٩ مايو ٢٠٠٠»); the card is never dropped. **Format (owner, 2026-12-10):** Arabic-Indic
+      digits and the month by its Egyptian name (يناير … ديسمبر), e.g.
+      «٢٩ مايو ٢٠٠٠». Whether a grounded `time` is appended is still open —
+      ask him in the T52f chat. *Test first:* an `explain-grounding` test with
       `date.text = "التاريخ"` and a traceable date → the rebuilt text.
       Deploy `explain-document` to staging after it (production stays dark).
       *Re-run:* 3.1, and a paper with a printed date.
