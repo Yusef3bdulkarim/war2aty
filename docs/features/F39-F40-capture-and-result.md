@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done; run 2 added T52f
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b and T52f done, T52d cancelled (F42 re-voices the fixed lines); run 2 added T52f
 
 ## Why this feature exists
 
@@ -1201,7 +1201,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       (`AlignSegmentsToAudio` over the transcript so far), replaced by the
       final spans at `turnComplete`. Plan it with the owner before coding.
       *Re-run:* 3.1, 3.3, 3.6.
-- [ ] **T52d** **Owner-gated.** `crop_continue`'s verb is not heard. On the
+- [~] **T52d** **Cancelled (owner, 2026-12-10)** — F42 re-voices every fixed line with the on-device voice in both voices (F42-T23/T24), so this take is retired rather than re-recorded. **Owner-gated.** `crop_continue`'s verb is not heard. On the
       device, camera and gallery alike, the owner heard «الورقة جاهزة … على
       الزرار الكبير اللي تحت» — «دوس» is lost. The asset is not clipped
       (speech from 0.0 s; 1.09–1.45 s carries audio at −19.6 dB mean, the
@@ -1209,7 +1209,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       device. Owner's wording to consider: «اضغط». Edit row 1 of
       `F37-voice-lines.md`, the owner runs
       `supabase/tools/generate-voice-lines.ts --only=crop_continue`,
-      `voice_line_test` green. *Re-run:* 2.4.
+      `voice_line_test` green. *Re-run:* 2.4. *Not re-run: cancelled.*
 - [ ] **T52e** **New behaviour (owner, 2026-12-10).** A screen that is waiting
       for the user re-speaks its fixed line after 10 s with no action
       (crop's `crop_continue` first; the owner wants the same "anywhere a
