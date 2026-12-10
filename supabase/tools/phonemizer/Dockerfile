@@ -12,7 +12,7 @@ RUN mkdir -p /src/espeak && tar xzf /src/espeak-ng-arz.tar.gz -C /src/espeak
 
 FROM python:3.12-slim AS native-data
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake build-essential \
+    && apt-get install -y --no-install-recommends cmake build-essential brotli \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=source /src/espeak /src/espeak
 WORKDIR /src/espeak
@@ -21,7 +21,9 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONI
     && mkdir -p /data/lang/sem \
     && cd build/espeak-ng-data \
     && cp phontab phonindex phondata intonations arz_dict /data/ \
-    && cp lang/sem/arz /data/lang/sem/arz
+    && cp lang/sem/arz /data/lang/sem/arz \
+    && brotli --quality=11 --lgwin=24 --output=/data/arz_dict.br /data/arz_dict \
+    && echo "brotli: $(brotli --version)" > /brotli-version.txt
 
 FROM ${EMSDK_IMAGE} AS wasm
 ARG MODEL_REPO
@@ -44,6 +46,7 @@ RUN mkdir -p /out \
       -sFILESYSTEM=1 -sEXPORTED_FUNCTIONS=_war2aty_init,_war2aty_phonemize,_war2aty_phonemize_trace \
       -sEXPORTED_RUNTIME_METHODS=cwrap,FS
 COPY --from=native-data /data /out/espeak-ng-data
+COPY --from=native-data /brotli-version.txt /src/brotli-version.txt
 COPY NOTICE.md /out/NOTICE.md
 RUN cp /src/espeak/COPYING /out/COPYING \
     && cd /out \
@@ -52,6 +55,7 @@ RUN cp /src/espeak/COPYING /out/COPYING \
       echo "model_revision: ${MODEL_REVISION}"; \
       echo "source: espeak-ng-arz.tar.gz sha256 ${ESPEAK_TARBALL_SHA256}"; \
       echo "emcc: $(emcc --version | head -1)"; \
+      cat /src/brotli-version.txt; \
       echo "outputs:"; \
       find . -type f ! -name BUILD.txt | LC_ALL=C sort | xargs sha256sum; \
     } > BUILD.txt \
