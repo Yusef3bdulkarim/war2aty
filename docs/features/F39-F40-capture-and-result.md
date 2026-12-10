@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a done
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a done; run 2 added T52f
 
 ## Why this feature exists
 
@@ -1118,6 +1118,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       chat** (owner, 2026-12-10), each through the review → commit loop, and
       the rows each one names are re-run on the device after it. Order:
       T52a and T52b first (owner's priority), then T52c, T52d, T52e.
+      Run 2 (after T52a) added **T52f**.
 
 - [x] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
       The fixed-line player is one lazy singleton (`service_locator.dart`
@@ -1201,6 +1202,23 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       (once, or every 10 s), what counts as "an action" (a tap, a drag, a
       rotate), and that a repeat never starts under a reading (D11).
       *Re-run:* 2.4 and every failure-screen row.
+- [ ] **T52f** **Found in run 2 (owner added it, 2026-12-10).** `explain`
+      can return a date card whose `text` is only a label. Paper `5a6feb03`
+      («خطاب ملكي»): `date_text` = «التاريخ», `date_day` = 2000-05-29. The
+      date passed grounding (`explain-grounding.ts`, the `model.date`
+      block: well-formed and traceable), and the text is only `clean`ed, so
+      a card that says nothing reached the app. Live then read «التاريخ» and
+      filled it with the current time in English («Thursday, December 10th,
+      2026 at 6:52 a.m. UTC»). T52b stops such a read from being saved, but
+      the card itself is still wrong on screen. *Choose with the owner
+      before coding:* (a) the server drops a date card whose text carries
+      no date (no digit and no month name once cleaned); or (b) it keeps the
+      date and replaces the text with one built from `date`/`time`; or (c)
+      the prompt forbids a label-only `date.text` and the validator is the
+      backstop. *Test first:* an `explain-grounding` test with
+      `date.text = "التاريخ"` and a traceable date → the chosen outcome.
+      Deploy `explain-document` to staging after it (production stays dark).
+      *Re-run:* 3.1, and a paper with a printed date.
 
 ## Files
 
@@ -1390,7 +1408,7 @@ Docker stopped (45 s), then the stack, `functions serve`, health 200,
 | 2.4 | First crop of the session: «الورقة جاهزة» lost, only «على الزرار الكبير اللي تحت» heard. Second crop: the whole line, «دوس» still missing (T52d). The clipped start cannot come from T52a (it only ignores other owners' stops); it was the first sound after launch, so a cold audio output is the guess — **not confirmed**; watch for it on a later crop. |
 | 2.6 | **Pass.** `waiting_reading` heard whole («استنى شوية، أنا بقرأ الورقة»), the result opened after it. |
 | 2.7 | **Pass.** Home on Back; `waiting_reading` stops at the end of the pop transition (the cubit closes when the route is disposed), not on the tap — the owner accepts that. Paper `a9b9f3a1` (`unsupported`) saved with no voice. |
-| 1.x (paper `5a6feb03`, «خطاب ملكي») | **T52b again, worse:** Live spoke «Thursday, December 10th, 2026 at 6:52 a.m. UTC. القصر الملكي بمراكش.» — the photo's own timestamp in English, then the place; the explain and todo cards were not read. 9.6 s, `audio_verified = 0`, saved. The paper's `date_text` is the bare word «التاريخ» (with `date_day` = 2000-05-29): explain returned an empty date card, and Live filled it with the current time. **New finding (not yet a task, owner to decide):** explain must not return a date card whose text is only a label. |
+| 1.x (paper `5a6feb03`, «خطاب ملكي») | **T52b again, worse:** Live spoke «Thursday, December 10th, 2026 at 6:52 a.m. UTC. القصر الملكي بمراكش.» — the photo's own timestamp in English, then the place; the explain and todo cards were not read. 9.6 s, `audio_verified = 0`, saved. The paper's `date_text` is the bare word «التاريخ» (with `date_day` = 2000-05-29): explain returned an empty date card, and Live filled it with the current time. **New finding → T52f:** explain must not return a date card whose text is only a label. |
 | 1.x (paper `3843034c`) | Live 4.3 s, `audio_verified = 0`, saved — T52b a third time. |
 
 ## Definition of done
