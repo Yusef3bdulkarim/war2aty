@@ -54,6 +54,19 @@ Owner's choice (2026-12-10): phonemize on the server, so the GPL code is never d
 - **Hosted (staging, 2026-12-10, deployed then deleted):** bundle 17 MB, accepted under the 20 MB limit. Every request landed on a fresh worker (`coldStartMs` 234–287 each time). One page (150 words): phonemize 560–563 ms, about 1.2 s end to end after the first call (3.2 s for the very first). 500 words: 1,680–1,693 ms phonemize plus cold start, right at the 2 s CPU limit and still answered. Per word about 3.4 ms hosted against 0.9 ms in desktop Deno.
 - Why it is slow: the CLI re-initializes espeak and re-reads the 40 MB dictionary on every `callMain`, and `-xq` still runs espeak's waveform generator to emit the phoneme trace. A small C entry point that initializes once per worker and calls `espeak_TextToPhonemes` (no waveform) should remove most of both; its output must be re-checked against the 3,251-word set, since the trace and `TextToPhonemes` format words differently in places.
 
+### The fix: `wasm/phonemizer.c`
+
+Initializes espeak once per worker (`war2aty_init`) and exposes two calls. `war2aty_phonemize` uses `espeak_TextToPhonemes` with no waveform generation; it matches the CLI on every ordinary word but drops stress on words written in espeak's own notation (`[[waRRa]]`, how `arz_frontend` passes its lexicon respellings), 111 of the 3,251. `war2aty_phonemize_trace` reproduces the CLI exactly (`espeak_SetPhonemeTrace` + `espeak_Synth`, `option_phoneme_input = 1`) but keeps the waveform cost. The hybrid sends `[[`-words to the trace and the rest to the fast call.
+
+| | 3,251 words, desktop Deno | one page (150 words), staging | mismatches |
+|---|---|---|---|
+| CLI per `callMain` | ~2,900 ms | 560 ms | 0 |
+| trace only, init once | ~2,850 ms | — | 0 |
+| fast only | ~380 ms | — | 111 (stress) |
+| **hybrid** | **~320 ms** | **41–58 ms** | **0** (desktop and staging) |
+
+On staging (deployed then deleted again) the worker still starts cold on every request, 249–325 ms, so one page costs about 0.35 s of the 2 s CPU limit; all 3,251 words in one request took 575 ms plus the cold start.
+
 ## Open: the front end
 
 The model needs phonemes. Today they come from `arz_frontend` (Python: normalization, Egyptian lexicon, homographs, gender) driving a GPL-3.0 fork of espeak-ng (C) with a Cairene voice, plus `dizione` (Python) for English words. None of this runs on the phone yet; the bench used tokens computed on the PC. Choosing where and how the front end runs (port to Dart, run it on the server, or compile the espeak fork for Android/iOS) is the next decision, together with the GPL question.

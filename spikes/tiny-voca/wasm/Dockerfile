@@ -15,3 +15,12 @@ RUN emcmake cmake -B build-wasm \
     && cmake --build build-wasm --target espeak-ng-bin -j4
 
 RUN mkdir -p /out && find build-wasm -maxdepth 3 \( -name "*.mjs" -o -name "*.wasm" \) -exec cp {} /out/ \; && emcc --version | head -1 > /out/emcc-version.txt && ls -la /out
+
+COPY phonemizer.c /src/phonemizer.c
+RUN emcc -O3 /src/phonemizer.c -I src/include \
+      build-wasm/src/libespeak-ng/libespeak-ng.a build-wasm/src/ucd-tools/libucd.a \
+      -o /out/phonemizer.mjs \
+      -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 \
+      -sFILESYSTEM=1 -sEXPORTED_FUNCTIONS=_war2aty_init,_war2aty_phonemize,_war2aty_phonemize_trace \
+      -sEXPORTED_RUNTIME_METHODS=cwrap,FS \
+    && ls -la /out
