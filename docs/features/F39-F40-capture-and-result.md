@@ -1231,8 +1231,15 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       no date (no digit and no month name once cleaned); or (b) it keeps the
       date and replaces the text with one built from `date`/`time`; or (c)
       the prompt forbids a label-only `date.text` and the validator is the
-      backstop. *Test first:* an `explain-grounding` test with
-      `date.text = "التاريخ"` and a traceable date → the chosen outcome.
+      backstop. **Owner's decision (2026-12-10): (c) with (b) as the
+      backstop** — the prompt requires `date.text` to carry the date itself,
+      and when a returned text still carries no date (no digit and no month
+      name once cleaned) the server keeps the grounded `date`/`time` and
+      rebuilds the text from them (the label, then the date — e.g. «تاريخ
+      الخطاب: ٢٩ مايو ٢٠٠٠»); the card is never dropped. The exact wording
+      and digits of the built text are settled with the owner in the T52f
+      chat. *Test first:* an `explain-grounding` test with
+      `date.text = "التاريخ"` and a traceable date → the rebuilt text.
       Deploy `explain-document` to staging after it (production stays dark).
       *Re-run:* 3.1, and a paper with a printed date.
 
