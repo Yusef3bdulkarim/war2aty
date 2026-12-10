@@ -6,3 +6,7 @@
 - **Inputs:** the fixed voice lines of `docs/features/F37-voice-lines.md`, the 30 app-like lines and the hand-written cases beside the tool, and the first 2,000 rows (`raw` column) of `egyptian-tts/arz_100k.jsonl.gz`.
 - **Licenses:** the front-end code is Apache-2.0 (`tiny_voca`, `dizione`) and its CMUdict data carries its own license (`phonemizer/LICENSE.cmudict` in the model repository). `arz_100k.jsonl.gz` and the phonemes come from the model's espeak-ng fork, distributed under **GPL-3.0** inside `espeak-ng-arz.tar.gz` in the same repository; its source is available there at the revision above.
 - **Regenerate:** see the F42 task file, T01.
+
+## Phonemizer word set
+
+`phonemizer_words.txt` holds the 3,251 words the Python front end sent to espeak during the F42 spike (the 30 app lines and the first 300 corpus sentences), one per line, 111 of them in espeak's `[[...]]` notation. `phonemizer_native.txt` holds, line for line, what the fork's native build gives for each (`-xq --ipa -v arz`). They are test data for the WebAssembly phonemizer (`supabase/tools/phonemizer/`), which must reproduce `phonemizer_native.txt` exactly; the phonemes come from the same GPL-3.0 fork.
