@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 4 / 36
+- **Progress:** 5 / 36
 
 ## Why this feature exists
 
@@ -123,7 +123,12 @@ The branch merges only after the final device list (T36) passes.
 
 Each task ports one stage and adds its golden-subset parity test; a stage is done only at 0 mismatches.
 
-- [ ] **T05** `clean` + digit folding + sentence splitting (`tiny_voca/infer.sentences`).
+- [x] **T05** `clean` + digit folding + sentence splitting (`tiny_voca/infer.sentences`).
+  - **What "clean" is.** The text clean before the phrase split, `tiny_voca.text.normalize` (NFC, quotes, number separators held, tatweel, `+`/`&`, brackets, hyphens, `Node.js` → `Node dot js`, digit/Arabic boundary). It is ported as `cleanText` so it does not clash with T06's `normalize`. `arz_frontend.clean.clean_phonemes` is imported by `pipeline` but never called on the inference path (only `validate_vocab`/`validate_tts_tokens` are), so it is not ported.
+  - **Code** in `supabase/functions/_shared/speech/`: `sentences.ts` (`foldDigits` for `٠–٩` only, `finished`, `sentences`), `clean-text.ts` (`cleanText`, `HELD_NUMBER_SEPARATOR` = U+E0A1/E0A2/E0A3 for `. , :`), and `python-text.ts` for Python's character classes, checked over every code point in the reference image (Python 3.12.16, Unicode 15.0): `\s` is 29 code points (JS `\s` lacks `\x1c–\x1f` and `\x85`, and adds U+FEFF); `isalnum` is exactly `\p{L}|\p{N}`; `\d` is `\p{Nd}`; `str.strip()` keeps U+FEFF where JS `trim()` drops it. The abbreviation regex has no `u` flag, so `\b` and `/i` stay ASCII-only, as with Python's `re.ASCII | re.IGNORECASE` (a Kelvin sign before a dot still ends a sentence).
+  - **Oracle.** `golden.jsonl.gz` has no sentence list, so `supabase/tools/speech_golden/generate_sentences.py` runs the reference on every golden text in the same image and writes `supabase/tests/fixtures/speech/sentences.jsonl.gz` (164 KB; 5,403 sentences from all 2,132 records; line 1 holds the golden file's sha256). The script stops if a golden utterance lies outside every sentence. Two runs gave the same bytes (sha256 `48a73e71…647c`). From the repo root (PowerShell): `docker run --rm -v "${PWD}:/repo" --entrypoint python war2aty-speech-golden /repo/supabase/tools/speech_golden/generate_sentences.py`.
+  - **Tests:** `supabase/tests/unit/speech-sentences.test.ts`: the fixture matches the committed golden; `sentences(finished(foldDigits(text)))` and `cleanText` give **0 mismatches** on every record and sentence (108 texts have digits folded, 508 get a final stop, 746 split into more than one sentence, 157 sentences are changed by `cleanText`); 15 edge cases with values taken from the Python reference (Python-only whitespace, Arabic and English abbreviations, a lone mark, the Arabic comma, U+FEFF, Persian digits around a held separator). Full backend suite: 1077 passed, 0 failed, 73 ignored.
+  - **For later tasks:** (1) `deno fmt` rewrites `\uXXXX` escapes in string literals into the characters themselves, which made the held separators invisible; invisible code points are written with `String.fromCodePoint`. (2) `infer.shorter` is not ported: it needs the token count, so it goes with the utterance loop in T11. (3) T11's `runs` turns `HELD_NUMBER_SEPARATOR` back into `. , :`.
 - [ ] **T06** `normalize` (951 lines): numbers, dates, times, amounts, phones, units → Egyptian words.
 - [ ] **T07** English runs: `dizione` normalize/convert/engine + the CMUdict lexicon + its 95-line GRU G2P (weights from `g2p.npz` re-exported to a compact binary).
 - [ ] **T08** Egyptian lexicon, variants, homographs (`lexicon`, `variants`, `homographs`).
