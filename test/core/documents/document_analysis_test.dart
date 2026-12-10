@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/documents/analysis_amount.dart';
 import 'package:war2aty/core/documents/analysis_date.dart';
+import 'package:war2aty/core/documents/analysis_phone.dart';
+import 'package:war2aty/core/documents/analysis_reference.dart';
 import 'package:war2aty/core/documents/analysis_status.dart';
 import 'package:war2aty/core/documents/analysis_summary.dart';
 import 'package:war2aty/core/documents/analysis_warning.dart';
@@ -9,8 +11,6 @@ import 'package:war2aty/core/documents/document_analysis.dart';
 import 'package:war2aty/core/documents/document_category.dart';
 import 'package:war2aty/core/documents/document_kind.dart';
 import 'package:war2aty/core/documents/key_information.dart';
-import 'package:war2aty/core/documents/analysis_phone.dart';
-import 'package:war2aty/core/documents/analysis_reference.dart';
 
 const _summary = AnalysisSummary(short: 'فاتورة كهرباء.', detailed: 'تفاصيل.');
 

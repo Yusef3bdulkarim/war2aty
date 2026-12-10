@@ -91,11 +91,8 @@ final class MethodChannelLiveAudioOutput implements PcmAudioSink, AudioEncoder {
   Future<void> setSpeed(double multiplier) async {
     try {
       await _control.invokeMethod<void>('setSpeed', {'speed': multiplier});
-    } on MissingPluginException {
-      // No host.
-    } on PlatformException {
-      // Best-effort.
-    }
+    } on MissingPluginException catch (_) {
+    } on PlatformException catch (_) {}
   }
 
   @override

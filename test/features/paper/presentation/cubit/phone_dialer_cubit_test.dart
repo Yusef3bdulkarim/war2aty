@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/platform/external_link_service.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
@@ -9,11 +11,14 @@ final class _FakeExternalLinkService implements ExternalLinkService {
 
   bool result;
   bool throws;
+  Completer<void>? gate;
   final opened = <Uri>[];
 
   @override
   Future<bool> open(Uri destination) async {
     opened.add(destination);
+    final gate = this.gate;
+    if (gate != null) await gate.future;
     if (throws) throw Exception('no activity found');
     return result;
   }
@@ -54,6 +59,19 @@ void main() {
 
       expect(cubit.state, isA<PhoneDialerCallFailed>());
       await cubit.close();
+    });
+
+    test('a dial that fails after the screen closed reports nothing', () async {
+      final service = _FakeExternalLinkService(result: false)
+        ..gate = Completer<void>();
+      final cubit = cubitOver(service);
+
+      final dialing = cubit.dial('0453312244');
+      await cubit.close();
+      service.gate!.complete();
+
+      await expectLater(dialing, completes);
+      expect(cubit.state, isA<PhoneDialerIdle>());
     });
 
     test(

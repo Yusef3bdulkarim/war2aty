@@ -84,6 +84,23 @@ void main() {
     });
   });
 
+  test('turns a job that throws into a service failure and ends', () {
+    fakeAsync((async) {
+      explainRepository.thrown = StateError('unexpected');
+      final results = <Result<String, AppFailure>>[];
+      var done = false;
+      runner.start(photo).listen(results.add, onDone: () => done = true);
+
+      async.flushMicrotasks();
+
+      expect(results, [
+        const Err<String, AppFailure>(AnalysisServiceFailure()),
+      ]);
+      expect(done, isTrue);
+      expect(runner.isRunning, isFalse);
+    });
+  });
+
   test('refuses a second start while a job is running', () {
     fakeAsync((async) {
       explainRepository.gate = Completer<void>();

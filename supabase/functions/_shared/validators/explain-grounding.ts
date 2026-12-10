@@ -203,8 +203,6 @@ function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind
   return [...found];
 }
 
-// ── the date card's text ──────────────────────────────────────────────────
-
 const MONTH_NAMES = [
   "يناير",
   "فبراير",

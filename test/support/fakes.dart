@@ -604,6 +604,8 @@ final class FakeExplainRepository implements ExplainRepository {
 
   Completer<void>? gate;
 
+  Object? thrown;
+
   int explainCount = 0;
   CapturedPhoto? lastPhoto;
 
@@ -615,6 +617,8 @@ final class FakeExplainRepository implements ExplainRepository {
     lastPhoto = photo;
     final gate = this.gate;
     if (gate != null) await gate.future;
+    final thrown = this.thrown;
+    if (thrown != null) throw thrown;
     if (fails) return Err(failure ?? const AnalysisServiceFailure());
     return Ok(output ?? _defaultExplainOutcome());
   }

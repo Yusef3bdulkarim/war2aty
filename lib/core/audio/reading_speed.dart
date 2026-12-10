@@ -37,4 +37,6 @@ enum ReadingSpeed {
   final String label;
 
   final double multiplier;
+
+  Duration wallClockOf(Duration content) => content * (1 / multiplier);
 }

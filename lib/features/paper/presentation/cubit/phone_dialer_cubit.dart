@@ -13,6 +13,7 @@ final class PhoneDialerCubit extends Cubit<PhoneDialerState> {
     emit(const PhoneDialerIdle());
 
     final result = await _openPhoneDialer(phone);
+    if (isClosed) return;
     final opened = switch (result) {
       Ok(value: final launched) => launched,
       Err() => false,

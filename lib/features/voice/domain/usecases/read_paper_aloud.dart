@@ -403,7 +403,7 @@ final class ReadPaperAloud {
       drainTarget = duration;
       final waiter = drained = Completer<void>();
       await waiter.future.timeout(
-        duration - lastPosition + _drainGrace,
+        _speed.wallClockOf(duration - lastPosition) + _drainGrace,
         onTimeout: () {},
       );
       // A clock standing still because the user asked for silence is not the

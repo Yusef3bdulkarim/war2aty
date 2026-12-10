@@ -36,6 +36,8 @@ final class PaperExplainRunner {
     Result<String, AppFailure> result;
     try {
       result = await _explainAndSavePaper(photo);
+    } catch (_) {
+      result = const Err(AnalysisServiceFailure());
     } finally {
       _controller = null;
     }

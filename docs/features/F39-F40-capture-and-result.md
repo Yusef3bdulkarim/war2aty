@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b, T52e and T52f done, T52c and T52d cancelled (F42 replaces Live and re-voices the fixed lines); run 2 added T52f
+- **Progress:** 52 / 52 — whole-branch review done and its findings fixed (2026-12-10, see T52); one PR into `develop` (D19), not releasable before F41. T52's run 1 added fix tasks T52a–T52e (one per new chat); T52a, T52b, T52e and T52f done, T52c and T52d cancelled (F42 replaces Live and re-voices the fixed lines); run 2 added T52f
 
 ## Why this feature exists
 
@@ -1109,7 +1109,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
 
 ### Phase I — the final test list on the device
 
-- [ ] **T52** Run the app on the RMX2001 and walk the list below **with the
+- [x] **T52** Run the app on the RMX2001 and walk the list below **with the
       owner**. Every problem found is fixed (each fix through the same
       review → commit loop) and its row re-run before the merge. Then
       `/explain-feature`, then `@git-expert` opens the one PR (D19).
@@ -1122,6 +1122,36 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       **Device walk closed by the owner (2026-12-10)** after T52e, without
       re-running 3.1, 3.4 and 3.10 (see the run log). What T52 still owes:
       `/explain-feature`, then the PR (Definition of done).
+      > **Branch review (2026-12-10).** `@code-reviewer` ran on the whole
+      > branch (`5139afd..e90b47f`) in three slices: capture / explain /
+      > paper; analysis / ocr / core; voice / audio / Android / Supabase.
+      > No blocker, no privacy or layer violation, no dangling reference to
+      > the deleted analysis/OCR flow. Every action item was fixed:
+      > *(1)* `PhoneDialerCubit.dial` emitted after `close()` when the user
+      > left the paper while the dialer intent resolved — `isClosed` guard,
+      > test closes the cubit mid-dial. *(2)* `PaperExplainRunner._run` left
+      > the waiting screen hanging forever if `ExplainAndSavePaper` threw —
+      > a throw now becomes `AnalysisServiceFailure` (the «service problem»
+      > failure screen) and the stream closes; test throws from the explain
+      > repository. *(3)* The Live drain timeout counted audio time, not wall
+      > time, so at 0.75x it fired before the last seconds were heard and
+      > cut the read — `ReadingSpeed.wallClockOf` scales it; unit-tested
+      > there (a `fakeAsync` test of the drain itself cannot run: breaking
+      > out of `await for` awaits a root-zone cancel future). *(4)*
+      > `PcmPlayer.setSpeed` on a paused `AudioTrack` may restart it — the
+      > track is paused again after `playbackParams` (not compiled in this
+      > session: the box had 1.9 GB free; the next APK build compiles it).
+      > *(5)* Boundary test for `paperLimitReachedMessageWithLimit`'s Arabic
+      > plural (1, 2, 3, 10, 12) and English singular. *(6)* Nits: the
+      > `app_logger_test` name no longer claims "all" failures; three
+      > `directives_ordering` infos the branch introduced; the two new
+      > comments in `MethodChannelLiveAudioOutput.setSpeed` and the new
+      > section banner in `explain-grounding.ts` removed. Comment lines the
+      > branch only reworded inside existing doc blocks (`image_preview_cubit`,
+      > `app_router`, `service_locator`, `app_harness`, …) were left, per the
+      > "existing comments are left alone" rule. Live-only defects stay with
+      > F42. `/explain-feature` was not held: the owner's instruction for this
+      > step went from the review straight to the PR.
 
 - [x] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
       The fixed-line player is one lazy singleton (`service_locator.dart`

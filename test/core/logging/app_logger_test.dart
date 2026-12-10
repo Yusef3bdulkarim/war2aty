@@ -168,7 +168,7 @@ void main() {
       const MissingReminderTimeFailure(),
     ];
 
-    test('maps all 24 failures to distinct non-empty codes', () {
+    test('maps these 24 failures to distinct non-empty codes', () {
       final codes = all.map(errorCodeOf).toList();
       expect(codes, hasLength(24));
       expect(codes.toSet(), hasLength(24));

@@ -184,8 +184,10 @@ class PcmPlayer(
     fun setSpeed(multiplier: Float) {
         val track = audioTrack ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val wasPaused = track.playState == AudioTrack.PLAYSTATE_PAUSED
         try {
             track.playbackParams = PlaybackParams().setSpeed(multiplier).setPitch(1.0f)
+            if (wasPaused) track.pause()
         } catch (_: Exception) {
         }
     }

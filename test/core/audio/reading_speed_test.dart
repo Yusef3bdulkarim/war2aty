@@ -26,4 +26,27 @@ void main() {
       expect(ReadingSpeed.fastest.label, '1.5x');
     });
   });
+
+  group('ReadingSpeed.wallClockOf', () {
+    test('a slower speed takes longer than the audio it plays', () {
+      expect(
+        ReadingSpeed.slower.wallClockOf(const Duration(seconds: 3)),
+        const Duration(seconds: 4),
+      );
+    });
+
+    test('normal takes exactly the audio length', () {
+      expect(
+        ReadingSpeed.normal.wallClockOf(const Duration(seconds: 3)),
+        const Duration(seconds: 3),
+      );
+    });
+
+    test('a faster speed takes less than the audio it plays', () {
+      expect(
+        ReadingSpeed.fastest.wallClockOf(const Duration(seconds: 3)),
+        const Duration(seconds: 2),
+      );
+    });
+  });
 }
