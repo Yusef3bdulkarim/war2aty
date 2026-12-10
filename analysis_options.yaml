@@ -21,6 +21,7 @@ analyzer:
     - "build/**"
     - "android/**"
     - "ios/**"
+    - "spikes/**"
 
 linter:
   rules:
