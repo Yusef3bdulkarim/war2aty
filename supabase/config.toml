@@ -106,3 +106,7 @@ verify_jwt = true
 # Health is an unauthenticated liveness probe and returns no secrets (§23).
 [functions.health]
 verify_jwt = false
+
+[functions.spike-phonemize]
+verify_jwt = true
+static_files = ["./functions/spike-phonemize/data/*"]

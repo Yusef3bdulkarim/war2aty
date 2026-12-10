@@ -43,6 +43,16 @@ Model: [oddadmix/tiny-voca-neural-egyptian-code-switching](https://huggingface.c
 
 APK entries: `libonnxruntime.so` 28.6 MB (arm64; x86_64 and armeabi-v7a copies also bundled, dropped by App Bundle splits), model 24.9 MB compressed. About 55 MB added per device. Not yet tried: a reduced ONNX Runtime build with only this model's operators, an fp16 model, downloading the model after install.
 
+## Step 4: the espeak fork as WebAssembly on the server (path A)
+
+Owner's choice (2026-12-10): phonemize on the server, so the GPL code is never distributed with the app and the phone runs only the ONNX model.
+
+- `wasm/Dockerfile` builds the fork's CLI (`espeak-ng-bin`) with emscripten 7.0.4 as an ES module (`callMain`, `FS` exported). `optind = 0` is added at the top of `main`, otherwise musl's `getopt` keeps its position and every call after the first ignores its arguments.
+- Output: `espeak-ng.wasm` 430 KB, glue 59 KB. Data for the `arz` voice only: `phontab`, `phonindex`, `phondata` (0.6 MB), `intonations`, `lang/sem/arz`, and `arz_dict` — **40 MB**, 16.3 MB gzip, 9.8 MB xz. Edge Functions allow 20 MB after bundling, 256 MB memory and 2 s CPU per request.
+- `wasm/espeak_probe.ts` (Deno 2.9) runs `-xq --ipa -v arz` exactly as `arz_frontend` does. On 3,251 words recorded from the front end (our 30 sentences plus 300 corpus sentences): **0 mismatches against the native build**. Load 68 ms, first call 32 ms, about 0.9 ms per word.
+- `supabase/functions/spike-phonemize` serves it from `static_files` (the dictionary gzip-ed, decompressed with `DecompressionStream`). Local Edge Runtime, 150 words (one page): cold start 248–323 ms, phonemize 330–361 ms, 0 mismatches. All 3,251 words in one request hit the 2 s CPU limit. Every `callMain` re-initializes espeak and re-reads the 40 MB dictionary, which is most of the per-request cost.
+- Not yet measured: the bundle-size limit and CPU time on a hosted project.
+
 ## Open: the front end
 
 The model needs phonemes. Today they come from `arz_frontend` (Python: normalization, Egyptian lexicon, homographs, gender) driving a GPL-3.0 fork of espeak-ng (C) with a Cairene voice, plus `dizione` (Python) for English words. None of this runs on the phone yet; the bench used tokens computed on the PC. Choosing where and how the front end runs (port to Dart, run it on the server, or compile the espeak fork for Android/iOS) is the next decision, together with the GPL question.
