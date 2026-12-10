@@ -47,7 +47,7 @@ The owner accepted every recommendation:
 
 ### Still open
 
-- **The voice picker has no design**, and the **default voice** is not chosen. Per CLAUDE.md no UI is written without an approved design: T25 waits for an artboard (settings row, the two voices, a short preview of each, the default). Everything before T25 can proceed.
+- **The voice picker has no design**, and the **default voice** is not chosen. Per CLAUDE.md no UI is written without an approved design. **How it will be settled (owner, 2026-12-10):** when T25 is reached, Claude first makes **three completely different designs** of the voice picker (settings row, the two voices, a short preview of each, the default), the owner picks one, and only then is the UI written. Everything before T25 proceeds without it.
 
 ## Scope fence — not in this feature
 
@@ -112,7 +112,7 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase E — UI (needs the voice-picker design, §"Still open")
 
-- [ ] **T25** Voice picker in settings, with a preview of each voice, per the approved design; RTL, Large Text, the four states. Speed through the model's `speed` input (D10).
+- [ ] **T25** Voice picker in settings. First three completely different designs, the owner picks one (§"Still open"); then the UI, with a preview of each voice, per the picked design; RTL, Large Text, the four states. Speed through the model's `speed` input (D10).
 - [ ] **T26** Result screen: highlight follows the exact spans; nothing else changes visually.
 
 ### Phase F — Gemini Live leaves (D9)
