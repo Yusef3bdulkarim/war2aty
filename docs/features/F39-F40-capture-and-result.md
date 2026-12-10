@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat)
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a done
 
 ## Why this feature exists
 
@@ -1119,7 +1119,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       the rows each one names are re-run on the device after it. Order:
       T52a and T52b first (owner's priority), then T52c, T52d, T52e.
 
-- [ ] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
+- [x] **T52a** `ImagePreviewCubit.close()` stops a line it does not own.
       The fixed-line player is one lazy singleton (`service_locator.dart`
       `registerLazySingleton<FixedLinePlayer>`). Crop → waiting is a
       `pushReplacement`, so the waiting screen's cubit starts
@@ -1137,6 +1137,27 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       `paper_voice_failure_cubit`) against the same race. *Test first:* a
       cubit test that starts the waiting line, then closes the crop cubit,
       and asserts the waiting line was not stopped. *Re-run:* 2.4, 2.6, 2.7.
+      > **Done (2026-12-10).** `FixedLinePlayer.play` / `playToEnd` / `stop`
+      > take a required `owner`; the player remembers the owner of the line
+      > it last started, and a `stop` from any other owner is a no-op (it
+      > neither silences the line nor completes its `playToEnd`).
+      > `SpeakFixedLine` passes itself as the owner, so no cubit changed: it
+      > is a `registerFactory`, one instance per cubit over the one player
+      > singleton — pinned by a new `voice_registration_test` case (a
+      > singleton `SpeakFixedLine` would bring the bug back). Its constructor
+      > is no longer `const`, so two instances can never be canonicalised
+      > into one owner. *Audit:* `PaperFailureCubit.close()` had the same
+      > race — «جرّب تاني» is `context.go(paperWaiting)`, so the failure
+      > route is disposed after `waiting_reading` starts and would have cut
+      > it (row 2.9); the owner rule fixes it with no change there.
+      > `PaperWaitingCubit`'s `_handedOver` guard is now redundant but kept
+      > (it is correct, and removing it is not this task).
+      > `PaperVoiceFailureCubit` only stops its own line. *Tests:* two crop
+      > cubit tests reproduced the bug first (the waiting line still
+      > playing after crop's close; its `playToEnd` not completed early),
+      > plus the real player ("keeps playing when a different owner asks to
+      > stop") and `SpeakFixedLine` owner tests. Device re-run of 2.4, 2.6,
+      > 2.7 follows in the T52 run log.
 - [ ] **T52b** `ReadPaperAloud` accepts a truncated Live read as done.
       Observed: Live returned 4.68 s of audio for a page of ~45 words, sent
       `turnComplete`, and the ladder saved it (`audio_verified = 0`) — no
@@ -1359,6 +1380,18 @@ everything up: ~0.5 GB.
 | 5.1 | Two reads, both Live, none fell to device TTS, no close codes. One of the two was the truncated read (T52b). |
 
 Not yet run: 1.3, 2.1–2.3, 2.5, 2.7–2.11, 3.2, 3.3, 3.5, 3.7–3.14, 4.2–4.7.
+
+**Run 2 — 2026-12-10, after T52a, same setup.** Incremental APK build with
+Docker stopped (45 s), then the stack, `functions serve`, health 200,
+`explain_enabled = true`, `flutter run --use-application-binary`.
+
+| Row | Observed |
+|---|---|
+| 2.4 | First crop of the session: «الورقة جاهزة» lost, only «على الزرار الكبير اللي تحت» heard. Second crop: the whole line, «دوس» still missing (T52d). The clipped start cannot come from T52a (it only ignores other owners' stops); it was the first sound after launch, so a cold audio output is the guess — **not confirmed**; watch for it on a later crop. |
+| 2.6 | **Pass.** `waiting_reading` heard whole («استنى شوية، أنا بقرأ الورقة»), the result opened after it. |
+| 2.7 | **Pass.** Home on Back; `waiting_reading` stops at the end of the pop transition (the cubit closes when the route is disposed), not on the tap — the owner accepts that. Paper `a9b9f3a1` (`unsupported`) saved with no voice. |
+| 1.x (paper `5a6feb03`, «خطاب ملكي») | **T52b again, worse:** Live spoke «Thursday, December 10th, 2026 at 6:52 a.m. UTC. القصر الملكي بمراكش.» — the photo's own timestamp in English, then the place; the explain and todo cards were not read. 9.6 s, `audio_verified = 0`, saved. The paper's `date_text` is the bare word «التاريخ» (with `date_day` = 2000-05-29): explain returned an empty date card, and Live filled it with the current time. **New finding (not yet a task, owner to decide):** explain must not return a date card whose text is only a label. |
+| 1.x (paper `3843034c`) | Live 4.3 s, `audio_verified = 0`, saved — T52b a third time. |
 
 ## Definition of done
 

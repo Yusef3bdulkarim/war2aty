@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -94,10 +95,15 @@ void main() {
   });
 
   group('JustAudioFixedLinePlayer.playToEnd', () {
+    final owner = Object();
+
     test('completes when the line reaches its natural end', () async {
       final player = JustAudioFixedLinePlayer();
 
-      final future = player.playToEnd('assets/voice_lines/waiting_reading.m4a');
+      final future = player.playToEnd(
+        'assets/voice_lines/waiting_reading.m4a',
+        owner: owner,
+      );
       await pumpEventQueue();
 
       final id = playerIds.single;
@@ -109,17 +115,40 @@ void main() {
       await player.dispose();
     });
 
-    test('completes when stop() is called mid-playback', () async {
+    test('completes when its owner stops it mid-playback', () async {
       final player = JustAudioFixedLinePlayer();
 
-      final future = player.playToEnd('assets/voice_lines/waiting_reading.m4a');
+      final future = player.playToEnd(
+        'assets/voice_lines/waiting_reading.m4a',
+        owner: owner,
+      );
       await pumpEventQueue();
 
-      await player.stop();
+      await player.stop(owner: owner);
 
       final result = await future;
       expect(result.isOk, isTrue);
 
+      await player.dispose();
+    });
+
+    test('keeps playing when a different owner asks to stop', () async {
+      final player = JustAudioFixedLinePlayer();
+      var finished = false;
+
+      unawaited(
+        player
+            .playToEnd('assets/voice_lines/waiting_reading.m4a', owner: owner)
+            .then((_) => finished = true),
+      );
+      await pumpEventQueue();
+
+      await player.stop(owner: Object());
+      await pumpEventQueue();
+
+      expect(finished, isFalse);
+
+      await player.stop(owner: owner);
       await player.dispose();
     });
 
@@ -131,6 +160,7 @@ void main() {
 
         final result = await player.playToEnd(
           'assets/voice_lines/waiting_reading.m4a',
+          owner: owner,
         );
 
         expect(result.failureOrNull, isA<AudioPlaybackFailure>());

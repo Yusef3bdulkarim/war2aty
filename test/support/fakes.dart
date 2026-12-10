@@ -1900,36 +1900,51 @@ SavedPaper savedPaperWith({
 
 final class FakeFixedLinePlayer implements FixedLinePlayer {
   final List<String> played = [];
+  String? playing;
+  Object? _owner;
   int stopCount = 0;
   int disposeCount = 0;
   AppFailure? failure;
   Completer<void>? playToEndGate;
 
   @override
-  Future<Result<void, AppFailure>> play(String assetPath) async {
+  Future<Result<void, AppFailure>> play(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
     final failure = this.failure;
     if (failure != null) return Err(failure);
     played.add(assetPath);
+    playing = assetPath;
     return const Ok(null);
   }
 
   @override
-  Future<Result<void, AppFailure>> playToEnd(String assetPath) async {
+  Future<Result<void, AppFailure>> playToEnd(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
     final gate = playToEndGate;
     if (gate != null) {
       played.add(assetPath);
+      playing = assetPath;
       await gate.future;
       return const Ok(null);
     }
     final failure = this.failure;
     if (failure != null) return Err(failure);
     played.add(assetPath);
+    playing = assetPath;
     return const Ok(null);
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop({required Object owner}) async {
     stopCount++;
+    if (!identical(owner, _owner)) return;
+    playing = null;
     final gate = playToEndGate;
     if (gate != null && !gate.isCompleted) gate.complete();
   }

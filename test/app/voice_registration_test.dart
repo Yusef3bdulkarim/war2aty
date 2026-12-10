@@ -112,5 +112,15 @@ void main() {
       expect(getIt.isRegistered<SpeakFixedLine>(), isTrue);
       expect(getIt.isRegistered<VoicePlaybackCubit>(), isTrue);
     });
+
+    test('each screen gets its own SpeakFixedLine over one player', () async {
+      await getIt.unregister<FixedLinePlayer>();
+      getIt.registerLazySingleton<FixedLinePlayer>(FakeFixedLinePlayer.new);
+
+      final cropScreen = getIt<SpeakFixedLine>();
+      final waitingScreen = getIt<SpeakFixedLine>();
+
+      expect(identical(cropScreen, waitingScreen), isFalse);
+    });
   });
 }

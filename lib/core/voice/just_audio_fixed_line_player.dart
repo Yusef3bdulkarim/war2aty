@@ -25,9 +25,14 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
   final AudioPlayer _player;
   Completer<void>? _playToEndCompleter;
   bool _stopRequested = false;
+  Object? _owner;
 
   @override
-  Future<Result<void, AppFailure>> play(String assetPath) async {
+  Future<Result<void, AppFailure>> play(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
     final pending = _playToEndCompleter;
     if (pending != null && !pending.isCompleted) pending.complete();
     _playToEndCompleter = null;
@@ -51,7 +56,11 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
   }
 
   @override
-  Future<Result<void, AppFailure>> playToEnd(String assetPath) async {
+  Future<Result<void, AppFailure>> playToEnd(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
     final pending = _playToEndCompleter;
     if (pending != null && !pending.isCompleted) pending.complete();
     _playToEndCompleter = null;
@@ -91,7 +100,8 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop({required Object owner}) async {
+    if (!identical(owner, _owner)) return;
     _stopRequested = true;
     final pending = _playToEndCompleter;
     if (pending != null && !pending.isCompleted) pending.complete();

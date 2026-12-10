@@ -573,5 +573,42 @@ void main() {
 
       expect(player.stopCount, 1);
     });
+
+    test(
+      'close leaves playing the line the waiting screen started after it',
+      () async {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        await pumpEventQueue();
+        final waitingScreenLine = SpeakFixedLine(player);
+        unawaited(waitingScreenLine.playToEnd(VoiceLine.waitingReading));
+        await pumpEventQueue();
+
+        await cubit.close();
+
+        expect(player.playing, VoiceLine.waitingReading.assetPath);
+      },
+    );
+
+    test(
+      'close does not end the waiting line early for the hand-over',
+      () async {
+        final player = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+        final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
+        await pumpEventQueue();
+        var waitingLineFinished = false;
+        unawaited(
+          SpeakFixedLine(player)
+              .playToEnd(VoiceLine.waitingReading)
+              .then((_) => waitingLineFinished = true),
+        );
+        await pumpEventQueue();
+
+        await cubit.close();
+        await pumpEventQueue();
+
+        expect(waitingLineFinished, isFalse);
+      },
+    );
   });
 }
