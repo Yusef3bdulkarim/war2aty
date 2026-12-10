@@ -60,6 +60,13 @@ void main() {
     'بكرة الصبح',
   );
 
+  final truncatedTranscript = segments.first.text;
+
+  final nearVerbatimTranscript = perfectTranscript.replaceFirst(
+    'تتقطع',
+    'تقطع',
+  );
+
   /// A voice talking instead of reading: 24 words, none of them the page's.
   const paraphrase =
       'أهلا بيك يا فندم إحنا هنتكلم مع حضرتك شوية عن الورقة دي '
@@ -415,16 +422,69 @@ void main() {
   // ── the late mismatch, and what is saved anyway ──────────────────────────
 
   group('verdicts on a finished read', () {
-    test('a divergence found at the end keeps the audio, unverified', () async {
+    test('a truncated read is retried on Live, then read on the device, '
+        'and none of its audio is saved', () async {
       await start();
-      sessions.single.audio(oneSecond * 3);
-      await settle();
-      sessions.single.transcript(lateMismatchTranscript);
-      await settle();
-      sessions.single.complete();
-      await settle();
+      await liveReads(sessions.single, truncatedTranscript);
+
+      expect(sessions, hasLength(2));
+
+      await liveReads(sessions.last, truncatedTranscript);
+
+      expect(sessions, hasLength(2));
+      expect(
+        events.whereType<VoiceReadStarted>().map((event) => event.engine),
+        [VoiceEngine.geminiLive, VoiceEngine.geminiLive, VoiceEngine.deviceTts],
+      );
+      expect(device.reads, 1);
+      expect(outcomeOf(events).engine, VoiceEngine.deviceTts);
+      expect(encoder.aborts, 2);
+      expect(encoder.finishes, 0);
+      expect(store.stored, isEmpty);
+      expect(events.whereType<VoiceReadSpansResolved>(), isEmpty);
+    });
+
+    test(
+      'a truncated read followed by a whole one completes on Live',
+      () async {
+        await start();
+        await liveReads(sessions.single, truncatedTranscript);
+        await liveReads(sessions.last, perfectTranscript);
+
+        final outcome = outcomeOf(events);
+        expect(outcome.engine, VoiceEngine.geminiLive);
+        expect(outcome.verified, isTrue);
+        expect(outcome.audioSaved, isTrue);
+        expect(store.stored, hasLength(1));
+        expect(encoder.aborts, 1);
+        expect(device.reads, 0);
+      },
+    );
+
+    test(
+      'a divergence found at the end discards the audio and retries',
+      () async {
+        await start();
+        sessions.single.audio(oneSecond * 3);
+        await settle();
+        sessions.single.transcript(lateMismatchTranscript);
+        await settle();
+        sessions.single.complete();
+        await settle();
+
+        expect(sessions, hasLength(2));
+        expect(encoder.aborts, 1);
+        expect(store.stored, isEmpty);
+        expect(events.whereType<VoiceReadCompleted>(), isEmpty);
+      },
+    );
+
+    test('a near-verbatim read keeps the audio, unverified', () async {
+      await start();
+      await liveReads(sessions.single, nearVerbatimTranscript);
 
       final outcome = outcomeOf(events);
+      expect(outcome.engine, VoiceEngine.geminiLive);
       expect(outcome.verified, isFalse);
       expect(outcome.audioSaved, isTrue);
       expect(store.stored, hasLength(1));

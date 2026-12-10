@@ -380,6 +380,12 @@ final class ReadPaperAloud {
       return _LiveOutcome.fallBack;
     }
 
+    final comparison = _verify(source: turn.text, heard: transcript.toString());
+    if (comparison.verdict == VerbatimVerdict.notVerbatim) {
+      await _abandonLive(session, canSave: canSave, positionSub: positionSub);
+      return _LiveOutcome.retry;
+    }
+
     // Live has finished *sending*, which at roughly twice real time is about
     // halfway through what the user is hearing — so the spans land while the
     // paper is still being spoken, which is the whole point of them.
@@ -418,11 +424,6 @@ final class ReadPaperAloud {
     await _release(session.cancel);
 
     final audioSaved = canSave && await _saveAudio(audioId);
-
-    // The final comparison, over the whole page. A divergence found this late
-    // cannot be un-heard, so the audio is kept and the doubt is recorded
-    // instead of spending another 75 seconds re-reading it (F38 reads this).
-    final comparison = _verify(source: turn.text, heard: transcript.toString());
 
     out.add(
       VoiceReadCompleted(

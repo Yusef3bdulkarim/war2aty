@@ -5,7 +5,7 @@
 - **Depends on:** F36 (`explain-document`, §33), F37 (voice spine, closed with one open defect), F38 (paper model, closed with its device pass partly run).
 - **Decisions source:** [F34-non-reader-pivot.md](F34-non-reader-pivot.md) and its "Amendments (2026-11-08)" section; [F38-paper-model.md](F38-paper-model.md)'s scope fence and "Open for the owner"; [F37-voice-lines.md](F37-voice-lines.md). The owner answered nineteen open questions on 2026-11-17; they are **D1–D19** below and are decisions, not suggestions.
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Crop`, `Waiting`, `Result`.
-- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a done; run 2 added T52f
+- **Progress:** 51 / 52 — T52 open, its run 1 added fix tasks T52a–T52e (one per new chat); T52a and T52b done; run 2 added T52f
 
 ## Why this feature exists
 
@@ -1159,7 +1159,7 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       > plus the real player ("keeps playing when a different owner asks to
       > stop") and `SpeakFixedLine` owner tests. Device re-run of 2.4, 2.6,
       > 2.7 follows in the T52 run log.
-- [ ] **T52b** `ReadPaperAloud` accepts a truncated Live read as done.
+- [x] **T52b** `ReadPaperAloud` accepts a truncated Live read as done.
       Observed: Live returned 4.68 s of audio for a page of ~45 words, sent
       `turnComplete`, and the ladder saved it (`audio_verified = 0`) — no
       retry, no device fallback; the user heard almost nothing, then
@@ -1174,6 +1174,22 @@ dangling doc links, and a grep for the removed flow's own words ("ocr",
       a fake session that streams a few words then `turnComplete` → expect a
       second Live attempt, then `VoiceStarted(deviceTts)`, no stored audio.
       *Re-run:* 1.1, 1.2, 3.4, 3.10, 5.1.
+      > **Done (2026-12-10).** The whole-page comparison now runs the moment
+      > `turnComplete` arrives, before the spans, the drain and the save. A
+      > `notVerbatim` verdict abandons the attempt exactly like the in-flight
+      > abort (encoder aborted, speaker stopped, session cancelled) and returns
+      > `retry`, so the ladder spends its second Live attempt and then the
+      > device. The read is cut at that point rather than played to its end:
+      > the verdict is known there, and the retry restarts from word one
+      > either way. `verified` now separates only `verbatim` from
+      > `nearVerbatim`. *Tests:* three new ladder tests failed first (a
+      > truncated read twice → device, no stored audio, no spans; a truncated
+      > read then a whole one → Live, saved; a late divergence → discarded and
+      > retried); the old "a divergence found at the end keeps the audio"
+      > test pinned the reversed rule and became the late-divergence test; a
+      > `nearVerbatim` read still saves, unverified. Gate: `flutter test`
+      > 3264 passed; `flutter analyze` 13 pre-existing infos, none in the
+      > touched files. Device: run 3 in the T52 run log.
 - [ ] **T52c** The spoken card is not highlighted during the first Live
       read. Spans are computed only after `turnComplete` ("Live sends at
       ~2× real time, so spans land halfway"); until then `segmentAt([])`
@@ -1410,6 +1426,20 @@ Docker stopped (45 s), then the stack, `functions serve`, health 200,
 | 2.7 | **Pass.** Home on Back; `waiting_reading` stops at the end of the pop transition (the cubit closes when the route is disposed), not on the tap — the owner accepts that. Paper `a9b9f3a1` (`unsupported`) saved with no voice. |
 | 1.x (paper `5a6feb03`, «خطاب ملكي») | **T52b again, worse:** Live spoke «Thursday, December 10th, 2026 at 6:52 a.m. UTC. القصر الملكي بمراكش.» — the photo's own timestamp in English, then the place; the explain and todo cards were not read. 9.6 s, `audio_verified = 0`, saved. The paper's `date_text` is the bare word «التاريخ» (with `date_day` = 2000-05-29): explain returned an empty date card, and Live filled it with the current time. **New finding → T52f:** explain must not return a date card whose text is only a label. |
 | 1.x (paper `3843034c`) | Live 4.3 s, `audio_verified = 0`, saved — T52b a third time. |
+
+**Run 3 — 2026-12-10, after T52b, same setup.** The stack and `flutter run`
+were still up from run 2 (health 200); local `explain_daily_limit` raised
+5 → 50; the fix reached the phone by a hot restart over DTD (no build).
+Facts below come from the phone's `papers` table, pulled after the run.
+
+| Row | Observed |
+|---|---|
+| 1.x (paper `2da9fc69`) | **T52b pass.** The player sat loading, moved 0 → 1 s, stopped; then device TTS read the whole page. `voice_engine = deviceTts`, `audio_saved = 0`, 27.0 s. The owner: everything right except the date. `date_text` = «تاريخ الخطاب» (label only — T52f). |
+| 1.x (paper `1ac784a1`) | **T52b pass.** Live began speaking a date, was cut, device TTS read the page. `deviceTts`, `audio_saved = 0`, 33.0 s. `date_text` = «تاريخ العقد» (label only — T52f). Whether the second Live attempt was heard is not known: no log carries attempts. |
+| 3.4 | Not applicable: both reads were device TTS, which saves no file, so «اسمعها تاني» is disabled (`canReplay = audioSaved`) — as designed. The owner flags it as a problem; open question for him whether a device-read paper should re-read on the device. |
+| — | No pause while device TTS reads — as designed (F37-T19, `canPauseMidRead`). The owner flags it; open question for him. |
+| 3.10 | Not run: neither paper was `partial`. Re-run after T52f. |
+| 5.1 | Run 3: two papers, both fell from Live to device TTS through T52b's final verdict; no close codes (not a drop). Across runs 1–3, four of the five papers whose Live read failed carry a label-only `date_text` («التاريخ», «تاريخ الخطاب» ×2, «تاريخ العقد»): Live improvises the missing date and stops early. T52f is the cause to fix next; until then such papers will keep reading on the device. |
 
 ## Definition of done
 
