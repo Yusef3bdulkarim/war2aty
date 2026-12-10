@@ -1516,6 +1516,19 @@ server-side only. Facts from the phone's `papers` / `paper_spans` tables.
 | 5.1 | Run 4: four papers, four Live reads to the end, none fell to the device — against four of five failing on label-only dates in runs 1–3. |
 | 3.1, 3.4, 3.10 | Still owed: re-run after this commit. |
 
+**Run 5 — 2026-12-10, after T52e.** The earlier `flutter run` had ended;
+relaunched with `--use-application-binary` and the stack still up. The
+owner's first try found no repeat: the relaunched app was still running
+the APK's own Dart code (built before T52e) — new code reaches the phone
+only at the first hot restart. After a hot restart, with temporary debug
+prints (removed before the next restart, never committed):
+
+| Row | Observed |
+|---|---|
+| 2.4 + T52e | **Pass.** Crop left untouched: `crop_continue`, then 10 s after it ended a repeat, then a second, then silence. A drag during the wait restarted the 10 s, two repeats followed. App to the background during the wait: nothing said; back in the app, the repeat came 10 s later, not at once. Touches and a return after the two repeats started nothing. |
+| T52e on `fail_offline` | Airplane mode: the line was said and the repeat scheduled; a touch restarted the wait and the screen was left before it ran out, so no repeat was heard there. Same reminder and timer as the crop rows above. |
+| 3.1, 3.4, 3.10 | Still owed. |
+
 ## Definition of done
 
 52 / 52 tasks ticked with findings inline; the full gate green with counters
