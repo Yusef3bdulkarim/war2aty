@@ -17,7 +17,7 @@ import {
 import { AR, D, DECIMAL_MARK, HARAKAT, pattern, SLOT, type Slots, WORD, WS } from "./prepare.ts";
 import { pythonBigInt, pythonInt, pythonStrip } from "./python-text.ts";
 
-const NUMBER_SLOT = "\\uE800-\\uF6FF";
+export const NUMBER_SLOT = "\\uE800-\\uF6FF";
 const DM = DECIMAL_MARK;
 const DECIMAL_MARK_CHAR = String.fromCodePoint(0xe0f0);
 
@@ -45,7 +45,7 @@ const SCALE_NOUNS = words("مليون مليار");
 
 const T_PLURAL = new Map([["أيام", "tijjaːm"], ["ايام", "tijjaːm"], ["إيام", "tijjaːm"]]);
 
-const ARTICLE_IPA = new Map([
+export const ARTICLE_IPA = new Map([
   ["ال", "ʔil"],
   ["بال", "bil"],
   ["لل", "lil"],
@@ -57,7 +57,7 @@ const ARTICLE_IPA = new Map([
 ]);
 const ARTICLES = new Set(ARTICLE_IPA.values());
 
-const CLITIC_IPA = new Map([
+export const CLITIC_IPA = new Map([
   ["ب", "bi"],
   ["ل", "li"],
   ["و", "wu"],
@@ -227,7 +227,7 @@ function previousWord(text: string, end: number): string | null {
   return PREVIOUS_WORD.exec(text.slice(0, end))?.[1] ?? null;
 }
 
-function bare(word: string): string {
+export function bare(word: string): string {
   return word.replace(HARAKA, "");
 }
 
@@ -252,7 +252,7 @@ function constructBefore(n: bigint, noun: string): string[] | null {
   return constructOf(n);
 }
 
-function glue(prefixIpa: string, ipa: readonly string[]): string[] {
+export function glue(prefixIpa: string, ipa: readonly string[]): string[] {
   if (ipa.length === 0) return [prefixIpa];
   if (ARTICLES.has(prefixIpa)) return [withArticle(ipa[0], prefixIpa), ...ipa.slice(1)];
   return [prefixIpa + ipa[0], ...ipa.slice(1)];

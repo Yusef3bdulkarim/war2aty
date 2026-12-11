@@ -12,7 +12,7 @@ import {
 export const AR = "\\u0621-\\u063A\\u0641-\\u064A\\u067E\\u0686\\u0698\\u06A4\\u06AF";
 export const HARAKAT = "\\u064B-\\u0652";
 export const SLOT = "\\uE100-\\uF6FF";
-const CLAUSE_PUNCT = "،؛؟?!.…:;,";
+export const CLAUSE_PUNCT = "،؛؟?!.…:;,";
 export const WS = `[${PYTHON_WHITESPACE}]`;
 export const D = "\\p{Nd}";
 export const WORD = "\\p{L}\\p{N}_";
@@ -52,6 +52,11 @@ export class Slots {
     this.items.push({ ipa: [...ipa], display, numeric, hand });
     const char = String.fromCodePoint(base + index);
     return pad ? ` ${char} ` : char;
+  }
+
+  get(char: string): Slot {
+    const code = char.codePointAt(0)!;
+    return this.items[code - (code >= NUMBER_SLOT_START ? NUMBER_SLOT_START : LATIN_SLOT_START)];
   }
 }
 
