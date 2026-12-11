@@ -1,17 +1,23 @@
 import { latinToIpa } from "./latin.ts";
 import { FEMALE_NAMES } from "./names.ts";
 import { cardinal, digits, ORDINALS } from "./numbers.ts";
-import { isPythonDigit, PYTHON_WHITESPACE, pythonInt, pythonStrip } from "./python-text.ts";
+import {
+  isPythonDigit,
+  PYTHON_WHITESPACE,
+  pythonBigInt,
+  pythonInt,
+  pythonStrip,
+} from "./python-text.ts";
 
-const AR = "\\u0621-\\u063A\\u0641-\\u064A\\u067E\\u0686\\u0698\\u06A4\\u06AF";
-const HARAKAT = "\\u064B-\\u0652";
-const SLOT = "\\uE100-\\uF6FF";
+export const AR = "\\u0621-\\u063A\\u0641-\\u064A\\u067E\\u0686\\u0698\\u06A4\\u06AF";
+export const HARAKAT = "\\u064B-\\u0652";
+export const SLOT = "\\uE100-\\uF6FF";
 const CLAUSE_PUNCT = "،؛؟?!.…:;,";
-const WS = `[${PYTHON_WHITESPACE}]`;
-const D = "\\p{Nd}";
-const WORD = "\\p{L}\\p{N}_";
+export const WS = `[${PYTHON_WHITESPACE}]`;
+export const D = "\\p{Nd}";
+export const WORD = "\\p{L}\\p{N}_";
 const LATIN_IGNORING_CASE = "A-Za-z\\u0130\\u0131";
-const DECIMAL_MARK = "\\uE0F0";
+export const DECIMAL_MARK = "\\uE0F0";
 const TATWEEL = String.fromCodePoint(0x640);
 const KASRA = String.fromCodePoint(0x650);
 const FATHA = String.fromCodePoint(0x64e);
@@ -57,7 +63,7 @@ export type PrepareStats = {
 
 export type Prepared = { text: string; slots: Slots; stats: PrepareStats };
 
-function pattern(source: string, flags = "gu"): RegExp {
+export function pattern(source: string, flags = "gu"): RegExp {
   return new RegExp(source, flags);
 }
 
@@ -253,11 +259,8 @@ function readLatinUnit(found: string, number: string, unit: string): string {
 }
 
 function ordinalIpa(number: string): string[] {
-  const value = pythonInt(number);
-  if (!Number.isSafeInteger(value)) {
-    throw new RangeError("an ordinal beyond the exact integer range");
-  }
-  const ordinal = ORDINALS[value];
+  const value = pythonBigInt(number);
+  const ordinal = value <= 10n ? ORDINALS[Number(value)] : undefined;
   return ordinal === undefined ? cardinal(value) : [ordinal];
 }
 

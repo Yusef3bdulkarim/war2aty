@@ -1,4 +1,4 @@
-import { isPythonDigit, pythonInt } from "./python-text.ts";
+import { isPythonDigit, pythonBigInt, pythonInt } from "./python-text.ts";
 
 const ONES = [
   "sefr",
@@ -76,10 +76,10 @@ const DIGIT_WORDS = ONES.slice(0, 10);
 
 export const WA = "wu";
 
-const SCALES: ReadonlyArray<readonly [number, string, string, string]> = [
-  [1e9, "maljaːr", "maljareːn", "miljaraːt"],
-  [1e6, "maljoːn", "maljoneːn", "malajiːn"],
-  [1000, "ʔalf", "ʔalfeːn", "talaːf"],
+const SCALES: ReadonlyArray<readonly [bigint, string, string, string]> = [
+  [1_000_000_000n, "maljaːr", "maljareːn", "miljaraːt"],
+  [1_000_000n, "maljoːn", "maljoneːn", "malajiːn"],
+  [1000n, "ʔalf", "ʔalfeːn", "talaːf"],
 ];
 
 function belowThousand(n: number): string[] {
@@ -102,35 +102,36 @@ function belowThousand(n: number): string[] {
 }
 
 function scaleWords(
-  count: number,
+  count: bigint,
   one: string,
   two: string,
   plural: string,
 ): string[] {
-  if (count === 1) return [one];
-  if (count === 2) return [two];
-  if (count >= 3 && count <= 10) return [CONSTRUCT[count], plural];
-  if (count < 1000 && count % 100 === 0) {
-    return [CONSTRUCT_HUNDREDS[count / 100], one];
+  if (count === 1n) return [one];
+  if (count === 2n) return [two];
+  if (count >= 3n && count <= 10n) return [CONSTRUCT[Number(count)], plural];
+  if (count < 1000n && count % 100n === 0n) {
+    return [CONSTRUCT_HUNDREDS[Number(count / 100n)], one];
   }
-  return [...(count < 1000 ? belowThousand(count) : cardinal(count)), one];
+  return [...(count < 1000n ? belowThousand(Number(count)) : cardinal(count)), one];
 }
 
-export function cardinal(n: number): string[] {
-  if (n < 0) return ["naːʔes", ...cardinal(-n)];
-  if (n === 0) return ["sefr"];
+export function cardinal(n: number | bigint): string[] {
+  const value = BigInt(n);
+  if (value < 0n) return ["naːʔes", ...cardinal(-value)];
+  if (value === 0n) return ["sefr"];
   const words: string[] = [];
-  let rest = n;
+  let rest = value;
   for (const [size, one, two, plural] of SCALES) {
     if (rest < size) continue;
-    const count = Math.floor(rest / size);
+    const count = rest / size;
     rest %= size;
     if (words.length) words.push(WA);
     words.push(...scaleWords(count, one, two, plural));
   }
   if (rest) {
     if (words.length) words.push(WA);
-    words.push(...belowThousand(rest));
+    words.push(...belowThousand(Number(rest)));
   }
   return words;
 }
@@ -225,7 +226,7 @@ export function meridiem(hour: number, pm: boolean): string[] {
   return ["billeːl"];
 }
 
-const FRACTIONS = new Map<string, string[]>([
+export const FRACTIONS: ReadonlyMap<string, readonly string[]> = new Map([
   ["1/2", ["noss"]],
   ["1/3", ["tilt"]],
   ["2/3", ["tilteːn"]],
@@ -254,17 +255,17 @@ function stripZeros(text: string): string {
 }
 
 export function decimal(integerPart: string, fractionPart: string): string[] {
-  const whole = Number(integerPart || "0");
+  const whole = pythonBigInt(integerPart || "0");
   let frac = fractionPart;
-  if (frac.length > 2) frac = frac.replace(/0+$/, "") || "0";
+  if ([...frac].length > 2) frac = frac.replace(/0+$/, "") || "0";
   if (Object.hasOwn(DECIMAL_FRACTION, frac)) {
     const named = DECIMAL_FRACTION[frac];
-    return whole === 0 ? [...named] : [...cardinal(whole), WA, ...named];
+    return whole === 0n ? [...named] : [...cardinal(whole), WA, ...named];
   }
   if (!stripZeros(frac)) return cardinal(whole);
   const head = [...cardinal(whole), "fɑːsel"];
-  if (frac.startsWith("0") || frac.length > 3) {
+  if (frac.startsWith("0") || [...frac].length > 3) {
     return [...head, ...digits(frac)];
   }
-  return [...head, ...cardinal(Number(frac))];
+  return [...head, ...cardinal(pythonInt(frac))];
 }

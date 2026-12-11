@@ -52,12 +52,16 @@ function hasOnlyCase(text: string, wanted: RegExp, other: RegExp): boolean {
 }
 
 export function pythonInt(text: string): number {
-  let value = 0;
+  return Number(pythonBigInt(text));
+}
+
+export function pythonBigInt(text: string): bigint {
+  let value = 0n;
   for (const char of text) {
     if (!DECIMAL.test(char)) {
       throw new RangeError(`invalid literal for int(): '${text}'`);
     }
-    value = value * 10 + decimalValue(char.codePointAt(0)!);
+    value = value * 10n + BigInt(decimalValue(char.codePointAt(0)!));
   }
   return value;
 }
