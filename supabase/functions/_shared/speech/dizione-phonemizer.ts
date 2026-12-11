@@ -2,6 +2,7 @@ import { brotliDecompressSync } from "node:zlib";
 
 import { Aligner, type AlignTable } from "./dizione-align.ts";
 import { convert, fromText, isArpabet, settleStress } from "./dizione-convert.ts";
+import { DizioneHomographs, type HomographData } from "./dizione-homographs.ts";
 import { compound, derive, plural } from "./dizione-morphology.ts";
 import { promote } from "./dizione-sentence.ts";
 import type { Phones } from "./dizione-symbols.ts";
@@ -28,11 +29,13 @@ export function loadDizione(): Promise<DizionePhonemizer> {
     Deno.readFile(new URL("lexicon.tsv.br", ASSETS)),
     Deno.readTextFile(new URL("align.json", ASSETS)),
     loadG2pModel(),
-  ]).then(([lexicon, align, model]) =>
+    Deno.readTextFile(new URL("homographs.json", ASSETS)),
+  ]).then(([lexicon, align, model, homographs]) =>
     new DizionePhonemizer(
       parseLexicon(new TextDecoder().decode(brotliDecompressSync(lexicon))),
       new Aligner(JSON.parse(align) as AlignTable),
       model,
+      new DizioneHomographs(JSON.parse(homographs) as HomographData),
     )
   );
   return loading;
@@ -70,6 +73,7 @@ export class DizionePhonemizer {
     readonly lexicon: ReadonlyMap<string, string>,
     readonly aligner: Aligner,
     readonly model: G2pModel,
+    readonly homographs: DizioneHomographs,
   ) {
     this.#exceptions = new Map(
       [...EXCEPTIONS].map(([word, text]) => [word, pronunciation(text)]),

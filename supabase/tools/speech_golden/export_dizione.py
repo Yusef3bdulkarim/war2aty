@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, "/model/code")
 
 from dizione import tables
+from dizione.homographs import read_rules
 from dizione.convert import to_text
 from dizione.normalize import Normalizer
 
@@ -47,6 +48,21 @@ def string_set(name, entries):
     return "".join(lines)
 
 
+def homograph_rules_map(rules):
+    lines = ["export const HOMOGRAPH_RULES: ReadonlyMap<\n",
+             "  string,\n",
+             "  ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, readonly string[]]>]>\n",
+             "> = new Map([\n"]
+    for word, word_rules in rules.items():
+        lines.append(f"  [{literal(word)}, [\n")
+        for sense, conditions in word_rules:
+            parts = ", ".join(f"[{literal(name)}, {literal(sorted(words))}]" for name, words in conditions)
+            lines.append(f"    [{literal(sense)}, [{parts}]],\n")
+        lines.append("  ]],\n")
+    lines.append("]);\n")
+    return "".join(lines)
+
+
 def function_words_map(entries):
     lines = ["export const FUNCTION_WORDS: ReadonlyMap<string, readonly [string, string, string | null]> =\n",
              "  new Map([\n"]
@@ -62,6 +78,7 @@ def main():
     letters = tables.mapping("letters.txt")
     functions = tables.function_words()
     normalizer = Normalizer()
+    rules = read_rules()
     TABLES.write_text("\n".join([
         string_map("EXCEPTIONS", [(word, text_of(entry)) for word, entry in exceptions.items()]),
         string_map("LETTERS", list(letters.items())),
@@ -71,15 +88,18 @@ def main():
         string_map("CHAT", list(normalizer.chat.items())),
         pair_map("ABBREVIATIONS", list(normalizer.abbreviations.items())),
         string_set("REPLIES", sorted(normalizer.replies)),
+        homograph_rules_map(rules),
     ]), encoding="utf-8", newline="\n")
     ASSETS.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(MODEL / "align.json", ASSETS / "align.json")
     shutil.copyfile(MODEL / "LICENSE.cmudict", ASSETS / "LICENSE.cmudict")
+    shutil.copyfile(MODEL / "homographs.json", ASSETS / "homographs.json")
+    shutil.copyfile(MODEL / "LICENSE.homograph-data", ASSETS / "LICENSE.homograph-data")
     OUT.mkdir(exist_ok=True)
     shutil.copyfile(MODEL / "lexicon.tsv", OUT / "lexicon.tsv")
     print(f"exceptions={len(exceptions)} letters={len(letters)} function_words={len(functions)} "
           f"units={len(normalizer.units)} exact_units={len(normalizer.exact_units)} chat={len(normalizer.chat)} "
-          f"abbreviations={len(normalizer.abbreviations)} replies={len(normalizer.replies)} -> {TABLES}")
+          f"abbreviations={len(normalizer.abbreviations)} replies={len(normalizer.replies)} homograph_rules={len(rules)} -> {TABLES}")
 
 
 if __name__ == "__main__":

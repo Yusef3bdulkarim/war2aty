@@ -75,3 +75,14 @@ function decimalValue(codePoint: number): number {
   while (DECIMAL.test(String.fromCodePoint(start - 1))) start--;
   return (codePoint - start) % 10;
 }
+
+export function pythonFloatSum(values: Iterable<number>): number {
+  let sum = 0;
+  let compensation = 0;
+  for (const value of values) {
+    const next = sum + value;
+    compensation += Math.abs(sum) >= Math.abs(value) ? (sum - next) + value : (value - next) + sum;
+    sum = next;
+  }
+  return compensation !== 0 && Number.isFinite(compensation) ? sum + compensation : sum;
+}
