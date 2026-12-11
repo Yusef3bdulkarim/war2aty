@@ -9,6 +9,10 @@ export function pythonStrip(text: string): string {
   return text.replace(LEADING_WHITESPACE, "").replace(TRAILING_WHITESPACE, "");
 }
 
+export function pythonLstrip(text: string): string {
+  return text.replace(LEADING_WHITESPACE, "");
+}
+
 export function isPythonAlnum(char: string): boolean {
   return ALPHANUMERIC.test(char);
 }
