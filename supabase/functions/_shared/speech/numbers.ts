@@ -1,3 +1,5 @@
+import { isPythonDigit, pythonInt } from "./python-text.ts";
+
 const ONES = [
   "sefr",
   "waːħid",
@@ -143,9 +145,7 @@ export function construct(n: number): string[] | null {
 }
 
 export function digits(text: string): string[] {
-  return [...text].filter((char) => char >= "0" && char <= "9").map((char) =>
-    DIGIT_WORDS[Number(char)]
-  );
+  return [...text].filter(isPythonDigit).map((char) => DIGIT_WORDS[pythonInt(char)]);
 }
 
 export const ORDINALS: Record<number, string> = {
