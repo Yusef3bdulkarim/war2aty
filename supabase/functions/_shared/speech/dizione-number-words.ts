@@ -20,7 +20,7 @@ export const ONES = [
   "eighteen",
   "nineteen",
 ];
-const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+export const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 const SCALES = ["thousand", "million", "billion", "trillion", "quadrillion", "quintillion"];
 const SCALE_LIMIT = 1000n ** BigInt(SCALES.length + 1);
 const ORDINAL: ReadonlyMap<string, string> = new Map([

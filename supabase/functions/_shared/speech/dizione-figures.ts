@@ -28,7 +28,7 @@ const MONTHS = [
   "November",
   "December",
 ];
-const MONTH_NUMBER: ReadonlyMap<string, number> = new Map(
+export const MONTH_NUMBER: ReadonlyMap<string, number> = new Map(
   MONTHS.map((name, index) => [name.toLowerCase().slice(0, 3), index + 1]),
 );
 const MONTH_PATTERN = MONTHS.join("|") + "|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec";
@@ -65,11 +65,11 @@ const NOT_A_NOUN = words(
     "also even here there this these those what where how why worth apiece total altogether " +
     "is being been not no cash",
 );
-const SENTENCE_STARTERS = words(
+export const SENTENCE_STARTERS = words(
   "the he she it i we they this that there but and in on at a an if when what why how who my our " +
     "you then so now after before however",
 );
-const CAPITAL_WORDS = words(
+export const CAPITAL_WORDS = words(
   "IN ON AT TO OF BY OR IS AS IF NO SO WE HE MY ME DO GO UP AN AM PM BE IT US THE AND FOR BUT NOT ALL",
 );
 const PHONE_WORDS = words(
@@ -171,7 +171,7 @@ const UNIT = new RegExp(
 );
 const UNIT_AFTER = new RegExp(`^\\s?(?:${UNIT_NAMES})(?![A-Za-z])`, "i");
 
-function words(text: string): ReadonlySet<string> {
+export function words(text: string): ReadonlySet<string> {
   return new Set(text.split(" "));
 }
 
@@ -179,7 +179,11 @@ function escapeRegExp(text: string): string {
   return text.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&");
 }
 
-function sub(text: string, pattern: RegExp, replace: (match: RegExpExecArray) => string): string {
+export function sub(
+  text: string,
+  pattern: RegExp,
+  replace: (match: RegExpExecArray) => string,
+): string {
   let out = "";
   let last = 0;
   for (const match of text.matchAll(pattern)) {

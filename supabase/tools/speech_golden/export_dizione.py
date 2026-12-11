@@ -40,6 +40,13 @@ def pair_map(name, entries):
     return "".join(lines)
 
 
+def string_set(name, entries):
+    lines = [f"export const {name}: ReadonlySet<string> = new Set([\n"]
+    lines += [f"  {literal(entry)},\n" for entry in entries]
+    lines.append("]);\n")
+    return "".join(lines)
+
+
 def function_words_map(entries):
     lines = ["export const FUNCTION_WORDS: ReadonlyMap<string, readonly [string, string, string | null]> =\n",
              "  new Map([\n"]
@@ -62,6 +69,8 @@ def main():
         pair_map("UNITS", list(normalizer.units.items())),
         pair_map("EXACT_UNITS", list(normalizer.exact_units.items())),
         string_map("CHAT", list(normalizer.chat.items())),
+        pair_map("ABBREVIATIONS", list(normalizer.abbreviations.items())),
+        string_set("REPLIES", sorted(normalizer.replies)),
     ]), encoding="utf-8", newline="\n")
     ASSETS.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(MODEL / "align.json", ASSETS / "align.json")
@@ -69,7 +78,8 @@ def main():
     OUT.mkdir(exist_ok=True)
     shutil.copyfile(MODEL / "lexicon.tsv", OUT / "lexicon.tsv")
     print(f"exceptions={len(exceptions)} letters={len(letters)} function_words={len(functions)} "
-          f"units={len(normalizer.units)} exact_units={len(normalizer.exact_units)} chat={len(normalizer.chat)} -> {TABLES}")
+          f"units={len(normalizer.units)} exact_units={len(normalizer.exact_units)} chat={len(normalizer.chat)} "
+          f"abbreviations={len(normalizer.abbreviations)} replies={len(normalizer.replies)} -> {TABLES}")
 
 
 if __name__ == "__main__":

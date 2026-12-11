@@ -68,3 +68,17 @@ export const VOWEL_PHONES = [
 
 export const PHONE_SET: ReadonlySet<string> = new Set([...CONSONANT_PHONES, ...VOWEL_PHONES]);
 export const VOWEL_SET: ReadonlySet<string> = new Set(VOWEL_PHONES);
+export const PUNCTUATION: ReadonlySet<string> = new Set([
+  ",",
+  ".",
+  "?",
+  "!",
+  ";",
+  ":",
+  '"',
+  "'",
+  "(",
+  ")",
+  "—",
+  "…",
+]);
