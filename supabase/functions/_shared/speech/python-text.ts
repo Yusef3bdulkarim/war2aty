@@ -9,6 +9,12 @@ export function pythonStrip(text: string): string {
   return text.replace(LEADING_WHITESPACE, "").replace(TRAILING_WHITESPACE, "");
 }
 
+export function pythonLength(text: string): number {
+  let length = 0;
+  for (const _ of text) length++;
+  return length;
+}
+
 export function pythonLstrip(text: string): string {
   return text.replace(LEADING_WHITESPACE, "");
 }

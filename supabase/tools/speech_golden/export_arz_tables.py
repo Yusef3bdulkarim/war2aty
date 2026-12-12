@@ -1,0 +1,57 @@
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/model/code")
+
+from arz_frontend import gender, homographs
+
+REPO_DIR = Path(__file__).resolve().parents[3]
+SPEECH = REPO_DIR / "supabase" / "functions" / "_shared" / "speech"
+GENDER_TABLES = SPEECH / "gender-tables.ts"
+HOMOGRAPH_TABLES = SPEECH / "homographs-tables.ts"
+GENDER_SETS = ["MALE_NAMES", "MASC_ADJ", "_EVALUATIVE", "_NOT_IMPF", "SECOND_PRON", "SECOND_CONJ", "FEM_PRON",
+               "FIRST_PERSON", "THIRD_F", "THIRD_M", "PLURAL_PRON"]
+
+
+def literal(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def ts_name(name):
+    return name.lstrip("_")
+
+
+def string_set(name, entries):
+    if not all(isinstance(entry, str) and entry for entry in entries):
+        raise SystemExit(f"{name} holds something other than words")
+    lines = [f"export const {ts_name(name)}: ReadonlySet<string> = new Set([\n"]
+    lines += [f"  {literal(entry)},\n" for entry in sorted(entries)]
+    lines.append("]);\n")
+    return "".join(lines)
+
+
+def noun_verb_map(entries):
+    lines = ["export const NOUN_VERB: ReadonlyMap<\n  string,\n"
+             "  readonly [noun: string, verb: string, fallback: string, nextCues: boolean]\n> = new Map([\n"]
+    for spelling, (noun, verb, fallback, next_cues) in entries.items():
+        lines.append(f"  [{literal(spelling)}, [{literal(noun)}, {literal(verb)}, {literal(fallback)}, "
+                     f"{literal(next_cues)}]],\n")
+    lines.append("]);\n")
+    return "".join(lines)
+
+
+def homograph_sets():
+    return [(name, value) for name, value in vars(homographs).items() if isinstance(value, frozenset)]
+
+
+def main():
+    GENDER_TABLES.write_text("\n".join(string_set(name, getattr(gender, name)) for name in GENDER_SETS),
+                             encoding="utf-8", newline="\n")
+    sets = homograph_sets()
+    HOMOGRAPH_TABLES.write_text("\n".join([string_set(name, value) for name, value in sets]
+                                          + [noun_verb_map(homographs.NOUN_VERB)]), encoding="utf-8", newline="\n")
+    print(f"gender sets={len(GENDER_SETS)} homograph sets={len(sets)} noun_verb={len(homographs.NOUN_VERB)}")
+
+
+main()
