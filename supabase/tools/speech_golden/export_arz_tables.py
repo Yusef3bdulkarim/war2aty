@@ -11,7 +11,8 @@ SPEECH = REPO_DIR / "supabase" / "functions" / "_shared" / "speech"
 GENDER_TABLES = SPEECH / "gender-tables.ts"
 HOMOGRAPH_TABLES = SPEECH / "homographs-tables.ts"
 GENDER_SETS = ["MALE_NAMES", "MASC_ADJ", "_EVALUATIVE", "_NOT_IMPF", "SECOND_PRON", "SECOND_CONJ", "FEM_PRON",
-               "FIRST_PERSON", "THIRD_F", "THIRD_M", "PLURAL_PRON"]
+               "FIRST_PERSON", "THIRD_F", "THIRD_M", "PLURAL_PRON", "_K_NOUNS", "_K_STEM_BASE", "_K_NOT_STEM",
+               "_T_NOUN_BASE", "_K_STEM_LEX", "_FEM_STATES"]
 
 
 def literal(value):
