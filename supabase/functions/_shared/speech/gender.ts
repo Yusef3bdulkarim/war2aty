@@ -18,6 +18,8 @@ import {
   ADDR_ADJ_BEFORE,
   ADDR_STRONG,
   COMPLEMENT_TAKERS,
+  COUNTED,
+  EAT_AFTER,
   EVALUATIVE,
   EXCLAM,
   FEM_FORMS,
@@ -25,23 +27,35 @@ import {
   FEM_STATES,
   FEM_VOCATIVE,
   FIRST_PERSON,
+  HEAT_AFTER,
+  HEAT_CTX,
   K_NOT_STEM,
   K_NOUNS,
   K_STEM_BASE,
   K_STEM_LEX,
   MALE_NAMES,
   MASC_ADJ,
+  MASC_SUBJ,
   MASC_VOCATIVE,
+  NAME_WORDS,
+  NOON_AFTER,
+  NOON_BEFORE,
   NOT_2FS,
   NOT_IMPF,
+  NUMBER_WORDS,
+  PIGEON_CTX,
   PLURAL_PRON,
   QUESTION,
+  REL,
   SECOND_CONJ,
   SECOND_PRON,
   T_NOUN_BASE,
   THIRD_F,
   THIRD_M,
+  WATER_AFTER,
+  WATER_BEFORE,
 } from "./gender-tables.ts";
+import type { SenseUnit } from "./homographs.ts";
 import { FEMALE_NAMES } from "./names.ts";
 import { PYTHON_WHITESPACE, pythonLength } from "./python-text.ts";
 import { bare } from "./read-numbers.ts";
@@ -547,4 +561,124 @@ export function detectAddressee(text: string, lex: Lexicon): "f" | "m" | null {
   if (fem >= 1 && fem >= masc) return "f";
   if (masc >= 1) return "m";
   return null;
+}
+
+export function isMascSubject(word: string): boolean {
+  const forms = pythonLength(word) > 3 && "وف".includes(word[0]) ? [word, word.slice(1)] : [word];
+  return forms.some((form) =>
+    THIRD_M.has(form) || MASC_SUBJ.has(form) || (MALE_NAMES.has(form) && !NAME_WORDS.has(form))
+  );
+}
+
+const SENSE_PREFIX = /^(?:و|ف|ب|ل)?(?:ال|لل)?/;
+const HAMMAM_CLITIC = /^حمام(?:ي|ك|ه|ها|هم|نا|كم)$/;
+const PARTICIPLE_H = new RegExp(`^[${ARABIC_LETTER}]ا[${ARABIC_LETTER}]{2}ه$`, "u");
+const EAT_PREV: readonly string[] = ["يلا", "طب", "و", "بس"];
+const PARTICIPLE_SKIP: ReadonlySet<string> = new Set([...REL, "مش", "كنت", "لسه"]);
+
+function prefixLength(word: string, stem: string): number {
+  return pythonLength(word) - pythonLength(stem);
+}
+
+function miyyaSense(
+  index: number,
+  seq: readonly SenseUnit[],
+  word: string,
+  stem: string,
+  ipa: string,
+  prev: string,
+  next: string,
+  prevIsNumber: boolean,
+): string | null {
+  const hundred = prevIsNumber || COUNTED.has(next) ||
+    (next.startsWith("و") && NUMBER_WORDS.has(next.slice(1))) ||
+    (word.startsWith("ال") && prev === "في" && index > 1 && seq[index - 2][2] === null);
+  const water = WATER_BEFORE.has(prev) || WATER_AFTER.has(next) || (word !== stem && !hundred);
+  if (hundred) return ipa.replace(/m[ae]jja/g, "mijja");
+  if (water) return ipa.replace(/m[ie]jja/g, "majja");
+  return null;
+}
+
+function participleSense(
+  index: number,
+  seq: readonly SenseUnit[],
+  words: readonly string[],
+  ipa: string,
+  clause: number,
+): string | null {
+  let k = index - 1;
+  while (k >= 0 && seq[k][3] === clause && PARTICIPLE_SKIP.has(words[k])) k -= 1;
+  const masculine = k >= 0 && seq[k][3] === clause &&
+    (SECOND_PRON.has(words[k]) || THIRD_M.has(words[k]) || isMascSubject(words[k]));
+  return masculine ? ipa.replace(/[aɑ]$/, "u") : null;
+}
+
+function wordSense(
+  index: number,
+  seq: readonly SenseUnit[],
+  words: readonly string[],
+  ipa: string,
+): string | null {
+  const [word, , , clause] = seq[index];
+  const inClause = (at: number) => at >= 0 && at < seq.length && seq[at][3] === clause;
+  const prev = inClause(index - 1) ? words[index - 1] : "";
+  const next = inClause(index + 1) ? words[index + 1] : "";
+  const prevIsNumber = inClause(index - 1) && seq[index - 1][2] === null;
+  const stem = word.replace(SENSE_PREFIX, "");
+
+  if ((stem === "مية" || stem === "ميه") && prefixLength(word, stem) <= 3) {
+    return miyyaSense(index, seq, word, stem, ipa, prev, next, prevIsNumber);
+  }
+  if (stem === "حمام" || HAMMAM_CLITIC.test(stem)) {
+    if (PIGEON_CTX.has(next) || PIGEON_CTX.has(prev)) return null;
+    return ipa.includes("ħamm") ? ipa : ipa.replace(/ħ([aɑ])m([aɑ])/, "ħ$1mm$2");
+  }
+  if (stem === "حر") {
+    const heat = word !== stem || HEAT_CTX.has(prev) || HEAT_AFTER.has(next);
+    return heat ? ipa.replace(/ħ[uo]rr/g, "ħarr") : null;
+  }
+  if (word === "كل" && EAT_AFTER.has(next) && (!prev || EAT_PREV.includes(prev))) {
+    return ipa.replace(/kull$/, "kul");
+  }
+  if (
+    word === "برد" &&
+    (pronPerson(prev) === "3ms" ||
+      (prev.startsWith("ال") && (index < 2 || seq[index - 2][3] !== clause)))
+  ) {
+    return ipa.replace(/bard$/, "birid");
+  }
+  if (
+    stem === "ضهر" && word !== stem && prefixLength(word, stem) <= 3 &&
+    (NOON_BEFORE.has(prev) || prevIsNumber || NOON_AFTER.has(next) || prev.startsWith("الساع") ||
+      /صل[يى]/.test(prev))
+  ) {
+    return ipa.replace(/d([ɑa])hr/g, "dohr");
+  }
+  if ((word === "حاجة" || word === "حاجه") && prev === "يا") {
+    return ipa.replace(/ħaːɡa$/, "ħaɡɡa");
+  }
+  if (
+    (word === "بيه" || word === "وبيه") && /biːh$/.test(ipa) &&
+    (prev === "يا" || prev === "باشا" || MALE_NAMES.has(prev) || prev.startsWith("ال"))
+  ) {
+    return ipa.replace(/biːh$/, "beːh");
+  }
+  if (word === "معلم" && prev === "يا") {
+    return ipa.replace(/m[ou]ʕallim$/, "meʕallim");
+  }
+  if (PARTICIPLE_H.test(word) && /[aɑ]$/.test(ipa)) {
+    return participleSense(index, seq, words, ipa, clause);
+  }
+  return null;
+}
+
+export function wordSenses(seq: readonly SenseUnit[]): Map<number, string> {
+  const words = seq.map((unit) => unit[0]);
+  const out = new Map<number, string>();
+  seq.forEach(([, , ipa], index) => {
+    if (!ipa) return;
+    const reading = wordSense(index, seq, words, ipa);
+    if (reading !== null) out.set(index, reading);
+  });
+  return out;
 }
