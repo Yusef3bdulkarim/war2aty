@@ -15,22 +15,36 @@ import {
   PPL,
 } from "./lexicon.ts";
 import {
+  ADDR_ADJ_BEFORE,
+  ADDR_STRONG,
+  COMPLEMENT_TAKERS,
+  EVALUATIVE,
+  EXCLAM,
+  FEM_FORMS,
   FEM_PRON,
   FEM_STATES,
+  FEM_VOCATIVE,
   FIRST_PERSON,
   K_NOT_STEM,
   K_NOUNS,
   K_STEM_BASE,
   K_STEM_LEX,
+  MALE_NAMES,
+  MASC_ADJ,
+  MASC_VOCATIVE,
+  NOT_2FS,
   NOT_IMPF,
   PLURAL_PRON,
+  QUESTION,
   SECOND_CONJ,
   SECOND_PRON,
   T_NOUN_BASE,
   THIRD_F,
   THIRD_M,
 } from "./gender-tables.ts";
+import { FEMALE_NAMES } from "./names.ts";
 import { PYTHON_WHITESPACE, pythonLength } from "./python-text.ts";
+import { bare } from "./read-numbers.ts";
 
 export {
   EVALUATIVE,
@@ -296,4 +310,241 @@ export function thirdF(ipa: string): string {
 
 export function femInta(ipa: string): string {
   return ipa.replace(/inta$/, "inti");
+}
+
+export const PAUSE = "‖";
+
+const SOFTENERS: readonly string[] = ["مش", "لسه", "لسة", "كمان", "برضه"];
+const SPACE = `[${PYTHON_WHITESPACE}]`;
+const ARABIC_LETTER = "\\u0621-\\u064A";
+const KASRA_SUFFIX = new RegExp(`[كت]\\u0650(?![${ARABIC_LETTER}])`, "gu");
+const FATHA_SUFFIX = new RegExp(`[كت]\\u064E(?![${ARABIC_LETTER}])`, "gu");
+const TOKEN = new RegExp("[\\u0621-\\u0652]+|[،,.؟?!:;؛…]+", "gu");
+const PUNCTUATION_TOKEN = /^[،,.؟?!:;؛…]/u;
+const START_VOC = new RegExp(`^${SPACE}*([${ARABIC_LETTER}]+)${SPACE}*[،,!]`, "u");
+const END_VOC = new RegExp(`[،,]${SPACE}*([${ARABIC_LETTER}]+)${SPACE}*[؟?!.]*${SPACE}*$`, "u");
+const FEM_KI = new RegExp(`^[${ARABIC_LETTER}]{2,}[^ي]كي(?:ش)?$`, "u");
+const KI_NOT = new RegExp(
+  "(?:حكي|بكي|شكي|سكي|زكي|ذكي|مكي|تركي|ملكي|بنكي|فلكي|سلكي|حركي|شركي|" +
+    "تيكي|نيكي|ريكي|ميكي|دكي|ركي|شتكي|روكي|انكي|وكي|لكي|تكي)(?:ش)?$",
+  "u",
+);
+const FEM_IKI = /(?:لي|دي|في|بي|علي|ولي)كي(?:ش)?$/u;
+const NEGATIVE_2FS = new RegExp(`^(?:م|ما)?ت[${ARABIC_LETTER}]{2,}يش$`, "u");
+const LEADING_WA_FA_MISH = /^(?:و|ف|مش)/;
+const ARTICLE = /^ال/;
+const STATE = new RegExp(
+  `^(?:${NOT_SPACE}{2,}ان|${NOT_SPACE}ا${NOT_SPACE}{2}|م${NOT_SPACE}{2,})[ةه]?$`,
+  "u",
+);
+const PRED_VERB = new RegExp(
+  "^(?:و|ف)?(?:ما|م)?(?:ب|ه)?(?:شاف|شوف|شف|لقي|لاقي|لقا|لقت|ساب|سيب|سب|خلي|خلت|حس|سمع|" +
+    `يشوف|تشوف|يلاقي|تلاقي|نشوف|أشوف|اشوف|ألاقي|الاقي)[${ARABIC_LETTER}]*ك$`,
+  "u",
+);
+const VERB_KINDS: readonly string[] = ["imp", "impf", "perf"];
+
+function vocTarget(words: readonly string[], i: number): string | null {
+  const word = words[i];
+  if (word === "يا" && i + 1 < words.length) return words[i + 1];
+  if (word.startsWith("يا") && pythonLength(word) > 3) {
+    const target = word.slice(2);
+    if (
+      FEMALE_NAMES.has(target) || MALE_NAMES.has(target) || FEM_VOCATIVE.has(target) ||
+      MASC_VOCATIVE.has(target)
+    ) {
+      return target;
+    }
+  }
+  return null;
+}
+
+export function isFemAdj(word: string, lex: Lexicon): boolean {
+  if (word.startsWith("ال")) return false;
+  if (lex.tag(word) & ADJF) return true;
+  return FEM_ADJ.test(word);
+}
+
+export function isMascAdj(word: string, lex: Lexicon): boolean {
+  const stem = pythonLength(word) > 4 ? word.replace(LEADING_WA_FA_MISH, "") : word;
+  return MASC_ADJ.has(word) || MASC_ADJ.has(stem) || lex.adjectives.has(word) ||
+    lex.adjectives.has(stem) || (lex.tag(word) & ADJM) !== 0;
+}
+
+export function isState(word: string, lex: Lexicon, g: "f" | "m", loose = false): boolean {
+  const stem = pythonLength(word) > 4 ? word.replace(LEADING_WA_FA, "") : word;
+  if (g === "m") return MASC_ADJ.has(stem) && !EVALUATIVE.has(stem);
+  const tagged = (lex.tag(stem) & ADJF) !== 0;
+  if (loose) return tagged || !stem.startsWith("م") || FEM_STATES.has(stem);
+  if (EVALUATIVE.has(stem) || EVALUATIVE.has(word)) return false;
+  if (stem.startsWith("م")) return tagged || FEM_STATES.has(stem);
+  return STATE.test(stem) && (tagged || FEM_ADJ.test(stem));
+}
+
+export function impFsLike(word: string, lex: Lexicon): boolean {
+  if (FEM_FORMS.has(word)) return true;
+  if (!word.endsWith("ي") || pythonLength(word) < 3 || lex.tag(word) & NOMINAL) return false;
+  if (lex.isAmbiguous(word) && !VERB_KINDS.includes((lex.defaultKind(word) ?? [""])[0])) {
+    return false;
+  }
+  const host = word.slice(0, -1);
+  if (lex.tag(host) & IMPMS) return true;
+  return lex.isAmbiguous(host) &&
+    lex.formRows(host).some(([, features]) =>
+      features.some((f) => f.tense === "imp" && f.person === "ms" && !f.clitics.length)
+    );
+}
+
+export function is2fsForm(word: string, lex: Lexicon): number {
+  if (FEM_FORMS.has(word)) return 1;
+  if (
+    ((FEM_KI.test(word) && !KI_NOT.test(word)) || FEM_IKI.test(word)) && !word.startsWith("ال")
+  ) {
+    return 1;
+  }
+  if (
+    NOT_2FS.has(word) ||
+    (pythonLength(word) > 4 && "وف".includes(word[0]) && NOT_2FS.has(word.slice(1)))
+  ) {
+    return 0;
+  }
+  if (NEGATIVE_2FS.test(word)) return word.endsWith("ليش") ? 0.5 : 1;
+  if (word.startsWith("ال") || (lex.isAmbiguous(word) && lex.voiceIsOther(word))) return 0;
+  const tag = lex.tag(word);
+  if (tag & K2FS && !word.endsWith("ك") && !word.endsWith("كش")) return 1;
+  if (!(tag & P2FS)) return 0;
+  if (word.endsWith("لي") && !word.endsWith("يلي")) return 0.5;
+  return 1;
+}
+
+export function isVerbK(word: string): boolean {
+  return PRED_VERB.test(word);
+}
+
+function questionClauses(
+  words: readonly string[],
+  qmarks: ReadonlyMap<number, boolean>,
+): boolean[] {
+  const questions = new Array<boolean>(words.length).fill(false);
+  let start = 0;
+  while (start < words.length) {
+    let end = start;
+    while (end < words.length && words[end] !== PAUSE) end += 1;
+    const question = words.slice(start, end).some((word) => QUESTION.has(word)) ||
+      (qmarks.get(end) ?? false);
+    questions.fill(question, start, end);
+    start = end + 1;
+  }
+  return questions;
+}
+
+export function addresseeCues(
+  words: readonly string[],
+  lex: Lexicon,
+  qmarks: ReadonlyMap<number, boolean>,
+): [fem: number, masc: number] {
+  let fem = 0;
+  let masc = 0;
+  const n = words.length;
+  const questions = questionClauses(words, qmarks);
+  for (let i = 0; i < n; i++) {
+    const word = words[i];
+    if (word === PAUSE) continue;
+    const prev = i > 0 && words[i - 1] !== PAUSE ? words[i - 1] : "";
+    const next = i + 1 < n && words[i + 1] !== PAUSE ? words[i + 1] : "";
+    const next2 = i + 2 < n && next && words[i + 2] !== PAUSE ? words[i + 2] : "";
+    if (FEM_PRON.has(word)) {
+      fem += 2;
+    } else if ((SECOND_PRON.has(word) || SECOND_CONJ.has(word)) && next) {
+      const softened = SOFTENERS.includes(next);
+      if (
+        next.startsWith("ال") && (next.endsWith("ة") || next.endsWith("ه")) &&
+        pythonLength(next) > 4 && isFemAdj(next.slice(2), lex)
+      ) {
+        fem += 2;
+      } else if (isFemAdj(next, lex) || (softened && isFemAdj(next2, lex))) {
+        fem += 2;
+      } else if (isMascAdj(next, lex) || (softened && isMascAdj(next2, lex))) {
+        masc += 2;
+      }
+    }
+    const form2fs = is2fsForm(word, lex);
+    if (!prev && next && impFsLike(word, lex) && impFsLike(next, lex)) fem += 1;
+    if (form2fs) {
+      fem += form2fs;
+    } else if (
+      (ADDR_ADJ_BEFORE.has(prev) && !SECOND_PRON.has(prev) && !FEM_PRON.has(prev)) ||
+      (!prev && !THIRD_F.has(next) && !FIRST_PERSON.has(next) && !THIRD_M.has(next))
+    ) {
+      const opening = !prev;
+      let g: "f" | "m" | null = null;
+      if (isFemAdj(word, lex) && !FEMALE_NAMES.has(word) && isState(word, lex, "f", !opening)) {
+        g = "f";
+      } else if (isMascAdj(word, lex) && (!opening || isState(word, lex, "m"))) {
+        g = "m";
+      }
+      if (g) {
+        const after = words.slice(i + 1, i + 3).filter((x) => x !== PAUSE).map((x) =>
+          verbPerson(x, lex)
+        );
+        const prev2 = i > 1 && prev ? words[i - 2] : "";
+        const stem = word.replace(LEADING_WA_FA_MISH, "");
+        let weight = 0.5;
+        if (after[0] === "1s" && COMPLEMENT_TAKERS.has(stem.slice(0, -1))) {
+          weight = 0;
+        } else if (
+          questions[i] || ADDR_STRONG.has(prev) || ADDR_STRONG.has(prev2) ||
+          after.some((person) => person === "2fs" || person === "23")
+        ) {
+          weight = 1;
+        }
+        if (g === "f") fem += weight;
+        else masc += weight;
+      }
+    }
+    if (
+      prev && prev.endsWith("ك") && isKSuffix(prev, lex) && isFemAdj(word, lex) &&
+      !FEMALE_NAMES.has(word) && !word.startsWith("ال") && isVerbK(prev)
+    ) {
+      fem += 1;
+    }
+    const target = vocTarget(words, i);
+    if (target) {
+      const noArticle = target.replace(ARTICLE, "");
+      if (FEMALE_NAMES.has(target) || FEM_VOCATIVE.has(noArticle) || FEM_VOCATIVE.has(target)) {
+        fem += 2;
+      } else if (
+        MALE_NAMES.has(target) || MASC_VOCATIVE.has(noArticle) || MASC_VOCATIVE.has(target)
+      ) {
+        masc += 2;
+      } else if ((target.endsWith("ة") || target.endsWith("تي")) && !EXCLAM.has(target)) {
+        fem += 1;
+      }
+    }
+  }
+  return [fem, masc];
+}
+
+export function detectAddressee(text: string, lex: Lexicon): "f" | "m" | null {
+  const rawFem = text.match(KASRA_SUFFIX)?.length ?? 0;
+  const rawMasc = text.match(FATHA_SUFFIX)?.length ?? 0;
+  const tokens = text.match(TOKEN) ?? [];
+  const words = tokens.map((token) => PUNCTUATION_TOKEN.test(token) ? PAUSE : bare(token));
+  const qmarks = new Map<number, boolean>();
+  tokens.forEach((token, i) => {
+    if (token.includes("؟") || token.includes("?")) qmarks.set(i, true);
+  });
+  qmarks.set(tokens.length, false);
+  let [fem, masc] = addresseeCues(words, lex, qmarks);
+  const plain = bare(text);
+  for (const match of [START_VOC.exec(plain), END_VOC.exec(plain)]) {
+    if (!match) continue;
+    if (FEMALE_NAMES.has(match[1])) fem += 2;
+    else if (MALE_NAMES.has(match[1])) masc += 2;
+  }
+  fem += 2 * rawFem;
+  masc += 2 * rawMasc;
+  if (fem >= 1 && fem >= masc) return "f";
+  if (masc >= 1) return "m";
+  return null;
 }
