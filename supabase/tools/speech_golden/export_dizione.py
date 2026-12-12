@@ -73,10 +73,30 @@ def function_words_map(entries):
     return "".join(lines)
 
 
+def phrases_map(entries):
+    lines = ["export const PHRASES: ReadonlyMap<string, readonly [string, readonly string[], string | null]> =\n",
+             "  new Map([\n"]
+    lines += [f"    [{literal(' '.join(words))}, [{literal(kind)}, {literal([to_text(form) for form in forms])}, "
+              f"{literal(to_text(final)) if final is not None else 'null'}]],\n"
+              for words, (kind, forms, final) in entries]
+    lines.append("  ]);\n")
+    return "".join(lines)
+
+
+def names_map(entries):
+    lines = ["export const NAMES: ReadonlyMap<string, readonly string[]> = new Map([\n"]
+    lines += [f"  [{literal(' '.join(words))}, {literal([text_of(part) for part in parts])}],\n"
+              for words, parts in entries]
+    lines.append("]);\n")
+    return "".join(lines)
+
+
 def main():
     exceptions = tables.pronunciations("exceptions.txt")
     letters = tables.mapping("letters.txt")
     functions = tables.function_words()
+    phrases = tables.phrases()
+    names = tables.names("exceptions.txt")
     normalizer = Normalizer()
     rules = read_rules()
     TABLES.write_text("\n".join([
@@ -89,6 +109,8 @@ def main():
         pair_map("ABBREVIATIONS", list(normalizer.abbreviations.items())),
         string_set("REPLIES", sorted(normalizer.replies)),
         homograph_rules_map(rules),
+        phrases_map(list(phrases.items())),
+        names_map(list(names.items())),
     ]), encoding="utf-8", newline="\n")
     ASSETS.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(MODEL / "align.json", ASSETS / "align.json")
@@ -99,7 +121,8 @@ def main():
     shutil.copyfile(MODEL / "lexicon.tsv", OUT / "lexicon.tsv")
     print(f"exceptions={len(exceptions)} letters={len(letters)} function_words={len(functions)} "
           f"units={len(normalizer.units)} exact_units={len(normalizer.exact_units)} chat={len(normalizer.chat)} "
-          f"abbreviations={len(normalizer.abbreviations)} replies={len(normalizer.replies)} homograph_rules={len(rules)} -> {TABLES}")
+          f"abbreviations={len(normalizer.abbreviations)} replies={len(normalizer.replies)} homograph_rules={len(rules)} "
+          f"phrases={len(phrases)} names={len(names)} -> {TABLES}")
 
 
 if __name__ == "__main__":
