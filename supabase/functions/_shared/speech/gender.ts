@@ -17,18 +17,30 @@ import {
 import {
   ADDR_ADJ_BEFORE,
   ADDR_STRONG,
+  ADVERBS,
+  CHANGE_VERBS,
+  CLAUSE_OPEN,
   COMPLEMENT_TAKERS,
   COUNTED,
+  DEF_TIME,
+  DEMONSTRATIVE,
   EAT_AFTER,
   EVALUATIVE,
   EXCLAM,
+  FEM_ANIMATE,
   FEM_FORMS,
+  FEM_HEADS,
+  FEM_NOUNS,
   FEM_PRON,
   FEM_STATES,
   FEM_VOCATIVE,
   FIRST_PERSON,
+  GOD,
   HEAT_AFTER,
   HEAT_CTX,
+  HUMAN_AT,
+  HUMAN_PL,
+  INTRANSITIVE,
   K_NOT_STEM,
   K_NOUNS,
   K_STEM_BASE,
@@ -37,14 +49,19 @@ import {
   MASC_ADJ,
   MASC_SUBJ,
   MASC_VOCATIVE,
+  ME,
+  NAME_FUNCTION,
   NAME_WORDS,
+  NEWS_VERBS,
   NOON_AFTER,
   NOON_BEFORE,
   NOT_2FS,
   NOT_IMPF,
+  NOT_SUBJECT,
   NUMBER_WORDS,
   PIGEON_CTX,
   PLURAL_PRON,
+  QUANT_PRON,
   QUESTION,
   REL,
   SECOND_CONJ,
@@ -52,12 +69,13 @@ import {
   T_NOUN_BASE,
   THIRD_F,
   THIRD_M,
+  TIME_NOUNS,
   WATER_AFTER,
   WATER_BEFORE,
 } from "./gender-tables.ts";
 import type { SenseUnit } from "./homographs.ts";
 import { FEMALE_NAMES } from "./names.ts";
-import { PYTHON_WHITESPACE, pythonLength } from "./python-text.ts";
+import { PYTHON_WHITESPACE, pythonLength, pythonStrip } from "./python-text.ts";
 import { bare } from "./read-numbers.ts";
 
 export {
@@ -680,5 +698,376 @@ export function wordSenses(seq: readonly SenseUnit[]): Map<number, string> {
     const reading = wordSense(index, seq, words, ipa);
     if (reading !== null) out.set(index, reading);
   });
+  return out;
+}
+
+export type Addressee = "f" | "m";
+
+export class Target {
+  person: "3fs" | "2fs" | null = null;
+  inti = false;
+  form: string | null = null;
+  form1 = false;
+}
+
+const BROKEN_PL = new RegExp(
+  `^(?:[أا][${ARABIC_LETTER}]{2}ا[${ARABIC_LETTER}]` +
+    `|[${ARABIC_LETTER}]{2}و[${ARABIC_LETTER}]` +
+    `|[${ARABIC_LETTER}]وا[${ARABIC_LETTER}]ي?[${ARABIC_LETTER}]` +
+    `|م[${ARABIC_LETTER}]ا[${ARABIC_LETTER}]ي?[${ARABIC_LETTER}])$`,
+  "u",
+);
+const FEM_ENDING = /(?:[ةه]|ات)$/;
+const POSS_FEM = /(?:تي|تك|تنا|ته|تها|تهم|تكم)$/;
+const OBJECT_1S = /(?:تني|تلي)(?:ش)?$/;
+const THIS_FEM: ReadonlySet<string> = new Set(["دي", "دى", "ديه"]);
+
+function hasWaFa(word: string): boolean {
+  return pythonLength(word) > 3 && (word.startsWith("و") || word.startsWith("ف"));
+}
+
+export function femCapable(word: string): boolean {
+  const stem = word.startsWith("ال") ? word.slice(2) : word;
+  if (FEM_NOUNS.has(word) || FEM_ENDING.test(stem)) return true;
+  return BROKEN_PL.test(stem) && !HUMAN_PL.has(word);
+}
+
+export function isFemSubject(word: string, lex: Lexicon, strict = false, opening = false): boolean {
+  if (word.includes(" ") || NOT_SUBJECT.has(word)) return false;
+  for (const form of hasWaFa(word) ? [word, word.slice(1)] : [word]) {
+    if (
+      THIRD_F.has(form) || FEM_ANIMATE.has(form) ||
+      (FEMALE_NAMES.has(form) && !NAME_WORDS.has(form))
+    ) {
+      return true;
+    }
+    if (!strict && FEM_NOUNS.has(form)) return true;
+  }
+  if (strict) return false;
+  const stem = hasWaFa(word) && !word.startsWith("فا") && !word.startsWith("وا")
+    ? word.slice(1)
+    : word;
+  const length = pythonLength(stem);
+  if (
+    stem.startsWith("ال") && length > 4 &&
+    (stem.endsWith("ة") || (stem.endsWith("ه") && !stem.endsWith("اه") && !stem.endsWith("له")))
+  ) {
+    return true;
+  }
+  if (stem.startsWith("ال") && length > 5 && stem.endsWith("ات") && !HUMAN_AT.has(stem)) {
+    return true;
+  }
+  if (
+    opening &&
+    ((stem.endsWith("ة") && length > 3 && !TIME_NOUNS.has(stem) && !ADVERBS.has(stem) &&
+      !isFemAdj(stem, lex) && !stem.endsWith("ية")) || stem === "حاجة" || stem === "حاجه")
+  ) {
+    return true;
+  }
+  return POSS_FEM.test(stem) && length >= 5 && !lex.isAmbiguous(stem) &&
+    !(lex.tag(stem) & VERB_TAGS);
+}
+
+function lemmaOf(word: string, lex: Lexicon): string | null {
+  for (const form of [word, hasWaFa(word) ? word.slice(1) : null]) {
+    if (!form) continue;
+    for (const [, features] of lex.rows(form)) {
+      for (const raw of features.split(",")) {
+        const feature = pythonStrip(raw);
+        if (feature.includes(":") && !feature.startsWith("voice:")) {
+          return feature.slice(0, feature.indexOf(":")).split("#")[0];
+        }
+      }
+    }
+  }
+  return word.endsWith("ت") ? word.slice(0, -1) : null;
+}
+
+export function plan(seq: readonly SenseUnit[], addressee: Addressee, lex: Lexicon): Target[] {
+  const words = seq.map((unit) => unit[0]);
+  const n = words.length;
+  const out = words.map(() => new Target());
+  const clauseOf = seq.map((unit) => unit[3]);
+  const second: "2fs" | "2ms" = addressee === "f" ? "2fs" : "2ms";
+  let topic: string | null = null;
+  const secondCtx = words.some((word) => {
+    const person = pronPerson(word);
+    return person === "2" || person === "2fs";
+  });
+  const vocCtx = words.includes("يا");
+  const firstCtx = words.some((word) => FIRST_PERSON.has(word));
+
+  const sameClause = (j: number, i: number) => j >= 0 && j < n && clauseOf[j] === clauseOf[i];
+
+  const modifiers = (j: number, i: number): number => {
+    let k = j + 1;
+    while (
+      k < i &&
+      (QUANT_PRON.has(words[k]) || DEMONSTRATIVE.has(words[k]) ||
+        (words[k].startsWith("ال") && isFemAdj(words[k].slice(2), lex)))
+    ) {
+      k += 1;
+    }
+    return k === i ? i - j - 1 : -99;
+  };
+
+  const subjectBefore = (i: number): string | null => {
+    let j = i - 1;
+    let steps = 0;
+    while (sameClause(j, i) && steps < 4) {
+      const word = words[j];
+      const person = pronPerson(word);
+      if (person) return person;
+      if (ADVERBS.has(word) || REL.has(word)) {
+        if (REL.has(word) && sameClause(j - 1, i)) {
+          const head = words[j - 1];
+          if (isFemSubject(head, lex)) return "3fs";
+          if (isMascSubject(head)) return "3ms";
+          return null;
+        }
+        j -= 1;
+        steps += 1;
+        continue;
+      }
+      if (DEMONSTRATIVE.has(word)) {
+        if (sameClause(j - 1, i) && !CLAUSE_OPEN.has(words[j - 1])) {
+          j -= 1;
+          steps += 1;
+          continue;
+        }
+        return THIS_FEM.has(word) ? "3fs" : word === "دول" ? "pl" : "3ms";
+      }
+      const before = sameClause(j - 1, i) ? words[j - 1] : "";
+      const opens = !before || CLAUSE_OPEN.has(before) || ADVERBS.has(before) ||
+        (hasWaFa(before) && ADVERBS.has(before.slice(1)));
+      if (
+        sameClause(j - 1, i) &&
+        (FEM_HEADS.has(before) ||
+          (before.endsWith("ة") && !before.startsWith("ال") && pythonLength(before) > 3 &&
+            !isFemAdj(before, lex) && !TIME_NOUNS.has(before)))
+      ) {
+        return "3fs";
+      }
+      if (
+        sameClause(j - 1, i) && word.startsWith("ال") && !HUMAN_PL.has(before) &&
+        BROKEN_PL.test(before) && j === i - 1 &&
+        (j - 1 === 0 || !sameClause(j - 2, i) || CLAUSE_OPEN.has(words[j - 2]))
+      ) {
+        return "3fs";
+      }
+      if (isFemSubject(word, lex, !opens, opens)) return "3fs";
+      if (
+        opens && j === i - 1 && FEMALE_NAMES.has(word) && !word.startsWith("ال") &&
+        !CLAUSE_OPEN.has(word) && !NAME_FUNCTION.has(word)
+      ) {
+        return "3fs";
+      }
+      if (isMascSubject(word)) return "3ms";
+      if (
+        opens && j === i - 1 - modifiers(j, i) && word.startsWith("ال") &&
+        pythonLength(word) > 4 && words[i].endsWith("ت") && !DEF_TIME.has(word) &&
+        !isFemAdj(word.slice(2), lex) && !HUMAN_PL.has(word)
+      ) {
+        return "3fs";
+      }
+      const ipa = seq[j][2];
+      if (verbPerson(word, lex) || (ipa !== null && isTTarget(word, ipa, lex))) return null;
+      if (CLAUSE_OPEN.has(word)) return null;
+      j -= 1;
+      steps += 1;
+    }
+    return null;
+  };
+
+  const relativeHead = (i: number): string | null => {
+    let j = i - 1;
+    while (sameClause(j, i) && j >= i - 8) {
+      const word = words[j];
+      if (pronPerson(word) || CLAUSE_OPEN.has(word)) return null;
+      if (REL.has(word)) {
+        if (!sameClause(j - 1, i)) return null;
+        let k = j - 1;
+        if (DEMONSTRATIVE.has(words[k]) && sameClause(k - 1, i)) k -= 1;
+        if (words[i].endsWith("ها") && i === j + 1) return null;
+        const head = words[k];
+        if (isFemSubject(head, lex) || (sameClause(k - 1, i) && FEM_HEADS.has(words[k - 1]))) {
+          return "3fs";
+        }
+        if (head.startsWith("ال") && femCapable(head) && !isMascSubject(head)) return "3fs";
+        if (isMascSubject(head)) return "3ms";
+        return null;
+      }
+      j -= 1;
+    }
+    return null;
+  };
+
+  const subjectAfter = (i: number): string | null => {
+    const lemma = lemmaOf(words[i], lex) ?? "";
+    const intransitive = INTRANSITIVE.has(lemma) || CHANGE_VERBS.has(lemma);
+    let j = i + 1;
+    let steps = 0;
+    while (sameClause(j, i) && steps < 3) {
+      const word = words[j];
+      const length = pythonLength(word);
+      const person = pronPerson(word);
+      if (person === "3fs" || person === "1s" || person === "2fs") return person;
+      if (isFemSubject(word, lex, true)) return "3fs";
+      if (
+        intransitive && steps === 0 && !word.startsWith("بال") && !word.startsWith("لل") &&
+        !word.startsWith("وال") &&
+        (isFemSubject(word, lex) ||
+          (word.endsWith("ة") && !isFemAdj(word, lex) && !ADVERBS.has(word) &&
+            !TIME_NOUNS.has(word) && length > 2) ||
+          (word.startsWith("ال") && word.endsWith("ات")) ||
+          (CHANGE_VERBS.has(lemma) && word.startsWith("ال") && length > 4 &&
+            !isMascSubject(word) && !HUMAN_PL.has(word) && femCapable(word)))
+      ) {
+        return "3fs";
+      }
+      if (
+        steps === 0 && NEWS_VERBS.has(lemma) && word.startsWith("ال") && length > 4 &&
+        (/[ةه]$/.test(word) || word.endsWith("ات")) && !isFemAdj(word.slice(2), lex)
+      ) {
+        return "3fs";
+      }
+      const next = sameClause(j + 1, i) ? words[j + 1] : "";
+      if (
+        steps === 0 && CHANGE_VERBS.has(lemma) && "اتإ".includes(lemma.slice(0, 1)) &&
+        !word.startsWith("ال") && length >= 3 && next.startsWith("ال") &&
+        !TIME_NOUNS.has(word) && !ADVERBS.has(word) && !isMascSubject(word) &&
+        !isFemAdj(word, lex) && !pronPerson(word)
+      ) {
+        return "3fs";
+      }
+      if (
+        steps === 0 && (NEWS_VERBS.has(lemma) || CHANGE_VERBS.has(lemma)) &&
+        !word.startsWith("ال") && (FEM_ENDING.test(word) || BROKEN_PL.test(word)) && length > 3 &&
+        next.startsWith("ال") && !isFemAdj(word, lex) && !TIME_NOUNS.has(word)
+      ) {
+        return "3fs";
+      }
+      if (isMascSubject(word)) return "3ms";
+      if (ADVERBS.has(word)) {
+        j += 1;
+        steps += 1;
+        continue;
+      }
+      return null;
+    }
+    return null;
+  };
+
+  const nextVerb = (i: number): string | null => {
+    for (let j = i + 1; j < n && j <= i + 10; j++) {
+      const word = words[j];
+      if (
+        pronPerson(word) || isFemSubject(word, lex, true) || isMascSubject(word) ||
+        CLAUSE_OPEN.has(word)
+      ) {
+        return null;
+      }
+      const person = verbPerson(word, lex);
+      if (
+        person &&
+        ((sameClause(j, i) && j <= i + 4) ||
+          ((word.startsWith("و") || word.startsWith("ف")) &&
+            (person === "3fs" || person === "1s" || person === "2fs")))
+      ) {
+        return person;
+      }
+      const ipa = seq[j][2];
+      if ((person || (ipa !== null && isTTarget(word, ipa, lex))) && !sameClause(j, i)) {
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const object1s = (i: number): boolean =>
+    OBJECT_1S.test(words[i]) || (sameClause(i + 1, i) && ME.has(words[i + 1]));
+
+  for (let i = 0; i < n; i++) {
+    const [word, raw, ipa] = seq[i];
+    const pronoun = pronPerson(word);
+    if (pronoun) {
+      topic = pronoun === "2" ? second : pronoun;
+      continue;
+    }
+    if (ipa === null) continue;
+    if (
+      (i === 0 || clauseOf[i - 1] !== clauseOf[i] || CLAUSE_OPEN.has(words[i - 1])) &&
+      !isTTarget(word, ipa, lex) && !verbPerson(word, lex)
+    ) {
+      if (isFemSubject(word, lex)) {
+        topic = "3fs";
+        continue;
+      }
+      if (isMascSubject(word)) {
+        topic = "3ms";
+        continue;
+      }
+    }
+    if (!isTTarget(word, ipa, lex)) {
+      const verb = verbPerson(word, lex);
+      if (i && GOD.has(words[i - 1])) continue;
+      if (verb && verb !== "23") {
+        topic = verb;
+      } else if (verb === "23" && topic !== "3fs" && topic !== "2ms" && topic !== "2fs") {
+        topic = secondCtx ? second : "3fs";
+      }
+      continue;
+    }
+    let person: string | null = null;
+    if (raw.endsWith("تِ")) person = "2fs";
+    else if (raw.endsWith("تْ")) person = "3fs";
+    else if (raw.endsWith("تَ") || raw.endsWith("تُ")) person = "1s";
+    if (person === null) {
+      const subject = subjectBefore(i) ?? relativeHead(i);
+      if (subject !== null) person = subject === "2" ? second : subject;
+    }
+    if (person === null) person = subjectAfter(i);
+    if (person === null) {
+      const verb = nextVerb(i);
+      if (verb === "1s" || verb === "3fs" || verb === "2fs") {
+        person = verb;
+      } else if (verb === "23") {
+        if (secondCtx) person = second;
+        else if (topic !== "1s" && !firstCtx) person = "3fs";
+      }
+    }
+    if (person === null && object1s(i)) {
+      const asks = words.some((other, k) => sameClause(k, i) && QUESTION.has(other));
+      person = secondCtx || vocCtx || asks ? second : "3fs";
+    }
+    if (
+      person === null && (topic === "3fs" || topic === "2fs" || topic === "1s" || topic === "2ms")
+    ) {
+      person = topic;
+    }
+    if (person === null && addressee === "f" && (secondCtx || vocCtx) && !firstCtx) {
+      person = "2fs";
+    }
+    if (person === null && !firstCtx && topic === null) {
+      for (let j = i + 1; sameClause(j, i) && j <= i + 3; j++) {
+        const next = words[j];
+        if (
+          isFemAdj(next, lex) && !FEMALE_NAMES.has(next) &&
+          !(words[j - 1].startsWith("ال") || (j > i + 1 && words[j - 1].endsWith("ة")))
+        ) {
+          person = "3fs";
+          break;
+        }
+        if (isMascAdj(next, lex)) break;
+      }
+    }
+    topic = person ?? "1s";
+    if (person === "3fs" || person === "2fs") out[i].person = person;
+  }
+  if (addressee === "f") {
+    seq.forEach(([word, , ipa], i) => {
+      if (ipa !== null && SECOND_PRON.has(word)) out[i].inti = true;
+    });
+  }
   return out;
 }
