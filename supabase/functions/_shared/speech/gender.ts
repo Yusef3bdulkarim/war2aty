@@ -146,7 +146,7 @@ export function verbPerson(word: string, lex: Lexicon): Person | null {
   return null;
 }
 
-const VERB_TAGS = P3FS | P2FS | P1S | P3MS | P23 | PPL | K2FS;
+export const VERB_TAGS = P3FS | P2FS | P1S | P3MS | P23 | PPL | K2FS;
 const PERSON_OR_ADJECTIVE = P3FS | P2FS | P1S | P3MS | ADJF | ADJM | ADJP | K2FS | P23 | PPL;
 
 const VOWELS = "aeiouɑ";
