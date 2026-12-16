@@ -23,7 +23,8 @@ GENDER_SETS = ["MALE_NAMES", "MASC_ADJ", "_EVALUATIVE", "_NOT_IMPF", "SECOND_PRO
                "_POLITE", "_INTRANS_LEMMAS", "_IMPERSONAL", "_IMP_OPENERS", "_ONE_S_BEFORE", "_NO_OBJECT_AFTER"]
 SANDHI_SETS = ["PLACES", "PARTNERS", "TYPE_HEADS", "_VERBISH", "NUMBER_HEADS", "KIN", "FUNCTION", "NOT_NOUN",
                "QUANT_BEFORE", "PREDICATE_BEFORE", "DEF_ADVERBS", "_DAY_NAMES", "ADJ_HEADS", "ADJ_PARTNERS",
-               "ORDINAL_ADJ", "NOT_PARTNER", "_ELATIVES"]
+               "ORDINAL_ADJ", "NOT_PARTNER", "_ELATIVES", "_NEG", "_WALA_NEXT"]
+SANDHI_MAPS = [("_NUMERAL", "number"), ("_T_NOUNS", "string"), ("_HUNDRED_WORDS", "string")]
 
 
 def literal(value):
@@ -53,6 +54,13 @@ def noun_verb_map(entries):
     return "".join(lines)
 
 
+def word_map(name, value_type, entries):
+    lines = [f"export const {ts_name(name)}: ReadonlyMap<string, {value_type}> = new Map([\n"]
+    lines += [f"  [{literal(word)}, {literal(value)}],\n" for word, value in entries.items()]
+    lines.append("]);\n")
+    return "".join(lines)
+
+
 def collocation_map(entries):
     lines = ["export const COLLOCATIONS: ReadonlyMap<string, ReadonlySet<string>> = new Map([\n"]
     for head, partners in entries.items():
@@ -65,6 +73,7 @@ def sandhi_tables():
     blocks = [string_set(name, getattr(sandhi, name)) for name in SANDHI_SETS]
     blocks.append(string_set("IDIOMS", [" ".join(pair) for pair in sandhi.IDIOMS]))
     blocks.append(collocation_map(sandhi.COLLOCATIONS))
+    blocks += [word_map(name, value_type, getattr(sandhi, name)) for name, value_type in SANDHI_MAPS]
     return "\n".join(blocks)
 
 
@@ -80,7 +89,8 @@ def main():
                                           + [noun_verb_map(homographs.NOUN_VERB)]), encoding="utf-8", newline="\n")
     SANDHI_TABLES.write_text(sandhi_tables(), encoding="utf-8", newline="\n")
     print(f"gender sets={len(GENDER_SETS)} homograph sets={len(sets)} noun_verb={len(homographs.NOUN_VERB)} "
-          f"sandhi sets={len(SANDHI_SETS)} collocations={len(sandhi.COLLOCATIONS)}")
+          f"sandhi sets={len(SANDHI_SETS)} collocations={len(sandhi.COLLOCATIONS)} "
+          f"sandhi maps={len(SANDHI_MAPS)}")
 
 
 main()
