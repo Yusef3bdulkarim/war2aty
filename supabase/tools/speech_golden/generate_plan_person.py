@@ -505,4 +505,5 @@ def main():
     print(json.dumps(counts), OUTPUT.stat().st_size)
 
 
-main()
+if __name__ == "__main__":
+    main()

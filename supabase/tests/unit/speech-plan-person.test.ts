@@ -36,7 +36,7 @@ const lexicon = loadLexicon();
 function planned(seq: SenseUnit[], addressee: Addressee, lex: Lexicon): Planned {
   const out: Planned = [];
   plan(seq, addressee, lex).forEach((target, index) => {
-    if (target.person || target.inti || target.form || target.form1) {
+    if (target.person || target.inti) {
       out.push([index, target.person, target.inti]);
     }
   });

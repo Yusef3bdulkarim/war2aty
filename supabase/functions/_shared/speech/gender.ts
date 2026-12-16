@@ -4,6 +4,7 @@ import {
   ADJP,
   IMPMS,
   K2FS,
+  type Kind,
   type Lexicon,
   NOUN,
   NPOSS,
@@ -40,6 +41,9 @@ import {
   HEAT_CTX,
   HUMAN_AT,
   HUMAN_PL,
+  IMP_OPENERS,
+  IMPERSONAL,
+  INTRANS_LEMMAS,
   INTRANSITIVE,
   K_NOT_STEM,
   K_NOUNS,
@@ -53,14 +57,17 @@ import {
   NAME_FUNCTION,
   NAME_WORDS,
   NEWS_VERBS,
+  NO_OBJECT_AFTER,
   NOON_AFTER,
   NOON_BEFORE,
   NOT_2FS,
   NOT_IMPF,
   NOT_SUBJECT,
   NUMBER_WORDS,
+  ONE_S_BEFORE,
   PIGEON_CTX,
   PLURAL_PRON,
+  POLITE,
   QUANT_PRON,
   QUESTION,
   REL,
@@ -1069,5 +1076,136 @@ export function plan(seq: readonly SenseUnit[], addressee: Addressee, lex: Lexic
       if (ipa !== null && SECOND_PRON.has(word)) out[i].inti = true;
     });
   }
+  homographs(seq, words, clauseOf, out, lex, secondCtx || vocCtx);
+  formCues(seq, words, clauseOf, out, lex);
   return out;
+}
+
+export type SubjectKind = "pron" | "human" | "thing";
+
+export function subjectLike(word: string, lex: Lexicon): SubjectKind | null {
+  const person = pronPerson(word);
+  if (person === "3ms" || person === "3fs" || person === "pl") return "pron";
+  if (
+    word.startsWith("ال") && pythonLength(word) > 3 && !DEF_TIME.has(word) && !HUMAN_PL.has(word)
+  ) {
+    return isFemSubject(word, lex, true) || isMascSubject(word) ? "human" : "thing";
+  }
+  return null;
+}
+
+const NOT_BARE_3MS_ENDINGS: readonly string[] = ["ت", "و", "وا"];
+const NOT_BARE_3MS_START = "تينأابه";
+
+function formCues(
+  seq: readonly SenseUnit[],
+  words: readonly string[],
+  clauseOf: readonly number[],
+  out: Target[],
+  lex: Lexicon,
+): void {
+  const n = words.length;
+  for (let i = 0; i < n; i++) {
+    const word = words[i];
+    if (
+      seq[i][2] === null || !lex.isAmbiguous(word) ||
+      (lex.voiceIsOther(word) && lex.adjectives.has(word))
+    ) {
+      continue;
+    }
+    const prev = i && clauseOf[i - 1] === clauseOf[i] ? words[i - 1] : "";
+    const next = i + 1 < n && clauseOf[i + 1] === clauseOf[i] ? words[i + 1] : "";
+    const features = lex.formRows(word).flatMap(([, rowFeatures]) => rowFeatures);
+    const hasFormI = features.some((feature) => feature.lemma.endsWith("#I"));
+    const hasFormII = features.some((feature) => feature.lemma.endsWith("#II"));
+    let subject = subjectLike(prev, lex);
+    if (
+      subject && lex.voiceIsOther(word) &&
+      !NOT_BARE_3MS_ENDINGS.some((ending) => word.endsWith(ending)) &&
+      !NOT_BARE_3MS_START.includes(word.slice(0, 1)) &&
+      (prev.endsWith("ة") || (prev.startsWith("ال") && prev.endsWith("ه"))) && femCapable(prev)
+    ) {
+      continue;
+    }
+    if (!subject && out[i].person === "3fs") {
+      for (let j = i - 1; j >= 0 && j >= i - 6 && clauseOf[j] === clauseOf[i]; j--) {
+        const before = words[j];
+        if (CLAUSE_OPEN.has(before) || verbPerson(before, lex)) break;
+        subject = subjectLike(before, lex);
+        if (subject) break;
+      }
+    }
+    const noObject = !next || NO_OBJECT_AFTER.has(next);
+    if (
+      hasFormI && hasFormII && subject && noObject &&
+      (subject !== "human" || subjectLike(prev, lex) === "human")
+    ) {
+      out[i].form1 = true;
+      if (!out[i].person && !out[i].form) out[i].form = "formI";
+      continue;
+    }
+    const participles = features.filter((feature) =>
+      feature.tense === "ap" || feature.tense === "pp"
+    );
+    if (
+      participles.length >= 2 && subject === "thing" && !word.startsWith("ال") && !out[i].form
+    ) {
+      out[i].form = "passive";
+    }
+  }
+}
+
+function homographs(
+  seq: readonly SenseUnit[],
+  words: readonly string[],
+  clauseOf: readonly number[],
+  out: Target[],
+  lex: Lexicon,
+  addressed: boolean,
+): void {
+  const n = words.length;
+  const kWords = words.some((word) =>
+    ((word.endsWith("ك") || word.endsWith("كي")) && isKSuffix(word, lex)) || POLITE.has(word)
+  );
+  for (let i = 0; i < n; i++) {
+    const word = words[i];
+    if (
+      seq[i][2] === null || !(lex.isAmbiguous(word) || lex.shaddaOnly.has(word)) || out[i].person
+    ) {
+      continue;
+    }
+    if (IMP_OPENERS.has(word)) continue;
+    let kind: Kind | null = lex.defaultKind(word);
+    if (kind === null) continue;
+    const nounRead = kind[0] === "voice" && kind[1] === "";
+    if (nounRead) {
+      const first = lex.formRows(word).find(([, rowFeatures]) => rowFeatures.length)?.[1];
+      if (!first) continue;
+      kind = [first[0].tense, first[0].person];
+    }
+    const prev = i && clauseOf[i - 1] === clauseOf[i] ? words[i - 1] : "";
+    const next = i + 1 < n && clauseOf[i + 1] === clauseOf[i] ? words[i + 1] : "";
+    if (kind[0] === "imp") {
+      if (ONE_S_BEFORE.has(prev) || FIRST_PERSON.has(prev)) out[i].form = "1s";
+      continue;
+    }
+    if (kind[0] === "perf" && kind[1] === "3ms" && pronPerson(prev) === "3ms") {
+      out[i].form = "perf";
+      continue;
+    }
+    const opening = !prev || IMP_OPENERS.has(prev);
+    if (lex.shaddaOnly.has(word) || nounRead) {
+      if (opening && (addressed || kWords) && next && !pronPerson(next) && !IMPERSONAL.has(word)) {
+        out[i].form = "imp";
+      }
+      continue;
+    }
+    if (!opening || pronPerson(next) || REL.has(next) || IMPERSONAL.has(word)) continue;
+    if (
+      (addressed || kWords) &&
+      !(next.startsWith("ال") && lex.defaultKind(word) !== null && INTRANS_LEMMAS.has(word))
+    ) {
+      out[i].form = "imp";
+    }
+  }
 }
