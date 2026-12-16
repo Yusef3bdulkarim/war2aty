@@ -29,6 +29,7 @@ const DATA_DIR = `${DATA_ROOT}/espeak-ng-data`;
 const PLAIN_DATA_FILES = ["phontab", "phonindex", "phondata", "intonations", "lang/sem/arz"];
 const COMPRESSED_DICTIONARY = { source: "arz_dict.br", target: "arz_dict" };
 const PHONEME_INPUT_MARK = "[[";
+const PRIMARY_STRESS = "ˈ";
 
 let loading: Promise<Phonemizer> | undefined;
 
@@ -51,17 +52,21 @@ async function createPhonemizer(): Promise<Phonemizer> {
   const status = init(DATA_ROOT) as number;
   if (status !== 0) throw new PhonemizerInitError(status);
 
-  const phonemizeText = module.cwrap("war2aty_phonemize", "string", ["string"]);
-  const phonemizeThroughSynth = module.cwrap("war2aty_phonemize_trace", "string", ["string"]);
+  const phonemizeText = wordReader(module, "war2aty_phonemize");
+  const phonemizeThroughSynth = wordReader(module, "war2aty_phonemize_trace");
 
   return {
     phonemizeWord(word: string): string {
-      const phonemes = word.includes(PHONEME_INPUT_MARK)
-        ? phonemizeThroughSynth(word)
-        : phonemizeText(word);
-      return (phonemes as string).trim();
+      if (word.includes(PHONEME_INPUT_MARK)) return phonemizeThroughSynth(word);
+      const phonemes = phonemizeText(word);
+      return phonemes.includes(PRIMARY_STRESS) ? phonemes : phonemizeThroughSynth(word);
     },
   };
+}
+
+function wordReader(module: PhonemizerModule, name: string): (word: string) => string {
+  const read = module.cwrap(name, "string", ["string"]);
+  return (word) => (read(word) as string).trim();
 }
 
 function readAsset(path: string): Promise<Uint8Array> {

@@ -26,6 +26,12 @@ Deno.test("phonemizeWord matches the native espeak build on every recorded word"
   assertEquals(mismatches, []);
 });
 
+Deno.test("a word of unstressed pieces alone is stressed like the native build", async () => {
+  const phonemizer = await loadPhonemizer();
+  assertEquals(phonemizer.phonemizeWord("للش"), "lˈilʃ");
+  assertEquals(phonemizer.phonemizeWord("وللچ"), "wulilˈiʒ");
+});
+
 Deno.test("loadPhonemizer returns the same instance on every call in a worker", async () => {
   const [first, second] = await Promise.all([
     loadPhonemizer(),

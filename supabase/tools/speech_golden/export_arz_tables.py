@@ -4,13 +4,14 @@ from pathlib import Path
 
 sys.path.insert(0, "/model/code")
 
-from arz_frontend import gender, homographs, sandhi
+from arz_frontend import gender, homographs, pipeline, sandhi
 
 REPO_DIR = Path(__file__).resolve().parents[3]
 SPEECH = REPO_DIR / "supabase" / "functions" / "_shared" / "speech"
 GENDER_TABLES = SPEECH / "gender-tables.ts"
 HOMOGRAPH_TABLES = SPEECH / "homographs-tables.ts"
 SANDHI_TABLES = SPEECH / "sandhi-tables.ts"
+VOICE_TABLES = SPEECH / "voice-tables.ts"
 GENDER_SETS = ["MALE_NAMES", "MASC_ADJ", "_EVALUATIVE", "_NOT_IMPF", "SECOND_PRON", "SECOND_CONJ", "FEM_PRON",
                "FIRST_PERSON", "THIRD_F", "THIRD_M", "PLURAL_PRON", "_K_NOUNS", "_K_STEM_BASE", "_K_NOT_STEM",
                "_T_NOUN_BASE", "_K_STEM_LEX", "_FEM_STATES", "FEM_VOCATIVE", "MASC_VOCATIVE", "FEM_FORMS",
@@ -24,6 +25,7 @@ GENDER_SETS = ["MALE_NAMES", "MASC_ADJ", "_EVALUATIVE", "_NOT_IMPF", "SECOND_PRO
 SANDHI_SETS = ["PLACES", "PARTNERS", "TYPE_HEADS", "_VERBISH", "NUMBER_HEADS", "KIN", "FUNCTION", "NOT_NOUN",
                "QUANT_BEFORE", "PREDICATE_BEFORE", "DEF_ADVERBS", "_DAY_NAMES", "ADJ_HEADS", "ADJ_PARTNERS",
                "ORDINAL_ADJ", "NOT_PARTNER", "_ELATIVES", "_NEG", "_WALA_NEXT"]
+VOICE_SETS = ["_MSA_HOSTS"]
 SANDHI_MAPS = [("_NUMERAL", "number"), ("_T_NOUNS", "string"), ("_HUNDRED_WORDS", "string")]
 
 
@@ -88,9 +90,11 @@ def main():
     HOMOGRAPH_TABLES.write_text("\n".join([string_set(name, value) for name, value in sets]
                                           + [noun_verb_map(homographs.NOUN_VERB)]), encoding="utf-8", newline="\n")
     SANDHI_TABLES.write_text(sandhi_tables(), encoding="utf-8", newline="\n")
+    VOICE_TABLES.write_text("\n".join(string_set(name, getattr(pipeline, name)) for name in VOICE_SETS),
+                            encoding="utf-8", newline="\n")
     print(f"gender sets={len(GENDER_SETS)} homograph sets={len(sets)} noun_verb={len(homographs.NOUN_VERB)} "
           f"sandhi sets={len(SANDHI_SETS)} collocations={len(sandhi.COLLOCATIONS)} "
-          f"sandhi maps={len(SANDHI_MAPS)}")
+          f"sandhi maps={len(SANDHI_MAPS)} voice sets={len(VOICE_SETS)}")
 
 
 main()
