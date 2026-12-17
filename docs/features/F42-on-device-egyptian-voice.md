@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 12 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 13 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -392,7 +392,7 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
   - **For T13:** (1) the 2 s CPU check is for **2,000** characters, cold, with unknown English words in it (~12 ms each, T07a); if it does not fit, the limit in §35 comes down with it. (2) `[functions.speech-tokens]` in `config.toml` needs `verify_jwt = true` and `static_files` for `_shared/speech/assets/**` (T04). (3) The addressee is read per card: a cue in `explain` does not reach `todo`.
   - **For T19:** the model's audio of one sentence follows the last one directly; the reference adds no silence between them.
   - **For T20:** save `cards` with `speech_schema_version`; another version means asking again from the saved text.
-- [ ] **T13** The `speech-tokens` endpoint (D5), auth and quota like the rest, no text or phonemes in any log. Integration test against the local stack; CPU measured on staging for the longest allowed page. Split into T13a–T13b (owner, 2026-12-17); T13 and the progress count close with T13b:
+- [x] **T13** The `speech-tokens` endpoint (D5), auth and quota like the rest, no text or phonemes in any log. Integration test against the local stack; CPU measured on staging for the longest allowed page. Split into T13a–T13b (owner, 2026-12-17); T13 and the progress count close with T13b:
   - [x] **T13a** The endpoint exactly as `docs/API_CONTRACT.md` §35, its unit tests (one proves that no text, token or stress reaches a log), `[functions.speech-tokens]` in `config.toml`, and how long the cache of words lives. No Docker, no deploy.
     - **Code** (under `supabase/functions/`): `speech-tokens/index.ts` (wiring), `_shared/speech/speech-request.ts` (`parseSpeechRequest`, `SPEECH_SCHEMA_VERSION`, the 2,000-character limit), `_shared/speech/read-page.ts` (`loadPageReader`, `createPageReader`: the cards in, `{id, sentences}` out), `_shared/speech/speech-tokens-handler.ts`. Order: auth → runtime config → both gates → body → load the voice → read. A refused request never pays for loading the voice.
     - **Nothing catches a card that cannot be read.** `WordTooLongError` and `UnspeakablePhonesError` leave the handler, and `endpoint.ts` answers `500 INTERNAL_ERROR` and drops the message. That is §35.1's all or nothing, and the log does not say which of the two it was, because §35.3 lists what a log may hold.
@@ -408,7 +408,25 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
       - If either one does not fit, the first saving is dizione (~195 ms and a `Map` of 124,926 words): a page with no Latin letter in it does not need it.
       - **A page that really fails**, for the integration test: `"كتاب-".repeat(150)` (500, `WordTooLongError`). A very long word does not fail, because espeak cuts it. A run of 2,000 digits does.
       - A load that fails is remembered by the worker, so it answers 500 until it is replaced. A missing file is the only known cause, and the test above covers it.
-  - [ ] **T13b** The integration test against the local stack, and the CPU measured on staging for a page of 2,000 characters. In a chat of its own.
+  - [x] **T13b** The integration test against the local stack, and the CPU measured on staging for a page of 2,000 characters. In a chat of its own.
+    - **Test:** `supabase/tests/integration/speech-tokens.integration.test.ts`, 10 cases. One needs a gate closed and eight need both open; it asks `get-usage` which of the two it has, so a full pass is **two runs**, with `explain_enabled` false and then true (2 passed, then 9 passed). Run `supabase functions serve` first, or all ten are skipped.
+    - **The defect it found: no page could be read at all.** Every request, two words included, was stopped by the 2 s CPU limit. `brotliDecompressSync` gives a Node `Buffer`, and `Buffer.indexOf` in the edge runtime (Deno 2.1.4) is ~30 times slower than `Uint8Array.indexOf`: indexing the Arabic lexicon took ~3,600 ms there and ~200 ms in the local Deno, which is why T13a's numbers did not show it. `parseLexicon` now works on a plain `Uint8Array` over the same memory: ~115 ms. A unit test in `speech-lexicon.test.ts` fails if a `Buffer` is searched again.
+    - **Deployed to staging** (`speech-tokens` v1, script size 16 MB of the 20), with the owner's permission; both gates were already open there. Production was not touched.
+    - **Measured on staging, 2026-12-17.** CPU and memory are the platform's own figures from the worker's `shutdown` event; the memory is what it held when it stopped, not its peak. Every request but the simultaneous ones started a new worker.
+
+      | Page | CPU | Memory | Result |
+      |---|---|---|---|
+      | two words (the cost of loading) | 772–781 ms | 187 MB | 2 of 2 |
+      | 2,000 characters, normal | 859–925 ms | 187–228 MB | 5 of 5 |
+      | two normal pages at once, on one worker | 898–977 ms | 189 MB | 6 of 6 |
+      | 2,000 characters with 20 / 40 / 60 unknown English words | ~1.0 / ~1.3 / ~1.5 s | 178–188 MB | 9 of 9 |
+      | … with 80 / 100 | ~1.6 / ~1.8 s | 178 MB | 6 of 6 |
+      | … with 120 | 1.84–2.09 s | 178 MB | 1 of 3 |
+      | … with 140, or nothing but unknown English (~220 words) | stopped at 2.2–3.1 s | 176–188 MB | 0 of 11 |
+
+    - A normal page was answered in 1.4–1.9 s from the development machine, and up to 6.2 s on the first two requests after the deploy.
+    - **Memory fits**; no request was stopped for it.
+    - **CPU fits up to about 100 English words the dictionary does not have in one page.** Over that the platform answers `546 WORKER_RESOURCE_LIMIT` without our envelope, which §35.2 already describes, and the page goes to the device's voice (D8). **The owner accepted that (2026-12-17):** §35 and its 2,000 characters stay as they are. The cards are written in Egyptian Arabic, so no real paper comes near 100 such words; the cost is that this page waits 3–4 s before the device's voice starts.
 - [ ] **T14** Deploy to staging; production stays dark.
 
 ### Phase C — synthesis on the phone (domain/data, no UI)
@@ -457,7 +475,7 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 |---|---|
 | The 20 MB bundle limit (dictionary 16.3 MB gzip + English data) | T03 first; xz or brotli; the separate `speech-tokens` endpoint (D5) |
 | The TS port drifts from Python | golden parity at every stage (T01, T05–T11); the Python reference stays runnable in Docker |
-| Cold start on every request (~0.3 s seen on staging) | acceptable for a page; measured again in T13 |
+| Cold start on every request (~0.3 s seen on staging) | acceptable for a page; T13b: ~0.8 s of CPU to load the voice, a normal page answered in 1.4–1.9 s |
 | App size +55 MB | T33 |
 | Upstream model or fork disappears | pin the revision; keep copies of the weights, the ONNX file and the fork source with the project's assets |
 | GPL code leaks into the app | D3; T34 checks the APK |

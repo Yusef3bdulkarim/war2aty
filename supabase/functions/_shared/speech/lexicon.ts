@@ -398,7 +398,12 @@ function hasByte(bytes: Uint8Array, start: number, end: number, wanted: number):
   return false;
 }
 
-export function parseLexicon(bytes: Uint8Array): Lexicon {
+function withoutNodeBuffer({ buffer, byteOffset, byteLength }: Uint8Array): Uint8Array {
+  return new Uint8Array(buffer, byteOffset, byteLength);
+}
+
+export function parseLexicon(file: Uint8Array): Lexicon {
+  const bytes = withoutNodeBuffer(file);
   if (bytes[bytes.length - 1] !== NEWLINE) throw new Error("arz lexicon: cut short");
   const [[adjectives, verbs, kStem, tNoun, tVerb], body] = readHeader(bytes);
   const starts: number[] = [];

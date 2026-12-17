@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 
 import {
@@ -214,4 +216,12 @@ Deno.test("a spelling is found only when the whole key matches", () => {
   assertEquals(lex.rows("كتبت"), []);
   assertEquals([lex.isAmbiguous("كتب"), lex.isAmbiguous("كتبت")], [true, false]);
   assertEquals([...lex.shaddaOnly], ["كتبت"]);
+});
+
+Deno.test("the lexicon is never searched through a Node Buffer, which is slow on the server", () => {
+  const unpacked = Buffer.from(HEADER + "كتب\t4\ta\tkatab\x1fkatab:perf.3ms\n");
+  unpacked.indexOf = () => {
+    throw new Error("searched through a Node Buffer");
+  };
+  assertEquals(parseLexicon(unpacked).rows("كتب"), [["katab", "katab:perf.3ms"]]);
 });
