@@ -103,6 +103,23 @@ verify_jwt = true
 [functions.live-token]
 verify_jwt = true
 
+[functions.speech-tokens]
+verify_jwt = true
+static_files = [
+  "./functions/_shared/speech/assets/arz-lexicon.tsv.br",
+  "./functions/_shared/speech/assets/phonemizer.wasm",
+  "./functions/_shared/speech/assets/dizione/align.json",
+  "./functions/_shared/speech/assets/dizione/g2p.bin",
+  "./functions/_shared/speech/assets/dizione/homographs.json",
+  "./functions/_shared/speech/assets/dizione/lexicon.tsv.br",
+  "./functions/_shared/speech/assets/espeak-ng-data/arz_dict.br",
+  "./functions/_shared/speech/assets/espeak-ng-data/intonations",
+  "./functions/_shared/speech/assets/espeak-ng-data/lang/sem/arz",
+  "./functions/_shared/speech/assets/espeak-ng-data/phondata",
+  "./functions/_shared/speech/assets/espeak-ng-data/phonindex",
+  "./functions/_shared/speech/assets/espeak-ng-data/phontab",
+]
+
 # Health is an unauthenticated liveness probe and returns no secrets (§23).
 [functions.health]
 verify_jwt = false

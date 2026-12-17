@@ -130,6 +130,10 @@ export class DizionePhonemizer {
     this.#normalizer = new DizioneNormalizer((word) => this.isWord(word));
   }
 
+  forgetWords(): void {
+    this.#cache.clear();
+  }
+
   #entry(word: string, entry: Pronunciation): Phones {
     if (entry.kind === "phones") return entry.phones;
     return convert(word, entry.symbols, this.aligner.align(word, entry.symbols));

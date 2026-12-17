@@ -1537,7 +1537,7 @@ tier. The distinction matters for our logs, not for the user, and
 
 ## §35 · `speech-tokens` — what the voice on the phone reads (v1.0)
 
-**APPROVED by the owner 2026-12-17 (F42-T12).** Nothing implements it yet: the endpoint is F42-T13, the client
+**APPROVED by the owner 2026-12-17 (F42-T12).** The endpoint is written (F42-T13a) and not deployed; the client is
 F42-T15 onward. See `docs/features/F42-on-device-egyptian-voice.md` (D3, D5, D7).
 
 `POST /functions/v1/speech-tokens` turns the text of the cards into the numbers

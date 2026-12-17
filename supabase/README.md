@@ -166,6 +166,7 @@ model's wording is not a contract and must never be asserted.
 | `analyze-document` | POST | anon JWT | request §29, response §30, errors §31 |
 | `ocr-document` | POST | anon JWT | request §29 (image shape), errors §31 |
 | `get-usage` | GET | anon JWT | §32 |
+| `speech-tokens` | POST | anon JWT | §35; not deployed yet (F42) |
 | `report-error` | POST | anon JWT | F27-T12; answers 202, no body |
 | `health` | GET | none | §32 |
 
@@ -469,6 +470,7 @@ supabase/
 │   ├── analyze-document/
 │   ├── ocr-document/
 │   ├── get-usage/
+│   ├── speech-tokens/
 │   ├── report-error/
 │   └── health/
 ├── migrations/          # F06-T02
