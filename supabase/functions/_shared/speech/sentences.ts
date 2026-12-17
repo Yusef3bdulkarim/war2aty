@@ -13,6 +13,7 @@ const NOT_AN_END_ARABIC = new RegExp(
   `(?:^|[${PYTHON_WHITESPACE}(])(?:[\\u0621-\\u064A]\\.)+$`,
   "u",
 );
+const CLAUSE_END = new RegExp(`(?<=[,;:—،؛])[${PYTHON_WHITESPACE}]+`, "u");
 const CLOSING_MARKS = new Set(['"', "'", "”", "’", ")", "]", "»"]);
 const MARKS_AFTER_A_WORD = new Set([".", "!", "?", "…", ",", ";", ":"]);
 const MARKS_ON_THEIR_OWN = new Set([".", "!", "?", "…"]);
@@ -48,6 +49,15 @@ export function sentences(text: string): string[] {
   }
   if (current) parts.push(current);
   return parts.filter(hasPythonAlnum);
+}
+
+export function shorter(text: string): string[] {
+  const clauses = text.split(CLAUSE_END);
+  if (clauses.length > 1) return clauses;
+  const words = text.split(" ");
+  if (words.length < 2) return [];
+  const half = Math.ceil(words.length / 2);
+  return [words.slice(0, half).join(" "), words.slice(half).join(" ")];
 }
 
 function withoutClosingMarks(chars: string[]): string[] {
