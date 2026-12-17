@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 13 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 14 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -427,7 +427,11 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
     - A normal page was answered in 1.4–1.9 s from the development machine, and up to 6.2 s on the first two requests after the deploy.
     - **Memory fits**; no request was stopped for it.
     - **CPU fits up to about 100 English words the dictionary does not have in one page.** Over that the platform answers `546 WORKER_RESOURCE_LIMIT` without our envelope, which §35.2 already describes, and the page goes to the device's voice (D8). **The owner accepted that (2026-12-17):** §35 and its 2,000 characters stay as they are. The cards are written in Egyptian Arabic, so no real paper comes near 100 such words; the cost is that this page waits 3–4 s before the device's voice starts.
-- [ ] **T14** Deploy to staging; production stays dark.
+- [x] **T14** Deploy to staging; production stays dark.
+  - **T13b had already deployed it**, so this task only checked, on 2026-12-17, and deployed nothing. `speech-tokens` v1 is active on staging with `verify_jwt` on (a call with no token gets 401). Production has no `speech-tokens`; its five functions are the ones it had before F42.
+  - **The deployed version is the code of `1868a00`.** It was deployed before the commit, so this had to be shown: the deploy command started at 20:31:11, the last change to a function file was `lexicon.ts` at 20:30:26, no function file nor `config.toml` has changed since, and the tree is equal to the commit.
+  - **The deployed source cannot be downloaded to compare it.** `supabase functions download --use-api` and the Management API both answer `500 Failed to retrieve function bundle` for this function, probably because of its size. Without `--use-api` the CLI unpacks it with Docker; that was not tried. So deploy from a clean commit, and write the commit down.
+  - **The 20 MB limit does not count the raw eszip** (the question T03 left open). The CLI printed a script size of 16 MB and the platform took it, while the raw eszip was already 21.31 MiB in T03's skeleton, before T08's 2.2 MB. The number to watch is the one the CLI prints: 4 MB are left.
 
 ### Phase C — synthesis on the phone (domain/data, no UI)
 
