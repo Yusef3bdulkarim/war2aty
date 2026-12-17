@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 11 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f)
+- **Progress:** 12 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f)
 
 ## Why this feature exists
 
@@ -380,7 +380,18 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
     - **Deliberate breaks:** 55, one at a time (`supabase/tools/speech_golden/out/run-breaks-passages.ts`, git-ignored); 52 fail the oracle. **The first fixture missed 1 that data can fail:** the passage's addressee read without dropping its Latin words. The generator now builds cues with a Latin word inside, and the full list was run again.
     - **Breaks no input can fail, kept for parity (3):** the passage's addressee read before the digits are folded (no cue pattern looks at a digit) or after `finished` adds its full stop (no difference in 400,000 made-up texts), and the context of the passage given to a sentence (it is only read when the passage has no cue either).
     - **Size, for T13/T14:** ~2 KB of source, no new asset.
-- [ ] **T12** Contract: the `speech` shape (per card: sentences of `tokens`/`stress`), versioned, in `docs/API_CONTRACT.md`, returned by `speech-tokens` (D5).
+- [x] **T12** Contract: the `speech` shape (per card: sentences of `tokens`/`stress`), versioned, in `docs/API_CONTRACT.md`, returned by `speech-tokens` (D5).
+  - **Written:** `docs/API_CONTRACT.md` §35 (request, response, errors, privacy, client rules) and a paragraph in its introduction. No code.
+  - **What was decided, and why:**
+    - **One request for the whole page**, cards as `{id, text}` in reading order, where `text` is the spoken string the app already builds (`BuildPaperVoiceSegments`). The ids are the six of §33, each at most once.
+    - **`speech_schema_version` covers the JSON and the symbol table together**, because saved tokens (D7) mean nothing under another table. It is a constant in the code, not a runtime-config row: the table is deployed with the function, and no migration is needed.
+    - **Not charged to the daily limit**, gated by `analysis_enabled` + `explain_enabled`: the rule the owner approved for `live-token` (§34).
+    - **All or nothing:** one card that cannot be read fails the request, and the device's voice reads the page (D8). T11f suggested keeping the other cards; that would mean one page in two voices, or a card skipped silently, for an error no real sentence has raised.
+    - **The page limit is 2,000 characters, not 850.** `explain-document` still answers a page it could not trim to 850 (it only logs `fits_page: false`), so 850 would refuse the voice to a paper already on the screen.
+  - **Checked against the real reader** (`readPassage` per card, local Deno, after loading): §33's example page is 424 characters → 9 sentences, 554 tokens, 3.1 KB; 1,945 characters → 32 sentences, 2,511 tokens, 13 KB. The tokens in the contract's example are that output. Over the golden corpus: 5,420 utterances, all start with `1` and end with `2`, `tokens` and `stress` always the same length, 6–402 tokens, stress only `0`/`1`/`2`, highest id 82 of 83. Symbols only (`★ ☎`) give `[]`.
+  - **For T13:** (1) the 2 s CPU check is for **2,000** characters, cold, with unknown English words in it (~12 ms each, T07a); if it does not fit, the limit in §35 comes down with it. (2) `[functions.speech-tokens]` in `config.toml` needs `verify_jwt = true` and `static_files` for `_shared/speech/assets/**` (T04). (3) The addressee is read per card: a cue in `explain` does not reach `todo`.
+  - **For T19:** the model's audio of one sentence follows the last one directly; the reference adds no silence between them.
+  - **For T20:** save `cards` with `speech_schema_version`; another version means asking again from the saved text.
 - [ ] **T13** The `speech-tokens` endpoint (D5), auth and quota like the rest, no text or phonemes in any log. Integration test against the local stack; CPU measured on staging for the longest allowed page.
 - [ ] **T14** Deploy to staging; production stays dark.
 

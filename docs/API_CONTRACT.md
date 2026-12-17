@@ -32,6 +32,11 @@ starting at `"1.0"`) and shares no request or response shape with v2. Everything
 above §33 describes the v2 endpoints, which are **frozen** while published 1.0.x
 builds depend on them. See `docs/features/F36-server-explain-document.md`.
 
+**F42 addition.** §35 defines `speech-tokens`: the text of the cards in, the
+input of the on-device voice model out. It is versioned on its own key too
+(`speech_schema_version`, starting at `"1.0"`). It replaces `live-token` (§34),
+which stays until F42-T29 removes it.
+
 ---
 
 ## §29 · Analysis Request — Text shape (JSON Schema v2)
@@ -1527,3 +1532,186 @@ tier. The distinction matters for our logs, not for the user, and
    and auth becomes the Supabase JWT; **the response shape does not change** and
    neither does anything above the datasource. That is the property this section
    is protecting, and the reason the relay needs no separate client contract.
+
+---
+
+## §35 · `speech-tokens` — what the voice on the phone reads (v1.0)
+
+**APPROVED by the owner 2026-12-17 (F42-T12).** Nothing implements it yet: the endpoint is F42-T13, the client
+F42-T15 onward. See `docs/features/F42-on-device-egyptian-voice.md` (D3, D5, D7).
+
+`POST /functions/v1/speech-tokens` turns the text of the cards into the numbers
+the voice model on the phone takes as input. The app calls it after
+`explain-document` has answered, with the text it is about to read.
+`explain-document` is unchanged and does not carry any of this (D5).
+
+The answer is the same for both voices and for every reading speed: the phone
+gives those to the model itself. One answer therefore serves every replay of the
+paper, and the app saves it with the paper (D7).
+
+### Versioned on its own key
+
+`speech_schema_version` is `"1.0"`, exact-matched in both directions, and
+independent of `schema_version` and `explain_schema_version`.
+
+It names **two** things at once: the JSON shape below, and the **symbol table**
+the token ids point into (84 symbols, ids `0`–`83`; `SYMBOLS` in
+`supabase/functions/_shared/speech/tokens.ts`, model revision `608ae27`). An id
+means nothing without its table, so a model with another table is a new version
+even if the JSON does not move. A better pronunciation on the same table is not.
+
+The version lives **in the code, not in `app_runtime_config`**: the table is
+deployed with the function, and a row an operator can move would let the two
+disagree.
+
+### Request
+
+**Auth header:** `Authorization: Bearer <supabase-anon-jwt>` (required).
+
+```jsonc
+{
+  "speech_schema_version": "1.0",
+  "cards": [                              // 1-6, in the order the page is read
+    { "id": "explain", "text": "جواب من مدرسة النور. دي ورقة من مدرسة النور لولي أمر الطالب أحمد محمود في الصف الرابع. …" },
+    { "id": "todo",    "text": "روح الاجتماع بنفسك، وخد معاك بطاقتك الشخصية وكراسة الواجب بتاعة أحمد." },
+    { "id": "date",    "text": "اجتماع أولياء الأمور" },
+    { "id": "caution", "text": "لو مش هتقدر تروح، لازم تبلّغ المدرسة قبل الميعاد." },
+    { "id": "contact", "text": "مدرسة النور" },
+    { "id": "place",   "text": "مدرسة النور، شارع الجمهورية، دمنهور" }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `cards[].id` | one of `explain`, `todo`, `date`, `caution`, `contact`, `place` (the cards of §33), each **at most once** |
+| `cards[].text` | a string that is not blank. A card with nothing to say is left out of the request |
+| all `text` together | **≤ 2,000 characters** (UTF-16 units, as Dart and TypeScript both count them) |
+| anything else | `additionalProperties: false`, on the body and on each card |
+
+Breaking any of these is `400 INVALID_REQUEST`.
+
+**The app decides what a card says**, so `text` is the spoken string and not a
+field of §33: `explain` is the title and the paragraphs joined, `contact` is the
+name without the number. Digits may be Arabic-Indic or ASCII.
+
+**Why 2,000 and not §33.3's 850.** `explain-document` aims at 850 but still
+answers a page it could not trim that far (it logs `fits_page: false`), and the
+app adds a few characters when it joins the title and the paragraphs. A limit of
+850 here would refuse the voice to a paper the user already has on the screen.
+2,000 only bounds the work one request can ask for.
+
+There is no `session_id`, `installation_id` or `app_version`: nothing here is
+charged, stored, or tied to a paper.
+
+### Gated twice, charged never
+
+As `live-token` (§34): `analysis_enabled` and `explain_enabled` must **both** be
+on, or the answer is `503 ANALYSIS_DISABLED`. **No usage slot is reserved and no
+daily limit is checked.** Reading is free; explaining is what costs.
+
+The call keeps no state, so repeating it is safe.
+
+### Success response (`200 OK`)
+
+Real output, for the last two cards of the request above:
+
+```jsonc
+{
+  "speech_schema_version": "1.0",
+  "cards": [
+    // … one entry per card of the request, same ids, same order …
+    {
+      "id": "contact",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,5,24,45,34,50,29,3,46,33,16,48,31,30,48,34,46,36,36,44,5,14,44,31,44,32,30,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `cards` | the cards of the request, all of them, in the same order |
+| `sentences` | in reading order. **May be empty**: the card has nothing this voice can pronounce (symbols only, another script) |
+| `tokens` | 3–500 whole numbers, each `0`–`83`; the first is `1` (start) and the last is `2` (end) |
+| `stress` | the **same length** as `tokens`; each `0` (none), `1` (primary) or `2` (secondary) |
+
+Each entry of `sentences` is **one call of the model**. It is usually a written
+sentence; one that needs more than 500 tokens is already cut into several.
+
+- **No text comes back**, and no phonemes as text. The app has the text.
+- **No pauses and no times.** The space a sentence ends on is inside its own
+  audio, and the times come from the model on the phone (F42-T16/T18).
+- **The addressee stops at the card.** A word that says the paper speaks to a
+  woman or a man sets the reading of the sentences around it in the same card
+  only.
+
+The page above is 424 characters, 9 sentences, 554 tokens and 3.1 KB. A page of
+1,945 characters is 13 KB.
+
+### §35.1 · All or nothing
+
+Either every card of the request is in the answer, or the request fails. If one
+card cannot be turned into tokens the answer is `500 INTERNAL_ERROR`, never a 200
+with that card missing or marked: the app would have to skip it silently or read
+one page in two voices, and D8 already says what happens instead (the device's
+own voice reads **the page**, with the announcement).
+
+Two errors can cause it, `WordTooLongError` (more than 500 tokens with no space
+to cut at) and `UnspeakablePhonesError`. Neither has come from a real sentence of
+the golden corpus, and neither message holds any of the text.
+
+### §35.2 · Error codes
+
+All errors follow §31's envelope. `speech-tokens` raises a subset:
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | a method other than POST, malformed JSON, or any rule of the request table |
+| 400 | `UNSUPPORTED_SCHEMA` | `speech_schema_version` is a string other than `"1.0"`. Checked before `cards` |
+| 401 | `UNAUTHORIZED` | missing, invalid or expired JWT |
+| 500 | `INTERNAL_ERROR` | a card could not be turned into tokens (§35.1), or our own fault |
+| 503 | `ANALYSIS_DISABLED` | `analysis_enabled` or `explain_enabled` is off |
+
+There is no `TIMEOUT` and no `AI_RATE_LIMITED`: no outside service is called. A
+request over the platform's own CPU or memory limit is stopped by the platform
+and answers **without** our envelope; §31 client rule 4 applies.
+
+### §35.3 · Privacy
+
+The text goes to **our own server only**. No provider sees it, and neither the
+text, the tokens nor the stress is stored or logged — tokens are the words, since
+the table is public. Logs may hold the request id, the result code, the time
+taken, and the number of cards, sentences and tokens. Not which cards: whether a
+paper carries a warning is already something about the paper.
+
+### §35.4 · Client rules
+
+1. **A voice failure is never a paper failure**, as §34.5 rule 1: everything maps
+   to `VoiceServiceFailure` except connectivity (`NoInternetFailure`,
+   `RequestTimeoutFailure`), and the cards stay on the screen.
+2. **Every failure here falls to the device's voice** with its announcement (D8),
+   never to a dead play button.
+3. **A malformed 200 is a failure**, whole: any rule of the response table
+   broken, another version, or cards that are not the ones asked for, in order.
+   Never hand the model a list that was not checked.
+4. **An empty `sentences` on one card is not a failure**: go to the next card. If
+   **every** card is empty there is nothing to read, and rule 2 applies.
+5. **Save the version beside the tokens.** A paper whose saved version is not the
+   one this build's model reads is asked for again from its saved text, never fed
+   to the model.
+6. **Never log** `text`, `tokens` or `stress`, and keep them out of error reports.
