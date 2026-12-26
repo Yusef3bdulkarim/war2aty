@@ -124,8 +124,10 @@ final class DriftPapersRepository implements PapersRepository {
   @override
   Future<Result<void, AppFailure>> deletePaper(String id) async {
     try {
-      await _images.delete(id);
-      await _audio.delete(id);
+      final image = await _images.delete(id);
+      if (image.isErr) return image;
+      final audio = await _audio.delete(id);
+      if (audio.isErr) return audio;
       await _dao.deletePaper(id);
       return const Ok(null);
     } on Object {
@@ -136,8 +138,10 @@ final class DriftPapersRepository implements PapersRepository {
   @override
   Future<Result<void, AppFailure>> deleteAllPapers() async {
     try {
-      await _images.deleteAll();
-      await _audio.deleteAll();
+      final images = await _images.deleteAll();
+      if (images.isErr) return images;
+      final audio = await _audio.deleteAll();
+      if (audio.isErr) return audio;
       await _dao.deleteAllPapers();
       return const Ok(null);
     } on Object {

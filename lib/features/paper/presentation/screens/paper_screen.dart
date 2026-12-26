@@ -27,6 +27,8 @@ import '../widgets/caution_card.dart';
 import '../widgets/contact_card.dart';
 import '../widgets/date_card.dart';
 import '../widgets/explain_card.dart';
+import '../widgets/paper_delete_row.dart';
+import '../widgets/paper_help_button.dart';
 import '../widgets/paper_player_bar.dart';
 import '../widgets/paper_status_segments.dart';
 import '../widgets/place_card.dart';
@@ -41,16 +43,21 @@ const double _thumbnailBorder = 2;
 const double _miniCardWidth = 22;
 const double _miniCardHeight = 28;
 const double _miniCardTilt = -6 * math.pi / 180;
-const double _helpButtonSize = 44;
 const double _titleFontSize = 17;
 const double _dateFontSize = 13;
 const double _bodyPaddingH = 16;
 const double _bodyPaddingV = 16;
 
 class PaperScreen extends StatelessWidget {
-  const PaperScreen({required this.onBack, required this.onRemind, super.key});
+  const PaperScreen({
+    required this.onBack,
+    required this.onRemind,
+    this.onDeleted,
+    super.key,
+  });
 
   final VoidCallback onBack;
+  final VoidCallback? onDeleted;
   final void Function(DateTime eventDate, int? eventMinuteOfDay) onRemind;
 
   @override
@@ -88,6 +95,7 @@ class PaperScreen extends StatelessWidget {
                 explanation: paper.explanation,
                 imageBytes: imageBytes,
                 onBack: onBack,
+                onDeleted: onDeleted,
                 onRemind: onRemind,
               ),
               PaperScreenNotFound() => _StateBody(
@@ -139,10 +147,7 @@ class _StateBody extends StatelessWidget {
     return ServiceStateView(
       title: title,
       message: message,
-      primary: ServiceStateAction(
-        label: strings.analysisBackToHome,
-        onPressed: onBack,
-      ),
+      primary: ServiceStateAction(label: strings.actionBack, onPressed: onBack),
       onBack: onBack,
     );
   }
@@ -154,6 +159,7 @@ class _ReadyBody extends StatefulWidget {
     required this.explanation,
     required this.imageBytes,
     required this.onBack,
+    required this.onDeleted,
     required this.onRemind,
   });
 
@@ -161,6 +167,7 @@ class _ReadyBody extends StatefulWidget {
   final PaperExplanation explanation;
   final Uint8List? imageBytes;
   final VoidCallback onBack;
+  final VoidCallback? onDeleted;
   final void Function(DateTime eventDate, int? eventMinuteOfDay) onRemind;
 
   @override
@@ -238,7 +245,9 @@ class _ReadyBodyState extends State<_ReadyBody> {
                     horizontal: _bodyPaddingH,
                     vertical: _bodyPaddingV,
                   ),
-                  child:
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       BlocSelector<
                         VoicePlaybackCubit,
                         VoicePlaybackState,
@@ -256,6 +265,10 @@ class _ReadyBodyState extends State<_ReadyBody> {
                           onRemind: widget.onRemind,
                         ),
                       ),
+                      if (widget.onDeleted case final onDeleted?)
+                        PaperDeleteRow(onDeleted: onDeleted),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -510,7 +523,7 @@ class _PaperHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: _headerGap),
-            _HelpButton(label: strings.paperHelpLabel),
+            const PaperHelpButton(),
           ],
         ),
       ),
@@ -588,36 +601,6 @@ class _PaperThumbnailPlaceholder extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HelpButton extends StatelessWidget {
-  const _HelpButton({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return Semantics(
-      button: true,
-      enabled: false,
-      label: label,
-      child: Container(
-        width: _helpButtonSize,
-        height: _helpButtonSize,
-        decoration: BoxDecoration(
-          color: colors.surfaceTeal,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.help_outline_rounded,
-          color: colors.brandPrimary,
-          size: 22,
         ),
       ),
     );

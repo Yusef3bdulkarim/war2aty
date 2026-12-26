@@ -65,6 +65,7 @@ import 'package:war2aty/core/storage/analysis_session_storage.dart';
 import 'package:war2aty/core/storage/secure_storage_service.dart';
 import 'package:war2aty/core/time/cairo_day.dart';
 import 'package:war2aty/core/usage/usage_remote_data_source.dart';
+import 'package:war2aty/core/voice/encrypted_audio_store.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/audio_reader/domain/services/text_to_speech_service.dart';
@@ -431,6 +432,13 @@ final class AppHarness {
 
   bool get explainRunning => getIt<PaperExplainRunner>().isRunning;
 
+  Future<void> settleFrames({int rounds = 12}) async {
+    for (var round = 0; round < rounds; round++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+  }
+
   Future<void> settleExplainRun({int maxRounds = 60}) async {
     for (var round = 0; round < maxRounds && explainRunning; round++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -584,6 +592,7 @@ Future<AppHarness> bootApp(
     ..registerLazySingleton<CaptureFileCleanup>(() => cleanup)
     ..registerLazySingleton<DocumentImageStore>(() => documentImages)
     ..registerLazySingleton<PaperImageStore>(() => paperImages)
+    ..registerLazySingleton<EncryptedAudioStore>(FakeEncryptedAudioStore.new)
     // The one dependency DI builds inside a cubit factory rather than
     // registering: `PlatformCameraService` is constructed in place, so the
     // only way past it is to re-wire this one cubit exactly as DI does.

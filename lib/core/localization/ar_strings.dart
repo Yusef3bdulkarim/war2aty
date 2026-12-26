@@ -347,13 +347,13 @@ final class ArStrings implements AppStrings {
 
   @override
   @override
-  String get documentsEmptyTitle => 'لسه ماحفظتش أي مستند';
+  String get documentsEmptyTitle => 'لسه مفيش ورق محفوظ';
 
   @override
-  String get documentsEmptySubtitle => 'لما تحفظ نتيجة أي ورقة هتظهر هنا.';
+  String get documentsEmptySubtitle => 'صوّر ورقة وهتلاقيها هنا بعد كده.';
 
   @override
-  String get documentsEmptyCta => 'صوّر أول ورقة';
+  String get documentsEmptyCta => 'صوّر ورقة';
 
   @override
   String get documentsListErrorTitle => 'مقدرناش نجيب مستنداتك دلوقتي.';

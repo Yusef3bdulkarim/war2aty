@@ -1778,10 +1778,16 @@ final class FakePaperImageStore implements PaperImageStore {
   }
 
   @override
-  Future<void> delete(String paperId) async => deletedIds.add(paperId);
+  Future<Result<void, AppFailure>> delete(String paperId) async {
+    deletedIds.add(paperId);
+    return const Ok(null);
+  }
 
   @override
-  Future<void> deleteAll() async => deleteAllCalled = true;
+  Future<Result<void, AppFailure>> deleteAll() async {
+    deleteAllCalled = true;
+    return const Ok(null);
+  }
 }
 
 final class FakePapersRepository implements PapersRepository {

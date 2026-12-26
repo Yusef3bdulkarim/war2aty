@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 5 / 24
+- **Progress:** 12 / 24
 
 ## Why this feature exists
 
@@ -98,13 +98,17 @@ One PR into `develop`, after the device pass.
 
 ### Phase B: مستنداتي
 
-- [ ] **T06** The list's cubit over `WatchPapers` and T05, with sealed states: loading, empty, ready, error.
-- [ ] **T07** The row from the canvas: photo, title, days-left chip or short date, 50 px play button. The photo is decrypted once per row and decoded at its small size.
-- [ ] **T08** The screen: title with the «؟» (D9) and two sections («عليها ميعاد», «الباقي»), an empty section hidden. It takes over the `/saved` route, and a row opens `/paper/:id`. Loading and error states, RTL, Large Text, High Contrast.
-- [ ] **T09** The back arrow of a paper opened from the list returns to the list. Today it always goes Home. A freshly explained paper still goes Home.
-- [ ] **T10** Play in the list (D4): the filling ring and pause, the chosen speed, the highlighted row, and the spoken line when the voice fails. A reading that had to start from scratch is recorded, as on the result screen. *Test:* one paper at a time, and the voice stops on leaving the tab, opening a paper and scanning.
-- [ ] **T11** The empty state: the copy says papers are saved by themselves, `docs_empty` is spoken when the tab opens empty, and the scan button goes through the pre-capture check.
-- [ ] **T12** Delete (Q2): the existing confirmation sheet with `docs_delete_confirm`, then back to the list with `docs_delete_done`. The reading stops before the question is spoken. *Test:* cancel deletes nothing; confirm removes the row, the photo and the audio; a failure is shown.
+- [x] **T06** The list's cubit over `WatchPapers` and T05, with sealed states: loading, empty, ready, error.
+- [x] **T07** The row from the canvas: photo, title, days-left chip or short date, 50 px play button. The photo is decrypted once per row and decoded at its small size.
+  - The photo is decrypted when its row is built and dropped when the row leaves the screen, so only the visible rows hold one.
+- [x] **T08** The screen: title with the «؟» (D9) and two sections («عليها ميعاد», «الباقي»), an empty section hidden. It takes over the `/saved` route, and a row opens `/paper/:id`. Loading and error states, RTL, Large Text, High Contrast.
+- [x] **T09** The back arrow of a paper opened from the list returns to the list. Today it always goes Home. A freshly explained paper still goes Home.
+- [x] **T10** Play in the list (D4): the filling ring and pause, the chosen speed, the highlighted row, and the spoken line when the voice fails. A reading that had to start from scratch is recorded, as on the result screen. *Test:* one paper at a time, and the voice stops on leaving the tab, opening a paper and scanning.
+  - `OnScreenListener` tells the list when its tab is left or another screen covers it (it follows `TickerMode`, which the tab shell switches off). It is also what groups the papers again each time the list is shown, so a paper whose day has passed moves down.
+- [x] **T11** The empty state: the copy says papers are saved by themselves, `docs_empty` is spoken when the tab opens empty, and the scan button goes through the pre-capture check.
+  - `docs_empty` is not spoken on returning from deleting the last paper, so it does not cut off `docs_delete_done`.
+- [x] **T12** Delete (Q2): the existing confirmation sheet with `docs_delete_confirm`, then back to the list with `docs_delete_done`. The reading stops before the question is spoken. *Test:* cancel deletes nothing; confirm removes the row, the photo and the audio; a failure is shown.
+  - The photo and audio stores now report a file they could not delete. The paper then stays in the list and the user is told, instead of hearing that it was deleted.
 
 ### Phase C: Home
 

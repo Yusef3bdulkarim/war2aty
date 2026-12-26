@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/papers/build_paper_voice_segments.dart';
 import 'package:war2aty/core/result/result.dart';
+import 'package:war2aty/core/voice/encrypted_audio_store.dart';
 import 'package:war2aty/core/voice/explained_papers_store.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/core/voice/narrator_voice_store.dart';
@@ -244,4 +245,25 @@ final class FakeDeviceVoiceReader implements DeviceVoiceReader {
   }
 
   Future<void> dispose() => _events.close();
+}
+
+final class FakeEncryptedAudioStore implements EncryptedAudioStore {
+  @override
+  Future<Result<String, AppFailure>> store({
+    required String id,
+    required Uint8List audioBytes,
+  }) async => Ok('voice_audio/$id');
+
+  @override
+  Future<Result<Uint8List, AppFailure>> load(String id) async =>
+      const Err(FileStorageFailure());
+
+  @override
+  Future<Result<void, AppFailure>> delete(String id) async => const Ok(null);
+
+  @override
+  Future<Result<void, AppFailure>> deleteAll() async => const Ok(null);
+
+  @override
+  Future<bool> exists(String id) async => false;
 }

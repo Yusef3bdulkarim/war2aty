@@ -57,24 +57,26 @@ final class FilePaperImageStore implements PaperImageStore {
   }
 
   @override
-  Future<void> delete(String paperId) async {
+  Future<Result<void, AppFailure>> delete(String paperId) async {
     try {
       final support = await _supportDirectory();
       final dir = Directory(p.join(support.path, kPaperImagesDirName, paperId));
       if (await dir.exists()) await dir.delete(recursive: true);
+      return const Ok(null);
     } on Object {
-      return;
+      return const Err(FileStorageFailure());
     }
   }
 
   @override
-  Future<void> deleteAll() async {
+  Future<Result<void, AppFailure>> deleteAll() async {
     try {
       final support = await _supportDirectory();
       final dir = Directory(p.join(support.path, kPaperImagesDirName));
       if (await dir.exists()) await dir.delete(recursive: true);
+      return const Ok(null);
     } on Object {
-      return;
+      return const Err(FileStorageFailure());
     }
   }
 

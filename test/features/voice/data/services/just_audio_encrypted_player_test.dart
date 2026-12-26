@@ -150,10 +150,10 @@ final class _FakeStore implements EncryptedAudioStore {
   }) async => throw UnimplementedError();
 
   @override
-  Future<void> delete(String id) async {}
+  Future<Result<void, AppFailure>> delete(String id) async => const Ok(null);
 
   @override
-  Future<void> deleteAll() async {}
+  Future<Result<void, AppFailure>> deleteAll() async => const Ok(null);
 
   @override
   Future<bool> exists(String id) async => false;

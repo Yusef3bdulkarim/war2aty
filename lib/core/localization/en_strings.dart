@@ -351,14 +351,14 @@ final class EnStrings implements AppStrings {
 
   @override
   @override
-  String get documentsEmptyTitle => "You haven't saved any documents yet";
+  String get documentsEmptyTitle => 'No papers saved yet';
 
   @override
   String get documentsEmptySubtitle =>
-      "A paper's result shows up here once you save it.";
+      'Photograph a paper and you will find it here.';
 
   @override
-  String get documentsEmptyCta => 'Photograph your first paper';
+  String get documentsEmptyCta => 'Photograph a paper';
 
   @override
   String get documentsListErrorTitle =>

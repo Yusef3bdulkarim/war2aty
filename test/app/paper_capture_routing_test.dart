@@ -17,6 +17,7 @@ import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
+import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
@@ -154,6 +155,7 @@ void main() {
           LoadPaperImage(FakePaperImageStore()),
           RecordPaperReading(FakePapersRepository()),
           speakerThrough(FakeFixedLinePlayer()),
+          DeletePaper(FakePapersRepository()),
           paperId: paperId,
           fresh: fresh,
         ),
@@ -274,7 +276,7 @@ void main() {
     router.go(AppRoutes.paperWith('p1', fresh: true));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(_ar.analysisBackToHome));
+    await tester.tap(find.text(_ar.actionBack));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.toString(), AppRoutes.home);

@@ -37,10 +37,13 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_state.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
+import '../../features/paper/presentation/cubit/paper_photo_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
 import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import '../../features/paper/presentation/screens/paper_screen.dart';
+import '../../features/paper/presentation/screens/papers_list_screen.dart';
 import '../../features/paper/presentation/widgets/paper_voice_starter.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
@@ -51,9 +54,7 @@ import '../../features/reminders/presentation/screens/reminder_form_screen.dart'
 import '../../features/reminders/presentation/screens/reminder_success_screen.dart';
 import '../../features/reminders/presentation/screens/reminders_list_screen.dart';
 import '../../features/saved_papers/presentation/cubit/document_details_cubit.dart';
-import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
 import '../../features/saved_papers/presentation/screens/document_details_screen.dart';
-import '../../features/saved_papers/presentation/screens/documents_list_screen.dart';
 import '../../features/settings/presentation/screens/privacy_policy_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../di/service_locator.dart';
@@ -262,11 +263,7 @@ GoRouter createAppRouter({
               BlocProvider<PhoneDialerCubit>(
                 create: (_) => getIt<PhoneDialerCubit>(),
               ),
-              BlocProvider<VoicePlaybackCubit>(
-                create: (context) =>
-                    getIt<VoicePlaybackCubit>()
-                      ..setSpeed(context.read<ReadingSpeedCubit>().state),
-              ),
+              _paperVoiceProvider(),
               BlocProvider<PaperVoiceFailureCubit>(
                 create: (_) => getIt<PaperVoiceFailureCubit>(),
               ),
@@ -282,7 +279,10 @@ GoRouter createAppRouter({
               child: PaperVoiceStarter(
                 fresh: fresh,
                 child: PaperScreen(
-                  onBack: () => context.go(AppRoutes.home),
+                  onBack: () => !fresh && context.canPop()
+                      ? context.pop()
+                      : context.go(AppRoutes.home),
+                  onDeleted: fresh ? null : () => context.pop(true),
                   onRemind: (eventDate, eventMinuteOfDay) => context.push(
                     AppRoutes.reminderManual,
                     extra: ManualReminderSeed(
@@ -403,53 +403,17 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider<HomeCubit>(
-                      create: (_) => getIt<HomeCubit>()..start(),
-                    ),
-                    BlocProvider<CaptureGateCubit>(
-                      create: (_) => getIt<CaptureGateCubit>(),
-                    ),
-                  ],
-                  child: BlocListener<CaptureGateCubit, CaptureGateState>(
-                    listenWhen: (_, current) => current is! CaptureGateIdle,
-                    listener: (context, gateState) {
-                      switch (gateState) {
-                        case CaptureGateOpen(:final source):
-                          context.push(AppRoutes.captureWith(source));
-                        case CaptureGateOffline(:final source):
-                          context.push(
-                            AppRoutes.paperFailureWith(
-                              PaperFailureKind.offline,
-                              source: source,
-                            ),
-                          );
-                        case CaptureGateServiceOff(:final source):
-                          context.push(
-                            AppRoutes.paperFailureWith(
-                              PaperFailureKind.serviceProblem,
-                              source: source,
-                            ),
-                          );
-                        case CaptureGateIdle():
-                          break;
-                      }
-                    },
-                    child: Builder(
-                      builder: (context) => HomeScreen(
-                        onContentLoaded: launchStatus?.markFirstScreenReady,
-                        onScan: () => context.read<CaptureGateCubit>().check(
-                          CaptureSource.camera,
-                        ),
-                        onPickImage: () => context
-                            .read<CaptureGateCubit>()
-                            .check(CaptureSource.gallery),
-                        onOpenDocument: (document) => context.push(
-                          AppRoutes.documentDetailsWith(document.id),
-                        ),
-                        onSeeAllDocuments: () => context.go(AppRoutes.saved),
+                builder: (context, state) => BlocProvider<HomeCubit>(
+                  create: (_) => getIt<HomeCubit>()..start(),
+                  child: _CaptureGate(
+                    builder: (context, capture) => HomeScreen(
+                      onContentLoaded: launchStatus?.markFirstScreenReady,
+                      onScan: () => capture(CaptureSource.camera),
+                      onPickImage: () => capture(CaptureSource.gallery),
+                      onOpenDocument: (document) => context.push(
+                        AppRoutes.documentDetailsWith(document.id),
                       ),
+                      onSeeAllDocuments: () => context.go(AppRoutes.saved),
                     ),
                   ),
                 ),
@@ -460,14 +424,24 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.saved,
-                builder: (context, state) => BlocProvider<DocumentsListCubit>(
-                  create: (_) => getIt<DocumentsListCubit>()..start(),
-                  child: DocumentsListScreen(
-                    onScan: () => context.push(
-                      AppRoutes.captureWith(CaptureSource.camera),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider<PapersListCubit>(
+                      create: (_) => getIt<PapersListCubit>()..start(),
                     ),
-                    onOpenDocument: (id) =>
-                        context.push(AppRoutes.documentDetailsWith(id)),
+                    _paperVoiceProvider(),
+                    BlocProvider<PaperVoiceFailureCubit>(
+                      create: (_) => getIt<PaperVoiceFailureCubit>(),
+                    ),
+                  ],
+                  child: _CaptureGate(
+                    builder: (context, capture) => PapersListScreen(
+                      onScan: () => capture(CaptureSource.camera),
+                      onOpenPaper: (id) async =>
+                          await context.push<bool>(AppRoutes.paperWith(id)) ??
+                          false,
+                      createPhotoCubit: () => getIt<PaperPhotoCubit>(),
+                    ),
                   ),
                 ),
               ),
@@ -541,6 +515,55 @@ void _handleFailureRetry(BuildContext context, CaptureSource? source) {
     context.push(AppRoutes.captureWith(source));
   } else {
     context.go(AppRoutes.home);
+  }
+}
+
+BlocProvider<VoicePlaybackCubit> _paperVoiceProvider() =>
+    BlocProvider<VoicePlaybackCubit>(
+      create: (context) =>
+          getIt<VoicePlaybackCubit>()
+            ..setSpeed(context.read<ReadingSpeedCubit>().state),
+    );
+
+class _CaptureGate extends StatelessWidget {
+  const _CaptureGate({required this.builder});
+
+  final Widget Function(
+    BuildContext context,
+    ValueChanged<CaptureSource> capture,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<CaptureGateCubit>(
+      create: (_) => getIt<CaptureGateCubit>(),
+      child: BlocListener<CaptureGateCubit, CaptureGateState>(
+        listenWhen: (_, current) => current is! CaptureGateIdle,
+        listener: (context, state) => switch (state) {
+          CaptureGateOpen(:final source) => context.push(
+            AppRoutes.captureWith(source),
+          ),
+          CaptureGateOffline(:final source) => context.push(
+            AppRoutes.paperFailureWith(
+              PaperFailureKind.offline,
+              source: source,
+            ),
+          ),
+          CaptureGateServiceOff(:final source) => context.push(
+            AppRoutes.paperFailureWith(
+              PaperFailureKind.serviceProblem,
+              source: source,
+            ),
+          ),
+          CaptureGateIdle() => null,
+        },
+        child: Builder(
+          builder: (context) =>
+              builder(context, context.read<CaptureGateCubit>().check),
+        ),
+      ),
+    );
   }
 }
 

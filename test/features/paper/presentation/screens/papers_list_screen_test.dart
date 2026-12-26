@@ -1,0 +1,238 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/audio/reading_speed_cubit.dart';
+import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
+import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
+import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
+import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
+import 'package:war2aty/core/localization/app_localizations.dart';
+import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
+import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/voice/voice_playback_cubit.dart';
+import 'package:war2aty/core/voice/voice_playback_state.dart';
+import 'package:war2aty/features/paper/domain/usecases/group_papers_by_date.dart';
+import 'package:war2aty/features/paper/presentation/cubit/paper_photo_cubit.dart';
+import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import 'package:war2aty/features/paper/presentation/cubit/papers_list_cubit.dart';
+import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
+
+import '../../../../support/fakes.dart';
+import '../../../../support/pump_app.dart';
+import '../../../../support/ui_audit.dart';
+import '../../../../support/voice_fakes.dart';
+import '../../../../support/voice_playback_rig.dart';
+
+void main() {
+  const ar = ArStrings();
+
+  late FakePapersRepository papers;
+  late PapersListCubit listCubit;
+  late PaperVoiceFailureCubit failureCubit;
+  late ReadingSpeedCubit speedCubit;
+  late VoicePlaybackRig rig;
+  late ValueNotifier<bool> onScreen;
+  late List<String> opened;
+  late int scans;
+
+  setUp(() {
+    papers = FakePapersRepository();
+    listCubit = PapersListCubit(
+      WatchPapers(papers),
+      const GroupPapersByDate(),
+      RecordPaperReading(papers),
+      speakerThrough(FakeFixedLinePlayer()),
+      clock: () => DateTime.utc(2026, 12, 26, 10),
+    )..start();
+    failureCubit = PaperVoiceFailureCubit(
+      speakerThrough(FakeFixedLinePlayer()),
+      OpenSystemTtsSettings(FakeSystemTtsSettings(), FakeTextToSpeechService()),
+    );
+    final speeds = FakeDefaultReadingSpeedStore();
+    speedCubit = ReadingSpeedCubit(
+      GetDefaultReadingSpeed(speeds),
+      SetDefaultReadingSpeed(speeds),
+      const NextReadingSpeed(),
+    );
+    rig = VoicePlaybackRig();
+    onScreen = ValueNotifier(true);
+    opened = [];
+    scans = 0;
+  });
+
+  tearDown(() {
+    unawaited(listCubit.close());
+    unawaited(failureCubit.close());
+    unawaited(speedCubit.close());
+    unawaited(rig.dispose());
+    onScreen.dispose();
+  });
+
+  Future<void> pumpList(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+  }) => pumpApp(
+    tester,
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<PapersListCubit>.value(value: listCubit),
+        BlocProvider<VoicePlaybackCubit>.value(value: rig.cubit),
+        BlocProvider<PaperVoiceFailureCubit>.value(value: failureCubit),
+        BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
+      ],
+      child: ValueListenableBuilder(
+        valueListenable: onScreen,
+        builder: (context, enabled, child) =>
+            TickerMode(enabled: enabled, child: child!),
+        child: PapersListScreen(
+          onScan: () => scans++,
+          onOpenPaper: (id) async {
+            opened.add(id);
+            return false;
+          },
+          createPhotoCubit: () =>
+              PaperPhotoCubit(LoadPaperImage(FakePaperImageStore(fails: true))),
+        ),
+      ),
+    ),
+    locale: locale,
+    textScaler: textScaler,
+  );
+
+  Future<void> settleVoice(WidgetTester tester) async {
+    await tester.runAsync(rig.settle);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  void seedTwoPapers() => papers.emit([
+    savedPaperWith(id: 'p1', eventDay: DateTime.utc(2026, 12, 29)),
+    savedPaperWith(id: 'p2', savedAt: DateTime.utc(2026, 10, 28, 9)),
+  ]);
+
+  Finder playButtons() => find.bySemanticsLabel(ar.paperRowPlayLabel);
+  Finder stopButtons() => find.bySemanticsLabel(
+    RegExp('${ar.paperRowStopLabel}|${ar.paperPlayerPreparingLabel}'),
+  );
+
+  auditScreenLayout('PapersListScreen', (tester, locale, scaler) {
+    seedTwoPapers();
+    return pumpList(tester, locale: locale, textScaler: scaler);
+  });
+
+  testWidgets('shows both sections with the days left and the saved date', (
+    tester,
+  ) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    expect(find.text(ar.papersUpcomingTitle), findsOneWidget);
+    expect(find.text(ar.papersRestTitle), findsOneWidget);
+    expect(find.text('3 أيام'), findsOneWidget);
+    expect(find.text('28/10'), findsOneWidget);
+  });
+
+  testWidgets('hides the section titles that have nothing to separate', (
+    tester,
+  ) async {
+    papers.emit([savedPaperWith()]);
+    await pumpList(tester);
+
+    expect(find.text(ar.papersUpcomingTitle), findsNothing);
+    expect(find.text(ar.papersRestTitle), findsNothing);
+  });
+
+  testWidgets('a row opens its paper', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    await tester.tap(find.text('28/10'));
+
+    expect(opened, ['p2']);
+  });
+
+  testWidgets('the empty list offers to photograph a paper', (tester) async {
+    await pumpList(tester);
+
+    await tester.tap(find.text(ar.documentsEmptyCta));
+
+    expect(find.text(ar.documentsEmptyTitle), findsOneWidget);
+    expect(scans, 1);
+  });
+
+  testWidgets('a failed read offers to try again', (tester) async {
+    papers.emitFailure();
+    await pumpList(tester);
+    papers.emit([savedPaperWith()]);
+
+    await tester.tap(find.text(ar.actionRetry));
+    await settleVoice(tester);
+
+    expect(find.text('فاتورة كهرباء'), findsOneWidget);
+  });
+
+  testWidgets('playing a second paper stops the first', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    await tester.tap(playButtons().first);
+    await settleVoice(tester);
+    expect(stopButtons(), findsOneWidget);
+
+    await tester.tap(playButtons().first);
+    await settleVoice(tester);
+
+    expect(stopButtons(), findsOneWidget);
+    expect(playButtons(), findsOneWidget);
+    expect(rig.readsStarted, 2);
+  });
+
+  testWidgets('leaving the tab stops the voice', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+    await tester.tap(playButtons().first);
+    await settleVoice(tester);
+    expect(rig.cubit.state, isNot(const VoicePlaybackIdle()));
+
+    onScreen.value = false;
+    await tester.pump();
+    await settleVoice(tester);
+
+    expect(rig.cubit.state, const VoicePlaybackIdle());
+  });
+
+  testWidgets('opening a paper stops the voice', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+    await tester.tap(playButtons().first);
+    await settleVoice(tester);
+
+    await tester.tap(find.text('28/10'));
+    await settleVoice(tester);
+
+    expect(rig.cubit.state, const VoicePlaybackIdle());
+    expect(playButtons(), findsNWidgets(2));
+  });
+
+  testWidgets('a reading that ends is recorded and frees the row', (
+    tester,
+  ) async {
+    seedTwoPapers();
+    await pumpList(tester);
+    await tester.tap(playButtons().first);
+    await settleVoice(tester);
+
+    rig.finishRead();
+    for (var i = 0; i < 12; i++) {
+      await settleVoice(tester);
+    }
+
+    expect(papers.lastRecordedId, 'p1');
+    expect(playButtons(), findsNWidgets(2));
+  });
+}
