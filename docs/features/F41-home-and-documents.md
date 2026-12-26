@@ -153,7 +153,7 @@ One PR into `develop`, after the device pass.
 - [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. No UI before they choose.
   - Three plain mock-ups were shown on 2026-12-26 and all **rejected**. The page must have an identity of its own: drawings or moving things that express what the page is, not a sentence and a button. Agree on the idea in conversation first, then design.
   - **Agreed in conversation the same day:** a drawn folder is the page's identity, both when it is empty (large) and when it holds papers (small, above the list), and the folder itself is the scan button. No faces or animals.
-  - Animated mock-up: `docs/design/F41-folder-mockup.html`. Waiting for approval, and for one open answer: calm motion all the time, or once on opening. A dashed sheet stands for the missing paper, so an empty folder never looks as if something is saved in it.
+  - Animated mock-up: `docs/design/F41-folder-mockup.html`. **Rejected** by the owner: it looks AI-made. The folder idea was not withdrawn; the drawing style was. No new mock-up before the style is agreed in conversation. A dashed sheet stands for the missing paper, so an empty folder never looks as if something is saved in it.
 - [x] **T27** The camera permission sheet: one large button («السماح بالكاميرا», or «افتح الإعدادات» once the phone stops asking) and a ✕ that leaves. Approved by the owner on 2026-12-26 from `docs/design/F41-empty-list-and-camera-mockups.html`.
   - «اختار صورة» is gone from the sheet, since the gallery is on Home. «أول زرار كبير تحت» stays true, so nothing was recorded again.
   - The ✕ is there because the dimmed area behind the sheet is hidden from screen readers and iOS has no Back button.
