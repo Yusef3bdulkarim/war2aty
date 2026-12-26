@@ -15,20 +15,17 @@ class PapersListMessage extends StatelessWidget {
     required this.title,
     required this.actionLabel,
     required this.onAction,
-    this.message,
     super.key,
   });
 
   final StrokeGlyph glyph;
   final String title;
-  final String? message;
   final String actionLabel;
   final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final message = this.message;
 
     return Column(
       children: [
@@ -53,16 +50,6 @@ class PapersListMessage extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTypography.titleLarge.copyWith(color: colors.ink),
         ),
-        if (message != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: AppTypography.bodyMedium.copyWith(
-              color: colors.textSecondary,
-            ),
-          ),
-        ],
         const SizedBox(height: AppSpacing.xl),
         FilledButton(
           onPressed: onAction,

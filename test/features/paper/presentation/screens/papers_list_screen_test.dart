@@ -20,6 +20,7 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_photo_cubit.dart
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/papers_list_cubit.dart';
 import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
+import 'package:war2aty/features/paper/presentation/widgets/papers_empty_state.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
@@ -74,10 +75,11 @@ void main() {
     onScreen.dispose();
   });
 
-  Future<void> pumpList(
+  Future<void> pumpMovingList(
     WidgetTester tester, {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
+    bool settle = false,
   }) => pumpApp(
     tester,
     MultiBlocProvider(
@@ -104,7 +106,23 @@ void main() {
     ),
     locale: locale,
     textScaler: textScaler,
+    settle: settle,
+    framesAfterMount: 4,
   );
+
+  Future<void> pumpList(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+  }) {
+    reduceMotion(tester);
+    return pumpMovingList(
+      tester,
+      locale: locale,
+      textScaler: textScaler,
+      settle: true,
+    );
+  }
 
   Future<void> settleVoice(WidgetTester tester) async {
     await tester.runAsync(rig.settle);
@@ -126,6 +144,12 @@ void main() {
     seedTwoPapers();
     return pumpList(tester, locale: locale, textScaler: scaler);
   });
+
+  auditScreenLayout(
+    'PapersListScreen, empty',
+    (tester, locale, scaler) =>
+        pumpList(tester, locale: locale, textScaler: scaler),
+  );
 
   testWidgets('shows both sections with the days left and the saved date', (
     tester,
@@ -175,6 +199,29 @@ void main() {
 
     expect(find.text(ar.documentsEmptyTitle), findsOneWidget);
     expect(scans, 1);
+  });
+
+  testWidgets('the drawing in the empty list opens the camera too', (
+    tester,
+  ) async {
+    await pumpList(tester);
+
+    await tester.tap(find.byType(PapersEmptyArt));
+
+    expect(scans, 1);
+  });
+
+  testWidgets('the drawing in the empty list keeps moving', (tester) async {
+    await pumpMovingList(tester);
+    await tester.pump(const Duration(minutes: 1));
+
+    expect(tester.hasRunningAnimations, isTrue);
+  });
+
+  testWidgets('the drawing holds still under reduced motion', (tester) async {
+    await pumpList(tester);
+
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('a failed read offers to try again', (tester) async {

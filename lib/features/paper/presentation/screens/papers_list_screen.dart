@@ -21,13 +21,12 @@ import '../models/paper_player_view.dart';
 import '../models/paper_row_view.dart';
 import '../models/paper_voice_start.dart';
 import '../play_paper_voice.dart';
-import '../widgets/paper_help_button.dart';
 import '../widgets/paper_row.dart';
 import '../widgets/paper_voice_failure_listener.dart';
+import '../widgets/papers_empty_state.dart';
 import '../widgets/papers_list_message.dart';
 
-const double _headerSide = 20;
-const double _headerTop = 12;
+const double _listTop = 12;
 const double _listSide = 16;
 const double _rowGap = 8;
 const double _navBarClearance = 108;
@@ -133,15 +132,8 @@ class _PapersListScreenState extends State<PapersListScreen> {
             backgroundColor: AppColors.of(context).surface,
             body: SafeArea(
               bottom: false,
-              child: Column(
-                children: [
-                  const _Header(),
-                  Expanded(
-                    child: BlocBuilder<PapersListCubit, PapersListState>(
-                      builder: _buildBody,
-                    ),
-                  ),
-                ],
+              child: BlocBuilder<PapersListCubit, PapersListState>(
+                builder: _buildBody,
               ),
             ),
           ),
@@ -159,14 +151,21 @@ class _PapersListScreenState extends State<PapersListScreen> {
           semanticsLabel: strings.stateLoading,
         ),
       ),
-      PapersListEmpty() => _MessageBody(
-        PapersListMessage(
-          glyph: StrokeGlyph.paperExplanationSheet,
-          title: strings.documentsEmptyTitle,
-          message: strings.documentsEmptySubtitle,
-          actionLabel: strings.documentsEmptyCta,
-          onAction: _scan,
-        ),
+      PapersListEmpty() => CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxxl,
+                AppSpacing.xxl,
+                AppSpacing.xxxl,
+                _navBarClearance,
+              ),
+              child: PapersEmptyState(onScan: _scan),
+            ),
+          ),
+        ],
       ),
       PapersListFailed() => _MessageBody(
         PapersListMessage(
@@ -193,7 +192,7 @@ class _PapersListScreenState extends State<PapersListScreen> {
   Widget _buildList(List<Widget> children) => ListView.separated(
     padding: const EdgeInsets.fromLTRB(
       _listSide,
-      0,
+      _listTop,
       _listSide,
       _navBarClearance,
     ),
@@ -226,39 +225,6 @@ class _PapersListScreenState extends State<PapersListScreen> {
               onPlay: () => _togglePlay(paper),
             ),
           ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        _headerSide,
-        _headerTop,
-        _headerSide,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                context.strings.navDocuments,
-                style: AppTypography.headlineLarge.copyWith(
-                  color: AppColors.of(context).ink,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          const PaperHelpButton(),
-        ],
-      ),
     );
   }
 }
