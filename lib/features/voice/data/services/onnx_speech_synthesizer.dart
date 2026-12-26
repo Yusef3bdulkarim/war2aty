@@ -5,6 +5,7 @@ import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
 import '../../domain/entities/narrator_voice.dart';
+import '../../domain/entities/pcm_format.dart';
 import '../../domain/entities/speech_script.dart';
 import '../../domain/entities/synthesized_sentence.dart';
 import '../../domain/services/speech_synthesizer.dart';
@@ -14,6 +15,9 @@ const String kVoiceModelAsset = 'assets/voice_model/tiny_voca.onnx';
 
 final class OnnxSpeechSynthesizer implements SpeechSynthesizer {
   Future<OrtSession>? _sharedSession;
+
+  @override
+  PcmFormat get format => kTinyVocaFormat;
 
   @override
   Future<Result<void, AppFailure>> prepare() async {

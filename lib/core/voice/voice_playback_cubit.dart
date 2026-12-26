@@ -59,6 +59,8 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// cannot measure them, and the read that produced them already did.
   List<SpokenCardSpan> _spans = const [];
 
+  List<VoiceSegment> _segments = const [];
+
   ReadingSpeed _speed = ReadingSpeed.normal;
 
   /// Reads [segments] aloud, in page order, and saves the audio under
@@ -79,13 +81,13 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     await _silence();
     if (isClosed) return;
     _audioId = audioId;
+    _segments = segments;
     _spans = const [];
     emit(const VoicePlaybackPreparing());
     await _readPaperAloud.setSpeed(_speed);
     if (isClosed) return;
     _readSubscription = _readPaperAloud(
       segments: segments,
-      audioId: audioId,
     ).listen(_onReadEvent, onDone: () => _readSubscription = null);
   }
 
@@ -102,6 +104,9 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     // Nothing has been read here and no paper was named: there is nothing to
     // replay, and inventing a key would only produce a storage failure.
     if (id == null) return;
+    if (audioId == null && _canOnlyReadAgain) {
+      return readAloud(segments: _segments, audioId: id);
+    }
     await _silence();
     if (isClosed) return;
     _audioId = id;
@@ -114,6 +119,11 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
       spans: _spans,
     ).listen(_onReplayEvent, onDone: () => _replaySubscription = null);
   }
+
+  bool get _canOnlyReadAgain => switch (state) {
+    VoicePlaybackReadFinished(:final outcome) => !outcome.audioSaved,
+    _ => false,
+  };
 
   /// Holds the voice where it is.
   ///
@@ -221,7 +231,8 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     if (isClosed) return;
     switch (event) {
       case VoiceReadStarted(:final engine):
-        emit(VoicePlaybackStreaming(engine: engine, spans: _spans));
+        _spans = const [];
+        emit(VoicePlaybackStreaming(engine: engine));
 
       case VoiceReadSpansResolved(:final spans):
         _spans = spans;

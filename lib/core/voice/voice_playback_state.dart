@@ -151,7 +151,8 @@ final class VoicePlaybackReadFinished extends VoicePlaybackState {
   /// False for a device-TTS read, which saves nothing, and false for a Live
   /// read whose encoder or store failed — the user heard their paper either
   /// way, which is why this is not derivable from the engine alone.
-  bool get canReplay => outcome.audioSaved;
+  bool get canReplay =>
+      outcome.audioSaved || outcome.engine == VoiceEngine.onDevice;
 
   @override
   bool operator ==(Object other) =>

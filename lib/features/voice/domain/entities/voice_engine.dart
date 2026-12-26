@@ -12,6 +12,8 @@ enum VoiceEngine {
   /// Gemini Live: streamed, verbatim-checked, saved as AAC for offline replay.
   geminiLive,
 
+  onDevice,
+
   /// The device's own text-to-speech, via the existing `flutter_tts` stack.
   deviceTts;
 
@@ -36,7 +38,7 @@ enum VoiceEngine {
   /// instead. Making it pausable means tracking the resume offset inside the
   /// adapter — F40's call, with the owner.
   bool get canPauseMidRead => switch (this) {
-    VoiceEngine.geminiLive => true,
+    VoiceEngine.geminiLive || VoiceEngine.onDevice => true,
     VoiceEngine.deviceTts => false,
   };
 }

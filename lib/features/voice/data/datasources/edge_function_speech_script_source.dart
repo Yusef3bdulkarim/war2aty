@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
@@ -12,9 +14,13 @@ import '../models/speech_tokens_dto.dart';
 const String kSpeechTokensPath = '/speech-tokens';
 
 final class EdgeFunctionSpeechScriptSource implements SpeechScriptSource {
-  const EdgeFunctionSpeechScriptSource(this._dio);
+  const EdgeFunctionSpeechScriptSource(
+    this._dio, {
+    Duration answerWithin = const Duration(seconds: 10),
+  }) : _answerWithin = answerWithin;
 
   final Dio _dio;
+  final Duration _answerWithin;
 
   @override
   Future<Result<SpeechScript, AppFailure>> fetch(
@@ -31,12 +37,19 @@ final class EdgeFunctionSpeechScriptSource implements SpeechScriptSource {
     }
 
     final Response<dynamic> response;
+    final request = CancelToken();
     try {
-      response = await _dio.post<dynamic>(
-        kSpeechTokensPath,
-        data: SpeechTokensRequestDto(spoken).toJson(),
-        options: Options(validateStatus: (_) => true),
-      );
+      response = await _dio
+          .post<dynamic>(
+            kSpeechTokensPath,
+            data: SpeechTokensRequestDto(spoken).toJson(),
+            options: Options(validateStatus: (_) => true),
+            cancelToken: request,
+          )
+          .timeout(_answerWithin);
+    } on TimeoutException {
+      request.cancel();
+      return const Err(RequestTimeoutFailure());
     } on DioException catch (exception) {
       return Err(_connectivityOrVoiceFailure(exception));
     }

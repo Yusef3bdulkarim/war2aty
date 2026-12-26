@@ -130,11 +130,15 @@ import '../../core/usage/usage_repository.dart';
 import '../../core/usage/usecases/get_daily_usage.dart';
 import '../../core/usage/usecases/sync_daily_usage.dart';
 import '../../core/usage/usecases/watch_daily_usage.dart';
+import '../../core/voice/drift_narrator_voice_store.dart';
 import '../../core/voice/encrypted_audio_store.dart';
 import '../../core/voice/file_encrypted_audio_store.dart';
 import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
+import '../../core/voice/narrator_voice_store.dart';
+import '../../core/voice/usecases/get_narrator_voice.dart';
 import '../../core/voice/usecases/remind_with_fixed_line.dart';
+import '../../core/voice/usecases/set_narrator_voice.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
@@ -1016,19 +1020,24 @@ void _registerVoice() {
     // screens reading at once is not a thing the app does.
     ..registerFactory<ReadPaperAloud>(
       () => ReadPaperAloud(
-        openSession: getIt.call<LiveVoiceSession>,
+        scriptSource: getIt(),
+        synthesizer: getIt(),
+        getNarratorVoice: getIt(),
         sink: getIt(),
-        encoder: getIt(),
-        audioStore: getIt(),
         deviceReader: getIt(),
-        verify: getIt(),
-        align: getIt(),
+        buildSpans: getIt(),
+        buildTurn: getIt(),
       ),
     )
     ..registerLazySingleton<SpeechScriptSource>(
       () => EdgeFunctionSpeechScriptSource(getIt()),
     )
     ..registerLazySingleton<SpeechSynthesizer>(OnnxSpeechSynthesizer.new)
+    ..registerLazySingleton<NarratorVoiceStore>(
+      () => DriftNarratorVoiceStore(getIt()),
+    )
+    ..registerFactory<GetNarratorVoice>(() => GetNarratorVoice(getIt()))
+    ..registerFactory<SetNarratorVoice>(() => SetNarratorVoice(getIt()))
     ..registerFactory<BuildExactCardSpans>(BuildExactCardSpans.new)
     ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
     ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))

@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/voice/data/datasources/edge_function_live_token_data_source.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 import 'package:war2aty/features/voice/domain/services/audio_encoder.dart';
 import 'package:war2aty/features/voice/domain/services/device_voice_reader.dart';
 import 'package:war2aty/features/voice/domain/services/live_voice_session.dart';
@@ -113,6 +116,12 @@ void main() {
       // is a compile error in `_registerVoice`, not a runtime surprise.
       expect(getIt.isRegistered<ReadPaperAloud>(), isTrue);
       expect(getIt.isRegistered<ReplaySavedAudio>(), isTrue);
+    });
+
+    test('the narrator voice preference resolves', () async {
+      await getIt<SetNarratorVoice>()(NarratorVoice.male);
+
+      expect(await getIt<GetNarratorVoice>()(), NarratorVoice.male);
     });
 
     test('SpeakFixedLine and VoicePlaybackCubit are registered', () {

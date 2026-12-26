@@ -14,12 +14,16 @@ void main() {
     ];
   }
 
-  test('ordinary speech keeps its level, as 16-bit little-endian', () {
-    expect(pcmValues([0, 0.5, -0.5]), [0, 16384, -16384]);
+  test('ordinary speech is raised threefold, as 16-bit little-endian', () {
+    expect(pcmValues([0, 0.2, -0.2]), [0, 19660, -19660]);
   });
 
-  test('a sentence that would clip is scaled down as a whole', () {
-    expect(pcmValues([1.9, -0.95]), [31129, -15564]);
+  test('a loud peak is rounded off below full scale, never wrapped', () {
+    final [loud, louder, negative] = pcmValues([0.3, 1.9, -1.9]);
+
+    expect(loud, inInclusiveRange(22937, 29490));
+    expect(louder, inInclusiveRange(loud, 32767));
+    expect(negative, -louder);
   });
 
   test('frames become time at 256 samples each', () {

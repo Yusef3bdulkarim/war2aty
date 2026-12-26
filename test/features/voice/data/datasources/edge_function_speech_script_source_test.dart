@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -22,6 +23,18 @@ final class _ScriptedAdapter implements HttpClientAdapter {
     request = options;
     return respond();
   }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+final class _SilentAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) => Completer<ResponseBody>().future;
 
   @override
   void close({bool force = false}) {}
@@ -182,5 +195,18 @@ void main() {
       await failureOf(DioExceptionType.badCertificate),
       const VoiceServiceFailure(),
     );
+  });
+
+  test('a server that keeps the reader waiting is a timeout', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost/functions/v1'))
+      ..httpClientAdapter = _SilentAdapter();
+    final source = EdgeFunctionSpeechScriptSource(
+      dio,
+      answerWithin: const Duration(milliseconds: 10),
+    );
+
+    final result = await source.fetch(page);
+
+    expect(result.failureOrNull, const RequestTimeoutFailure());
   });
 }

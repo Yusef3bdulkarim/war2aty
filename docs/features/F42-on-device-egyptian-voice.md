@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 18 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 21 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -461,10 +461,16 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
   - The shared session and the native calls have no unit test; the first proof on a phone is T19/T27.
 - [x] **T18** Card spans from durations (replaces transcript alignment for this engine); exact by construction.
   - `BuildExactCardSpans` takes `(cardId, duration)` for the sentences ready so far. Called again after each sentence, it only extends the last card or adds one; earlier cards never move.
-- [ ] **T19** `ReadPaperAloud` on the new engine: sentence by sentence, first sentence playing while the next is synthesized; cancellation and pause as today.
+- [x] **T19** `ReadPaperAloud` on the new engine: sentence by sentence, first sentence playing while the next is synthesized; cancellation and pause as today.
+  - One sentence of lookahead: the next is synthesized while this one is written, so a speed change is heard two sentences later at most. The sink stays at 1.0. Spans grow with every sentence, so a card's end moves until its last sentence is synthesized (**for T26:** its fill can step back).
+  - `PcmPlayer.write` now holds a chunk until the whole of it is accepted. `AudioTrack.write` returns early when paused, which would have dropped the rest of a whole-sentence write. **The Kotlin is not compiled or heard yet (T27).**
+  - Until T20, replay of a finished new paper reads the page again. The sink exists only on Android, so on iOS every paper is still read by the device voice. A sentence over 3,000 frames is not cut; nobody has heard one yet.
 - [ ] **T20** Replay re-synthesizes from the saved phonemes (D7); papers saved before F42 keep their audio file.
-- [ ] **T21** Fallback to the device TTS with the existing announcement (D8).
-- [ ] **T22** The voice preference: domain + storage (no UI yet), default as chosen with the design (§"Still open").
+- [x] **T21** Fallback to the device TTS with the existing announcement (D8).
+  - Any failure (speaker, script, empty script, model, a sentence, even mid-page) stops the narrator and the device voice reads the page from the start. `speech-tokens` has 10 s in all, sign-in included.
+  - The existing announcement is only `VoiceReadStarted(deviceTts)`: the player shows a pause that cannot be pressed. No line is spoken or written that says the voice changed.
+- [x] **T22** The voice preference: domain + storage (no UI yet), default as chosen with the design (§"Still open").
+  - `GetNarratorVoice` and `SetNarratorVoice` in `lib/core/voice/usecases/`, stored under `narrator_voice` in `app_settings`. Nothing stored, or an unknown value, is the female voice (D17). It is read when a reading starts, not during one.
 
 ### Phase D — the fixed lines
 
