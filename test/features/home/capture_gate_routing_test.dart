@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
+import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
@@ -31,12 +30,11 @@ CaptureGateCubit _gateCubit({
 
 HomeCubit _homeCubit() {
   final usage = FakeUsageRepository();
-  final docs = FakeRecentDocumentsRepository();
-  final reminders = FakeUpcomingReminderRepository();
   return HomeCubit(
     watchDailyUsage: WatchDailyUsage(usage),
-    watchRecentDocuments: WatchRecentDocuments(docs),
-    watchUpcomingReminder: WatchUpcomingReminder(reminders),
+    watchHasPapers: WatchHasPapers(
+      FakePapersRepository(seed: [savedPaperWith()]),
+    ),
   )..start();
 }
 
@@ -133,7 +131,7 @@ void main() {
       final router = _routerWith(gate);
       await _pump(tester, router);
 
-      await tester.tap(find.text(_ar.homePickImage));
+      await tester.tap(find.bySemanticsLabel(_ar.homePickImage));
       await tester.pumpAndSettle();
 
       expect(find.text('capture:gallery'), findsOneWidget);
@@ -159,7 +157,7 @@ void main() {
         final router = _routerWith(gate);
         await _pump(tester, router);
 
-        await tester.tap(find.text(_ar.homePickImage));
+        await tester.tap(find.bySemanticsLabel(_ar.homePickImage));
         await tester.pumpAndSettle();
 
         expect(find.text('failure:offline:gallery'), findsOneWidget);

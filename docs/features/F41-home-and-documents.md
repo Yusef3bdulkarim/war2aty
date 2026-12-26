@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 12 / 24
+- **Progress:** 16 / 24
 
 ## Why this feature exists
 
@@ -112,10 +112,13 @@ One PR into `develop`, after the device pass.
 
 ### Phase C: Home
 
-- [ ] **T13** `HomeCubit` drops the recent documents and the coming reminder, and learns whether any paper is saved through a light query. It keeps watching the daily usage, because that sync is also what reads `explain_enabled`. The launch screen still waits for Home to be ready.
-- [ ] **T14** The layout from the canvas: «عندك ورقة مش فاهمها؟», the video circle (D9), the 200 px shutter, and the blue 64 px gallery circle on its edge. Removed: the subtitle, the privacy sentence, the gallery row, the recent strip, the reminder card, the empty state. RTL, Large Text, screen-reader labels.
-- [ ] **T15** The pulse (D5).
-- [ ] **T16** The line for the last two papers (Q3).
+- [x] **T13** `HomeCubit` drops the recent documents and the coming reminder, and learns whether any paper is saved through a light query. It keeps watching the daily usage, because that sync is also what reads `explain_enabled`. The launch screen still waits for Home to be ready.
+- [x] **T14** The layout from the canvas: «عندك ورقة مش فاهمها؟», the video circle (D9), the 200 px shutter, and the blue 64 px gallery circle on its edge. Removed: the subtitle, the privacy sentence, the gallery row, the recent strip, the reminder card, the empty state. RTL, Large Text, screen-reader labels.
+  - The title is 20 px, not the canvas's 24: at 24 it wraps to two lines, and F34 asks for one. A test holds it to one line on a 360 px phone.
+- [x] **T15** The pulse (D5).
+- [x] **T16** The line for the last two papers (Q3).
+  - `get-usage` reported `analyze-document`'s limit of 3, which only 1.0.x uses, so the line would have said «فاضلك ورقتين» after the first of five papers. It now also sends `explain_daily_limit` and `explain_remaining_today` (additive; the old fields are unchanged), and the app reads those when they are there. This also corrects «حدود الاستخدام» in Settings, which counted against 3.
+  - **Not deployed yet:** `get-usage` on staging needs the owner's permission. Until then the app falls back to the old numbers. F44 must deploy it to production **before** the new build.
 - [ ] **T17** The camera permission sheet speaks `camera_permission`. The recorded line says the button is «في وسط الشاشة», but the sheet sits at the bottom. The owner approves a wording that is true, it is re-recorded in both voices with F42's tool, and only then is it connected. This replaces F39 D7, which left the sheet silent.
 
 ### Phase D: removals

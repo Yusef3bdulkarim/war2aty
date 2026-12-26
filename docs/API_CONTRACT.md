@@ -900,7 +900,9 @@ token**, never from a parameter — a caller cannot read another install's quota
   "resets_at":       "2026-07-27T00:00:00+03:00",// real Cairo offset, not fixed +02
   "analysis_enabled": true,                      // the backend kill switch
   "online_ocr_enabled": false,                   // online reading live? (F20-T14)
-  "explain_enabled":    false                    // explain-document live? (F36-T05)
+  "explain_enabled":    false,                   // explain-document live? (F36-T05)
+  "explain_daily_limit":     5,                  // the limit of explain-document (F41-T16)
+  "explain_remaining_today": 4                   // the same day, against that limit
 }
 ```
 
@@ -913,6 +915,7 @@ token**, never from a parameter — a caller cannot read another install's quota
 | `resets_at` | `resetsAt` |
 | `online_ocr_enabled` | `onlineOcrEnabled` (F20-T17; was `azure_ocr_enabled` / `azureOcrEnabled`). Absent reads as `false`, so an older app stays on the on-device route |
 | `explain_enabled` | `explainEnabled` (F36-T05). The capture gate for F34's one-call flow, a `bool?` (F39+F40 T02, D4): `false` shows the "our problem" screen before the camera rather than claiming the phone is offline; absent or unreadable reads as `null` (unknown), and so does any reading rebuilt from the local cache, never `false`. On unknown the gate runs one fresh sync and, if that also fails, lets the capture proceed so the server's 503 decides. **Additive** — the published 1.0.2 app reads named keys only and ignores it |
+| `explain_daily_limit`, `explain_remaining_today` | `dailyLimit`, `remainingCount` when present (F41-T16). `daily_limit` and `remaining_today` describe `analyze-document`, which only 1.0.x calls; this app falls back to them when a server does not send the new pair. **Additive** |
 
 `remaining_today` also subtracts **in-flight reservations**, so for the few
 seconds an analysis is running it can be lower than `daily_limit - used_today`.

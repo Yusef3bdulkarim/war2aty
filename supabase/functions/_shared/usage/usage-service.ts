@@ -89,14 +89,3 @@ export function evaluateDailyLimit(
     day: cairoDayOf(now),
   };
 }
-
-/** Reads the user's counters for the current Cairo day and applies the limit. */
-export async function checkDailyLimit(
-  readUsage: UsageReader,
-  userId: string,
-  dailyLimit: number,
-  now: Date,
-): Promise<UsageDecision> {
-  const usage = await readUsage(userId, cairoDayOf(now));
-  return evaluateDailyLimit(usage, dailyLimit, now);
-}

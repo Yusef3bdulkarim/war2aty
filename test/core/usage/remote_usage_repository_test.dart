@@ -159,6 +159,21 @@ void main() {
       );
     });
 
+    test("the explain flow's own limit wins over the older app's", () async {
+      final repo = repository(
+        _FakeRemote.ok({
+          ..._body,
+          'explain_daily_limit': 5,
+          'explain_remaining_today': 4,
+        }),
+      );
+
+      final usage = (await repo.syncUsage()).valueOrNull!;
+
+      expect(usage.dailyLimit, 5);
+      expect(usage.remainingCount, 4);
+    });
+
     test('explain_enabled true is read from the wire', () async {
       final repo = repository(
         _FakeRemote.ok({..._body, 'explain_enabled': true}),

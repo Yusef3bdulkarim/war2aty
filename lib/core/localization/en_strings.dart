@@ -139,7 +139,7 @@ final class EnStrings implements AppStrings {
       'You can delete your data at any time.';
 
   @override
-  String get homeGreetingTitle => 'Hello — got a paper you need explained?';
+  String get homeGreetingTitle => "Got a paper you don't understand?";
 
   @override
   String get homeGreetingSubtitle =>
@@ -154,6 +154,11 @@ final class EnStrings implements AppStrings {
 
   @override
   String get homePickImage => 'Choose a photo from your phone';
+  @override
+  String get homeIntroVideoLabel => 'Watch the how-to video';
+  @override
+  String homeLastPapersLeft(int papers) =>
+      papers == 1 ? '1 paper left today' : '$papers papers left today';
 
   @override
   String get homeImagePrivacyNote =>

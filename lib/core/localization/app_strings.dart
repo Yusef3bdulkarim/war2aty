@@ -71,6 +71,8 @@ abstract interface class AppStrings {
   String get homeScanTitle;
   String get homeScanSubtitle;
   String get homePickImage;
+  String get homeIntroVideoLabel;
+  String homeLastPapersLeft(int papers);
 
   /// Same promise as [privacyPointImageOptIn], and scoped to the phone for
   /// the same reason.

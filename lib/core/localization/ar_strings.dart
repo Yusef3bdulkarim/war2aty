@@ -133,7 +133,7 @@ final class ArStrings implements AppStrings {
   String get privacyPointDeleteAnytime => 'تقدر تحذف بياناتك في أي وقت.';
 
   @override
-  String get homeGreetingTitle => 'أهلًا، عندك ورقة محتاج تفهمها؟';
+  String get homeGreetingTitle => 'عندك ورقة مش فاهمها؟';
 
   @override
   String get homeGreetingSubtitle =>
@@ -147,6 +147,11 @@ final class ArStrings implements AppStrings {
 
   @override
   String get homePickImage => 'اختار صورة من الموبايل';
+  @override
+  String get homeIntroVideoLabel => 'اتفرج على فيديو الشرح';
+  @override
+  String homeLastPapersLeft(int papers) =>
+      papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
 
   @override
   String get homeImagePrivacyNote =>

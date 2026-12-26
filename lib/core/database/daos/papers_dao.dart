@@ -88,6 +88,13 @@ class PapersDao extends DatabaseAccessor<AppDatabase> with _$PapersDaoMixin {
     return trigger.asyncMap((_) => _allPapers());
   }
 
+  Stream<bool> watchHasPapers() {
+    final anyPaper = selectOnly(papers)
+      ..addColumns([papers.id])
+      ..limit(1);
+    return anyPaper.watch().map((rows) => rows.isNotEmpty).distinct();
+  }
+
   Future<PaperBundle?> paperById(String id) {
     return transaction(() async {
       final paper = await (select(

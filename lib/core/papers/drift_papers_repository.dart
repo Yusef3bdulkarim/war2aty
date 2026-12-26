@@ -49,6 +49,19 @@ final class DriftPapersRepository implements PapersRepository {
   }
 
   @override
+  Stream<Result<bool, AppFailure>> watchHasPapers() {
+    return _dao
+        .watchHasPapers()
+        .map<Result<bool, AppFailure>>(Ok.new)
+        .transform(
+          StreamTransformer.fromHandlers(
+            handleError: (error, stackTrace, sink) =>
+                sink.add(const Err(LocalDatabaseFailure())),
+          ),
+        );
+  }
+
+  @override
   Stream<Result<SavedPaper?, AppFailure>> watchPaper(String id) {
     return _dao
         .watchPaper(id)

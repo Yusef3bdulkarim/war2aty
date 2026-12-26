@@ -11,7 +11,6 @@ import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
@@ -21,10 +20,10 @@ import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
+import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
@@ -75,10 +74,6 @@ void main() {
     final theExplainRepo = explainRepo ?? FakeExplainRepository();
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final recentDocuments = FakeRecentDocumentsRepository();
-    addTearDown(recentDocuments.dispose);
-    final upcomingReminders = FakeUpcomingReminderRepository();
-    addTearDown(upcomingReminders.dispose);
     final perms = FakeCameraPermissionRepository(
       status: PermissionOutcome.denied,
     );
@@ -102,8 +97,9 @@ void main() {
       ..registerFactory<HomeCubit>(
         () => HomeCubit(
           watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(recentDocuments),
-          watchUpcomingReminder: WatchUpcomingReminder(upcomingReminders),
+          watchHasPapers: WatchHasPapers(
+            FakePapersRepository(seed: [savedPaperWith()]),
+          ),
         ),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)

@@ -410,10 +410,6 @@ GoRouter createAppRouter({
                       onContentLoaded: launchStatus?.markFirstScreenReady,
                       onScan: () => capture(CaptureSource.camera),
                       onPickImage: () => capture(CaptureSource.gallery),
-                      onOpenDocument: (document) => context.push(
-                        AppRoutes.documentDetailsWith(document.id),
-                      ),
-                      onSeeAllDocuments: () => context.go(AppRoutes.saved),
                     ),
                   ),
                 ),

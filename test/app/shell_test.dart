@@ -21,7 +21,6 @@ import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
 import 'package:war2aty/core/legal/presentation/legal_links_cubit.dart';
@@ -33,13 +32,13 @@ import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
+import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
 import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
@@ -89,10 +88,6 @@ void main() {
     final onboarding = FakeOnboardingRepository(seen: onboarded);
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final documents = FakeRecentDocumentsRepository();
-    addTearDown(documents.dispose);
-    final reminders = FakeUpcomingReminderRepository();
-    addTearDown(reminders.dispose);
     getIt
       ..registerFactory<LocaleCubit>(() {
         final store = FakeLocaleStore(persisted);
@@ -122,8 +117,9 @@ void main() {
       ..registerFactory<HomeCubit>(
         () => HomeCubit(
           watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(documents),
-          watchUpcomingReminder: WatchUpcomingReminder(reminders),
+          watchHasPapers: WatchHasPapers(
+            FakePapersRepository(seed: [savedPaperWith()]),
+          ),
         ),
       )
       ..registerFactory<CaptureGateCubit>(
@@ -325,7 +321,11 @@ void main() {
         )
         .map((box) => box.decoration)
         .whereType<BoxDecoration>()
-        .where((decoration) => decoration.border != null);
+        .where(
+          (decoration) =>
+              decoration.border != null &&
+              decoration.shape == BoxShape.rectangle,
+        );
     expect(bars, hasLength(1), reason: 'the bar is the one bordered box');
     expect(bars.single.color?.a, 1.0, reason: 'fully opaque');
   });
@@ -409,7 +409,7 @@ void main() {
     testWidgets('«اختار صورة» opens capture with the gallery', (tester) async {
       await pumpShell(tester);
 
-      await tester.tap(find.text(ar.homePickImage));
+      await tester.tap(find.bySemanticsLabel(ar.homePickImage));
       // The gallery route holds a spinner behind the system picker, which never
       // settles — pump frames rather than settling.
       await tester.pump();

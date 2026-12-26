@@ -3,14 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/reminders/usecases/complete_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/snooze_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/watch_reminders.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
@@ -55,10 +54,6 @@ void main() {
 
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final recentDocuments = FakeRecentDocumentsRepository();
-    addTearDown(recentDocuments.dispose);
-    final upcomingReminders = FakeUpcomingReminderRepository();
-    addTearDown(upcomingReminders.dispose);
 
     getIt
       // Home is `createAppRouter`'s own `initialLocation`, so the shell has
@@ -66,8 +61,9 @@ void main() {
       ..registerFactory<HomeCubit>(
         () => HomeCubit(
           watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(recentDocuments),
-          watchUpcomingReminder: WatchUpcomingReminder(upcomingReminders),
+          watchHasPapers: WatchHasPapers(
+            FakePapersRepository(seed: [savedPaperWith()]),
+          ),
         ),
       )
       ..registerFactory<CaptureGateCubit>(

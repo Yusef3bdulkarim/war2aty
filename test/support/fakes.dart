@@ -1815,6 +1815,14 @@ final class FakePapersRepository implements PapersRepository {
     yield* _controller.stream;
   }
 
+  @override
+  Stream<Result<bool, AppFailure>> watchHasPapers() => watchPapers().map(
+    (result) => switch (result) {
+      Ok(:final value) => Ok(value.isNotEmpty),
+      Err(:final failure) => Err(failure),
+    },
+  );
+
   final _paperController =
       StreamController<Result<SavedPaper?, AppFailure>>.broadcast();
   Result<SavedPaper?, AppFailure> _latestPaper = const Ok(null);

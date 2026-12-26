@@ -497,6 +497,10 @@ Future<AppHarness> bootApp(
   bool seenOnboarding = true,
   DateTime? deadline,
 }) async {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
   final temp = Directory.systemTemp.createTempSync('war2aty-journey');
   addTearDown(() {
     // Best effort: on Windows a file the app had open (the session image) can
