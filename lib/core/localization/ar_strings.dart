@@ -772,10 +772,15 @@ final class ArStrings implements AppStrings {
   @override
   String paperAppointmentTime(int hour, int minute) {
     final displayHour = hour % 12 == 0 ? 12 : hour % 12;
-    final period = hour < 12 ? 'الصبح' : 'بالليل';
+    final partOfDay = switch (hour) {
+      >= 5 && < 12 => 'الصبح',
+      >= 12 && < 15 => 'الضهر',
+      >= 15 && < 18 => 'العصر',
+      _ => 'بالليل',
+    };
     return minute == 0
-        ? 'الساعة $displayHour $period'
-        : 'الساعة $displayHour:${minute.toString().padLeft(2, '0')} $period';
+        ? 'الساعة $displayHour $partOfDay'
+        : 'الساعة $displayHour:${minute.toString().padLeft(2, '0')} $partOfDay';
   }
 
   @override

@@ -227,7 +227,7 @@ void main() {
       expect(view.dateCard!.time, isNull);
     });
 
-    test('reads midnight as 12 in the morning, not 0', () {
+    test('reads midnight as 12 at night, not 0', () {
       final view = PaperView.from(
         paper(
           explanation: explanation(
@@ -243,7 +243,7 @@ void main() {
         now: DateTime.utc(2026),
       );
 
-      expect(view.dateCard!.time, 'الساعة 12 الصبح');
+      expect(view.dateCard!.time, 'الساعة 12 بالليل');
     });
 
     test('a minute past the hour is spelled out', () {
