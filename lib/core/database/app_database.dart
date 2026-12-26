@@ -3,15 +3,11 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 // Imported for the generated part file: it names these enums in the document
 // row and companion classes, and a part cannot import them itself.
-import '../documents/document_category.dart';
-import '../documents/recent_document.dart';
 import '../papers/paper_status.dart';
 import '../reminders/reminder_alert_status.dart';
 import '../reminders/reminder_status.dart';
-import 'daos/documents_dao.dart';
 import 'daos/papers_dao.dart';
 import 'daos/reminders_dao.dart';
-import 'tables/document_tables.dart';
 import 'tables/paper_tables.dart';
 import 'tables/reminder_tables.dart';
 
@@ -41,30 +37,28 @@ class UsageCache extends Table {
   Set<Column<Object>> get primaryKey => {usageDate};
 }
 
-/// The local SQLite database (schema v4).
-///
-/// v1 held the foundation tables; v2 added the saved-document tables (F08);
-/// v3 added the reminder tables (F09); v4 adds the paper tables (F38) and
-/// wipes every legacy saved document along with the reminders that were
-/// still linked to one.
+const List<String> _legacyDocumentTablesChildrenFirst = [
+  'document_key_information',
+  'document_dates',
+  'document_amounts',
+  'document_actions',
+  'document_warnings',
+  'document_text_items',
+  'documents',
+];
+
+/// The local SQLite database.
 @DriftDatabase(
   tables: [
     AppSettings,
     UsageCache,
-    Documents,
-    DocumentKeyInformation,
-    DocumentDates,
-    DocumentAmounts,
-    DocumentActions,
-    DocumentWarnings,
-    DocumentTextItems,
     Reminders,
     ReminderAlerts,
     Papers,
     PaperParagraphs,
     PaperSpans,
   ],
-  daos: [DocumentsDao, RemindersDao, PapersDao],
+  daos: [RemindersDao, PapersDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens the on-device database. Pass an [executor] (e.g. an in-memory one)
@@ -73,19 +67,12 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'war2aty'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        // Fresh tables only — no v1 data is touched, so an upgrade cannot
-        // lose a user's settings or their usage count.
-        for (final entity in _documentSchema) {
-          await m.create(entity);
-        }
-      }
       if (from < 3) {
         for (final entity in _reminderSchema) {
           await m.create(entity);
@@ -95,7 +82,6 @@ class AppDatabase extends _$AppDatabase {
         for (final entity in _paperSchema) {
           await m.create(entity);
         }
-        await _wipeLegacyDocuments();
         // A device already past v3 has a physical `reminders` row that may
         // carry a now-dangling `document_id` — the column [_reminderSchema]
         // stopped creating for everyone else, because a v1/v2 device gets
@@ -110,6 +96,7 @@ class AppDatabase extends _$AppDatabase {
       if (from == 4) {
         await m.addColumn(papers, papers.speechScript);
       }
+      if (from < 6) await _dropLegacyDocumentTables();
     },
     beforeOpen: (details) async {
       // Off by default in SQLite, and the document/reminder children rely on
@@ -119,22 +106,7 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  /// The entities v2 introduced, in dependency order (parent before children,
-  /// tables before their indexes).
-  List<DatabaseSchemaEntity> get _documentSchema => [
-    documents,
-    documentKeyInformation,
-    documentDates,
-    documentAmounts,
-    documentActions,
-    documentWarnings,
-    documentTextItems,
-    documentsSavedAt,
-    documentsCategory,
-  ];
-
-  /// The entities v3 introduced (F09), same ordering rule as
-  /// [_documentSchema].
+  /// The entities v3 introduced (F09), in dependency order.
   List<DatabaseSchemaEntity> get _reminderSchema => [
     reminders,
     reminderAlerts,
@@ -143,8 +115,7 @@ class AppDatabase extends _$AppDatabase {
     reminderAlertsReminder,
   ];
 
-  /// The entities v4 introduced (F38), same ordering rule as
-  /// [_documentSchema].
+  /// The entities v4 introduced (F38), in dependency order.
   List<DatabaseSchemaEntity> get _paperSchema => [
     papers,
     paperParagraphs,
@@ -152,23 +123,14 @@ class AppDatabase extends _$AppDatabase {
     papersEventDay,
   ];
 
-  /// Deletes every row the legacy saved-document feature ever wrote, child
-  /// tables first — F38-D3. `PRAGMA foreign_keys` is off for the whole of
-  /// [onUpgrade] (it only turns on in [beforeOpen], which drift runs after),
-  /// so a `documents` row's cascade never fires here: every child table is
-  /// cleared by hand.
-  Future<void> _wipeLegacyDocuments() async {
-    await delete(documentKeyInformation).go();
-    await delete(documentDates).go();
-    await delete(documentAmounts).go();
-    await delete(documentActions).go();
-    await delete(documentWarnings).go();
-    await delete(documentTextItems).go();
-    await delete(documents).go();
+  Future<void> _dropLegacyDocumentTables() async {
+    for (final table in _legacyDocumentTablesChildrenFirst) {
+      await customStatement('DROP TABLE IF EXISTS $table');
+    }
   }
 
   /// Deletes every reminder still linked to one of the documents
-  /// [_wipeLegacyDocuments] just removed, and its own alerts — explicitly,
+  /// [_dropLegacyDocumentTables] removes, and its own alerts — explicitly,
   /// because the same foreign-keys-off trap means `reminders.document_id`
   /// pointing at a now-missing row would otherwise survive the delete above
   /// and then lose the evidence it was ever linked once the column is

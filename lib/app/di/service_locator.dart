@@ -28,7 +28,6 @@ import '../../core/crypto/aes_gcm_file_encryptor.dart';
 import '../../core/crypto/document_encryption_key_store.dart';
 import '../../core/crypto/file_encryptor.dart';
 import '../../core/database/app_database.dart';
-import '../../core/database/daos/documents_dao.dart';
 import '../../core/database/daos/papers_dao.dart';
 import '../../core/database/daos/reminders_dao.dart';
 import '../../core/env/app_environment.dart';
@@ -235,7 +234,7 @@ Future<void> configureDependencies(
   _registerOnboarding();
   _registerHome();
   _registerCapture();
-  _registerSavedPapers();
+  _registerEncryption();
   _registerReminders();
   _registerAudioReader();
   _registerVoice();
@@ -612,11 +611,8 @@ void _registerCapture() {
     );
 }
 
-void _registerSavedPapers() {
+void _registerEncryption() {
   getIt
-    ..registerLazySingleton<DocumentsDao>(
-      () => getIt<AppDatabase>().documentsDao,
-    )
     ..registerLazySingleton<DocumentEncryptionKeyStore>(
       () => DocumentEncryptionKeyStore(getIt()),
     )

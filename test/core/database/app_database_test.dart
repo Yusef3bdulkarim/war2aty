@@ -13,8 +13,8 @@ void main() {
   setUp(() => db = memoryDatabase());
   tearDown(() => db.close());
 
-  test('schema is at version 5', () {
-    expect(db.schemaVersion, 5);
+  test('schema is at version 6', () {
+    expect(db.schemaVersion, 6);
   });
 
   test('foreign keys are enforced once the database is open', () async {
@@ -34,11 +34,6 @@ void main() {
 
     test('keeps the settings a v1 database already held', () async {
       expect(await upgraded.getSetting('locale'), 'ar');
-    });
-
-    test('adds the document tables (v2)', () async {
-      expect(await upgraded.select(upgraded.documents).get(), isEmpty);
-      expect(await upgraded.select(upgraded.documentDates).get(), isEmpty);
     });
 
     // A v1 database has never been released (F00 shipped straight to v2), so
@@ -68,12 +63,12 @@ void main() {
     });
 
     test(
-      'adds the reminder and paper tables without touching documents',
+      'adds the reminder and paper tables and drops the document ones',
       () async {
         expect(await upgraded.select(upgraded.reminders).get(), isEmpty);
         expect(await upgraded.select(upgraded.reminderAlerts).get(), isEmpty);
-        expect(await upgraded.select(upgraded.documents).get(), isEmpty);
         expect(await upgraded.select(upgraded.papers).get(), isEmpty);
+        expect(await _legacyDocumentTables(upgraded), isEmpty);
       },
     );
   });
@@ -88,17 +83,8 @@ void main() {
       expect(await upgraded.getSetting('locale'), 'ar');
     });
 
-    test('wipes every legacy document and its child rows', () async {
-      expect(await upgraded.select(upgraded.documents).get(), isEmpty);
-      expect(
-        await upgraded.select(upgraded.documentKeyInformation).get(),
-        isEmpty,
-      );
-      expect(await upgraded.select(upgraded.documentDates).get(), isEmpty);
-      expect(await upgraded.select(upgraded.documentAmounts).get(), isEmpty);
-      expect(await upgraded.select(upgraded.documentActions).get(), isEmpty);
-      expect(await upgraded.select(upgraded.documentWarnings).get(), isEmpty);
-      expect(await upgraded.select(upgraded.documentTextItems).get(), isEmpty);
+    test('drops the seven document tables with everything in them', () async {
+      expect(await _legacyDocumentTables(upgraded), isEmpty);
     });
 
     // The FK-off trap: `PRAGMA foreign_keys` only turns on in `beforeOpen`,
@@ -162,6 +148,22 @@ void main() {
     expect(paper.speechScript, isNull);
   });
 
+  test('migration from v5 keeps the papers and their speech script, and drops '
+      'the document tables', () async {
+    final upgraded = AppDatabase(_versionFiveDatabase());
+    addTearDown(upgraded.close);
+
+    final paper = await upgraded.select(upgraded.papers).getSingle();
+
+    expect(paper.id, 'paper-1');
+    expect(paper.speechScript, '{}');
+    expect(await _legacyDocumentTables(upgraded), isEmpty);
+  });
+
+  test('a new install has no document tables', () async {
+    expect(await _legacyDocumentTables(db), isEmpty);
+  });
+
   group('app_settings', () {
     test('getSetting returns null for an unknown key', () async {
       expect(await db.getSetting('locale'), isNull);
@@ -180,38 +182,50 @@ void main() {
   });
 }
 
+QueryExecutor _versionFourDatabase() => NativeDatabase.memory(
+  setup: (raw) {
+    _versionFourPaper.forEach(raw.execute);
+    raw.execute('PRAGMA user_version = 4');
+  },
+);
+
+QueryExecutor _versionFiveDatabase() => NativeDatabase.memory(
+  setup: (raw) {
+    _versionFourPaper.forEach(raw.execute);
+    raw
+      ..execute('ALTER TABLE papers ADD COLUMN speech_script TEXT')
+      ..execute("UPDATE papers SET speech_script = '{}'")
+      ..execute('CREATE TABLE documents (id TEXT NOT NULL PRIMARY KEY)')
+      ..execute(
+        'CREATE TABLE document_dates ('
+        'document_id TEXT NOT NULL REFERENCES documents (id))',
+      )
+      ..execute('PRAGMA user_version = 5');
+  },
+);
+
+const List<String> _versionFourPaper = [
+  'CREATE TABLE papers ('
+      'id TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, '
+      'todo_required INTEGER NOT NULL, todo_text TEXT NOT NULL, '
+      'date_day INTEGER, date_minute_of_day INTEGER, date_text TEXT, '
+      'caution_text TEXT, contact_name TEXT, contact_phone TEXT, '
+      'place_text TEXT, photographed_at INTEGER NOT NULL, '
+      'saved_at INTEGER NOT NULL, encrypted_image_path TEXT, '
+      'event_day INTEGER, event_minute_of_day INTEGER, '
+      'session_id TEXT NOT NULL, explain_schema_version TEXT NOT NULL, '
+      'voice_engine TEXT, audio_saved INTEGER NOT NULL DEFAULT 0, '
+      'audio_verified INTEGER, audio_duration_ms INTEGER, '
+      'PRIMARY KEY (id))',
+  'INSERT INTO papers (id, title, status, todo_required, todo_text, '
+      'photographed_at, saved_at, session_id, explain_schema_version, '
+      'voice_engine, audio_saved) VALUES '
+      "('paper-1', 'فاتورة كهرباء', 'success', 1, 'ادفعها', 0, 0, "
+      "'s1', '1.0', 'geminiLive', 1)",
+];
+
 /// A database carrying the v1 schema and one row of v1 data, so opening
 /// [AppDatabase] over it runs the real 1 → 3 upgrade.
-QueryExecutor _versionFourDatabase() {
-  return NativeDatabase.memory(
-    setup: (raw) {
-      raw
-        ..execute(
-          'CREATE TABLE papers ('
-          'id TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, '
-          'todo_required INTEGER NOT NULL, todo_text TEXT NOT NULL, '
-          'date_day INTEGER, date_minute_of_day INTEGER, date_text TEXT, '
-          'caution_text TEXT, contact_name TEXT, contact_phone TEXT, '
-          'place_text TEXT, photographed_at INTEGER NOT NULL, '
-          'saved_at INTEGER NOT NULL, encrypted_image_path TEXT, '
-          'event_day INTEGER, event_minute_of_day INTEGER, '
-          'session_id TEXT NOT NULL, explain_schema_version TEXT NOT NULL, '
-          'voice_engine TEXT, audio_saved INTEGER NOT NULL DEFAULT 0, '
-          'audio_verified INTEGER, audio_duration_ms INTEGER, '
-          'PRIMARY KEY (id))',
-        )
-        ..execute(
-          'INSERT INTO papers (id, title, status, todo_required, todo_text, '
-          'photographed_at, saved_at, session_id, explain_schema_version, '
-          'voice_engine, audio_saved) VALUES '
-          "('paper-1', 'فاتورة كهرباء', 'success', 1, 'ادفعها', 0, 0, "
-          "'s1', '1.0', 'geminiLive', 1)",
-        )
-        ..execute('PRAGMA user_version = 4');
-    },
-  );
-}
-
 QueryExecutor _versionOneDatabase() {
   return NativeDatabase.memory(
     setup: (raw) {
@@ -472,3 +486,11 @@ Future<List<String>> _remindersColumns(AppDatabase db) {
       .map((r) => r.read<String>('name'))
       .get();
 }
+
+Future<List<String>> _legacyDocumentTables(AppDatabase db) => db
+    .customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name LIKE 'document%'",
+    )
+    .map((r) => r.read<String>('name'))
+    .get();

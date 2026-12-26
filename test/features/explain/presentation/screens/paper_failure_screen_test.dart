@@ -160,14 +160,6 @@ void main() {
       expect(find.text(_en.paperServiceFailedMessage), findsOneWidget);
       expect(find.text(_en.actionRetry), findsOneWidget);
     });
-
-    testWidgets('does not show text-entry card or extracted-text action', (
-      tester,
-    ) async {
-      await _pump(tester, buildScreen(PaperFailureKind.serviceProblem));
-
-      expect(find.text(_ar.resultShowExtractedText), findsNothing);
-    });
   });
 
   group('limitReached kind', () {
