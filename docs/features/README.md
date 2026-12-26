@@ -51,10 +51,10 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F36 | Server — `explain-document` | [F36-server-explain-document.md](F36-server-explain-document.md) | `feature/explain-document` | post-F35 | 21 |
 | F37 | Voice spine — Gemini Live *(superseded by F42)* | [F37-voice-spine.md](F37-voice-spine.md) | `feature/voice-spine` | post-F36 | 21 |
 | F39+F40 | Capture flow and result screen | [F39-F40-capture-and-result.md](F39-F40-capture-and-result.md) | `feature/capture-and-result` | post-F38 | 52 |
-| F41 | Home and مستنداتي | [F41-home-and-documents.md](F41-home-and-documents.md) | `feature/home-and-documents` | post-F42 | 24 |
+| F41 | Home and مستنداتي | [F41-home-and-documents.md](F41-home-and-documents.md) | `feature/home-and-documents` | post-F42 | 27 |
 | F42 | The on-device Egyptian voice | [F42-on-device-egyptian-voice.md](F42-on-device-egyptian-voice.md) | `feature/on-device-voice` | post-F39+F40 | 36 |
 
-**Total: 564 tasks across 38 features.**
+**Total: 567 tasks across 38 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built
