@@ -193,7 +193,7 @@ One PR into `develop`, after the device pass.
 
 ## Device pass (T24)
 
-**Reported so far (2026-12-26):** the pulse stops with saved papers and returns when they are deleted, as it was built; the camera permission line is spoken (row 11). No answer yet on rows 3–9, 12, 14 and 15.
+**Reported by the owner (2026-12-26):** the pulse stops with saved papers and returns when they are deleted, as it was built; the camera permission line is spoken (row 11). No answer yet on rows 3–9, 12, 14 and 15.
 
 
 | # | Check | Expected |
@@ -219,6 +219,40 @@ One PR into `develop`, after the device pass.
 - **Updated on 2026-12-27** to `cbd6d90` (T25–T27), dev release on staging, installed over the old one. It opens with no crash; Home pulses, and مستنداتي shows its empty screen because the phone has no saved papers. The list with papers has not been seen on the phone yet.
 - The dev build on the phone is signed with the **debug** key, while `flutter build apk --release` signs with the release key, so the update is refused. The APK was signed again with the debug key (`apksigner`), which keeps the saved papers.
 - **Row 13 cannot be done with a local build:** the phone's 1.0.2 comes from Play and carries Play's key. It needs an internal-testing upload, so it moves to F44. The v3 → v6 upgrade is covered by tests only until then.
+
+### Walked over adb on 2026-12-27
+
+At the owner's request the table was walked from the computer on the RMX2001: eight invented papers through staging, taps over adb, and the phone's sound recorded and turned back into text. Final build `2210f27`.
+
+| # | Result |
+|---|---|
+| 1 | Pass, with no papers and with papers |
+| 2 | Pass. The camera opened its viewfinder and the gallery went through to the result; offline shows the no-internet screen and speaks. No photo was taken with the camera itself |
+| 3 | Pass: newest on top, «يومين», «3 أيام», «9 أيام» and «11 يوم» are right |
+| 4 | Pass |
+| 5 | Pass for leaving the tab and opening a paper. A list with papers has no scan button, so scanning goes through leaving the tab |
+| 6, 7 | Pass, together: an old paper after a restart, in airplane mode, read to its end |
+| 8 | An old paper uses the **new** voice (median pitch 230 Hz, then 131 Hz) |
+| 9 | Pass: the question and the result are spoken; cancel keeps the paper |
+| 10 | Pass |
+| 11 | Heard by the owner on 2026-12-26 |
+| 12 | **Half:** the card says «الساعة 4 العصر», the voice says «الساعة 4 مساءً», the paper's own words. See below |
+| 13 | Moved to F44 |
+| 14 | Pass after two fixes |
+| 15 | Pass: 60 frames a second, 1 late frame in about 120 |
+
+**Fixed on the way, each with a test that failed first:**
+
+- **A scan button worked only once.** `CaptureGateCubit` emitted a state equal to its current one for the second scan from the same source, and the cubit dropped it, so nothing opened until the app was restarted. Every earlier test scanned once.
+- At the largest text size the tab names were cut («مستند…») and the gallery circle touched «صوّر ورقتك».
+- After a saved paper was read to its end, its last card kept its moving speaking mark.
+
+**Left open, for the owner:**
+
+- Row 12: T02 keeps the paper's words when they agree with the hour, and «4 مساءً» does. Saying «العصر» means rebuilding the text on the server, and a deploy.
+- **«المرة دي بس» on the camera prompt** (older than F41). Android closes the app about a minute after it goes to the background, so a picture being chosen in the gallery is lost without a word: `retrieveLostData` is never called. After that the sheet says the camera is blocked in Settings, although the system would still ask.
+- A long title comes from the server already cut («دعوة اجتماع أولياء…»).
+- A past date (a payment, a purchase) still gets the «ميعاد» card with a reminder button.
 
 ## Risks
 
