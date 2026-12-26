@@ -10,14 +10,15 @@ import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/result/result.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_state.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_engine.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
 
 import '../../../../support/fakes.dart';
+import '../../../../support/voice_fakes.dart';
 
 void main() {
   late FakePapersRepository papers;
@@ -37,7 +38,7 @@ void main() {
       WatchPaper(papers),
       LoadPaperImage(images),
       RecordPaperReading(papers),
-      SpeakFixedLine(fixedLinePlayer),
+      speakerThrough(fixedLinePlayer),
       paperId: paperId,
       fresh: fresh,
     );
@@ -159,7 +160,9 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(fixedLinePlayer.played, [VoiceLine.explainPartial.assetPath]);
+      expect(fixedLinePlayer.played, [
+        VoiceLine.explainPartial.assetPathIn(NarratorVoice.female),
+      ]);
 
       await cubit.close();
     },
@@ -176,7 +179,9 @@ void main() {
     await cubit.recordReading(readOutcome);
     await pumpEventQueue();
 
-    expect(fixedLinePlayer.played, [VoiceLine.explainPartial.assetPath]);
+    expect(fixedLinePlayer.played, [
+      VoiceLine.explainPartial.assetPathIn(NarratorVoice.female),
+    ]);
 
     await cubit.close();
   });

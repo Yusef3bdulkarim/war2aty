@@ -101,7 +101,7 @@ void main() {
       final player = JustAudioFixedLinePlayer();
 
       final future = player.playToEnd(
-        'assets/voice_lines/waiting_reading.m4a',
+        'assets/voice_lines/female/waiting_reading.m4a',
         owner: owner,
       );
       await pumpEventQueue();
@@ -119,7 +119,7 @@ void main() {
       final player = JustAudioFixedLinePlayer();
 
       final future = player.playToEnd(
-        'assets/voice_lines/waiting_reading.m4a',
+        'assets/voice_lines/female/waiting_reading.m4a',
         owner: owner,
       );
       await pumpEventQueue();
@@ -138,7 +138,10 @@ void main() {
 
       unawaited(
         player
-            .playToEnd('assets/voice_lines/waiting_reading.m4a', owner: owner)
+            .playToEnd(
+              'assets/voice_lines/female/waiting_reading.m4a',
+              owner: owner,
+            )
             .then((_) => finished = true),
       );
       await pumpEventQueue();
@@ -159,7 +162,7 @@ void main() {
         final player = JustAudioFixedLinePlayer();
 
         final result = await player.playToEnd(
-          'assets/voice_lines/waiting_reading.m4a',
+          'assets/voice_lines/female/waiting_reading.m4a',
           owner: owner,
         );
 

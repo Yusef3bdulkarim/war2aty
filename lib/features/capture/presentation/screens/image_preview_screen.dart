@@ -91,6 +91,7 @@ class ImagePreviewScreen extends StatelessWidget {
                       ),
                     ),
                     _ActionBar(
+                      speaksGuidance: state.speaksGuidance,
                       onContinue: isProcessing
                           ? null
                           : context.read<ImagePreviewCubit>().confirm,
@@ -246,8 +247,9 @@ class _ProcessingVeil extends StatelessWidget {
 }
 
 class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.onContinue});
+  const _ActionBar({required this.speaksGuidance, required this.onContinue});
 
+  final bool speaksGuidance;
   final VoidCallback? onContinue;
 
   @override
@@ -267,7 +269,11 @@ class _ActionBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _VoiceHintRow(onDark: onDark, label: s.cropVoiceHint),
+          _VoiceHintRow(
+            onDark: onDark,
+            label: s.cropVoiceHint,
+            speaksGuidance: speaksGuidance,
+          ),
           const SizedBox(height: AppSpacing.sm),
           _ContinueButton(
             label: s.cropContinue,
@@ -282,18 +288,25 @@ class _ActionBar extends StatelessWidget {
 }
 
 class _VoiceHintRow extends StatelessWidget {
-  const _VoiceHintRow({required this.onDark, required this.label});
+  const _VoiceHintRow({
+    required this.onDark,
+    required this.label,
+    required this.speaksGuidance,
+  });
 
   final Color onDark;
   final String label;
+  final bool speaksGuidance;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const _AnimatedBars(),
-        const SizedBox(width: AppSpacing.sm),
+        if (speaksGuidance) ...[
+          const _AnimatedBars(),
+          const SizedBox(width: AppSpacing.sm),
+        ],
         Text(
           label,
           style: AppTypography.caption.copyWith(

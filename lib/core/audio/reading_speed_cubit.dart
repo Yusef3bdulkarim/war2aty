@@ -1,12 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/audio/reading_speed.dart';
-import '../../../../core/audio/usecases/get_default_reading_speed.dart';
-import '../../../../core/audio/usecases/next_reading_speed.dart';
-import '../../../../core/audio/usecases/set_default_reading_speed.dart';
+import 'reading_speed.dart';
+import 'usecases/get_default_reading_speed.dart';
+import 'usecases/next_reading_speed.dart';
+import 'usecases/set_default_reading_speed.dart';
 
-final class PaperSpeedCubit extends Cubit<ReadingSpeed> {
-  PaperSpeedCubit(
+final class ReadingSpeedCubit extends Cubit<ReadingSpeed> {
+  ReadingSpeedCubit(
     this._getDefaultReadingSpeed,
     this._setDefaultReadingSpeed,
     this._nextReadingSpeed,
@@ -21,10 +21,11 @@ final class PaperSpeedCubit extends Cubit<ReadingSpeed> {
     if (!isClosed && speed != state) emit(speed);
   }
 
-  Future<void> cycle() async {
+  Future<void> cycle() => choose(_nextReadingSpeed(state));
+
+  Future<void> choose(ReadingSpeed speed) async {
     if (isClosed) return;
-    final next = _nextReadingSpeed(state);
-    emit(next);
-    await _setDefaultReadingSpeed(next);
+    emit(speed);
+    await _setDefaultReadingSpeed(speed);
   }
 }

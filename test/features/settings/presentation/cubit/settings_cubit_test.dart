@@ -1,19 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/audio/reading_speed.dart';
-import 'package:war2aty/core/audio/tts_voice.dart';
-import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/get_default_reading_voice.dart';
-import 'package:war2aty/core/audio/usecases/get_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/preview_default_voice.dart';
-import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/set_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/stop_voice_preview.dart';
-import 'package:war2aty/core/audio/usecases/watch_voice_preview_events.dart';
 import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -23,24 +14,23 @@ import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
-import 'package:war2aty/features/audio_reader/domain/entities/tts_event.dart';
-import 'package:war2aty/features/audio_reader/domain/usecases/select_voice_for_reading.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
+import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_state.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../../support/fakes.dart';
-
-const _ar = ArStrings();
+import '../../../../support/voice_fakes.dart';
 
 void main() {
   // Builds a cubit over fake stores and registers its close() teardown.
   SettingsCubit buildCubit({
-    FakeDefaultReadingSpeedStore? speedStore,
-    FakeDefaultReadingVoiceStore? voiceStore,
-    FakeResumeReadingEnabledStore? resumeStore,
-    FakeTextToSpeechService? tts,
+    FakeNarratorVoiceStore? voiceStore,
+    FakeFixedLinePlayer? linePlayer,
     FakeCameraPermissionRepository? cameraPermissionRepo,
     FakeNotificationPermissionRepository? notificationPermissionRepo,
     FakeNotificationPrivacyStore? notificationPrivacyStore,
@@ -51,10 +41,7 @@ void main() {
     FakeUsageRepository? usageRepository,
     String appVersion = '1.0.0',
   }) {
-    final speed = speedStore ?? FakeDefaultReadingSpeedStore();
-    final voice = voiceStore ?? FakeDefaultReadingVoiceStore();
-    final resume = resumeStore ?? FakeResumeReadingEnabledStore();
-    final ttsService = tts ?? FakeTextToSpeechService();
+    final voice = voiceStore ?? FakeNarratorVoiceStore();
     final cameraPermission =
         cameraPermissionRepo ??
         FakeCameraPermissionRepository(status: PermissionOutcome.granted);
@@ -68,17 +55,9 @@ void main() {
     final settings = settingsRepository ?? FakeAppSettingsRepository();
     final usage = usageRepository ?? FakeUsageRepository();
     final cubit = SettingsCubit(
-      getDefaultReadingSpeed: GetDefaultReadingSpeed(speed),
-      setDefaultReadingSpeed: SetDefaultReadingSpeed(speed),
-      getDefaultReadingVoice: GetDefaultReadingVoice(voice),
-      getResumeReadingEnabled: GetResumeReadingEnabled(resume),
-      setResumeReadingEnabled: SetResumeReadingEnabled(resume),
-      previewDefaultVoice: PreviewDefaultVoice(
-        ttsService,
-        const SelectVoiceForReading(),
-      ),
-      stopVoicePreview: StopVoicePreview(ttsService),
-      watchVoicePreviewEvents: WatchVoicePreviewEvents(ttsService),
+      getNarratorVoice: GetNarratorVoice(voice),
+      setNarratorVoice: SetNarratorVoice(voice),
+      speakFixedLine: speakerThrough(linePlayer ?? FakeFixedLinePlayer()),
       getCameraPermission: GetCameraPermission(cameraPermission),
       openPermissionSettings: OpenPermissionSettings(cameraPermission),
       getNotificationPermission: GetNotificationPermission(
@@ -106,14 +85,11 @@ void main() {
       ),
     );
     addTearDown(cubit.close);
-    addTearDown(ttsService.dispose);
     return cubit;
   }
 
   const readyDefaults = SettingsReady(
-    defaultReadingSpeed: ReadingSpeed.normal,
-    defaultReadingVoice: null,
-    resumeReadingEnabled: true,
+    narratorVoice: NarratorVoice.female,
     cameraPermission: PermissionOutcome.granted,
     notificationPermission: PermissionOutcome.granted,
     hideSensitiveNotificationDetails: true,
@@ -133,210 +109,92 @@ void main() {
     expect(cubit.state, readyDefaults);
   });
 
-  group('audio prefs (F11-T07)', () {
-    test(
-      'load() reflects a persisted speed, voice and resume choice',
-      () async {
-        const voice = TtsVoice(name: 'Maged', locale: 'ar-EG');
-        final cubit = buildCubit(
-          speedStore: FakeDefaultReadingSpeedStore(ReadingSpeed.faster),
-          voiceStore: FakeDefaultReadingVoiceStore(voice),
-          resumeStore: FakeResumeReadingEnabledStore(false),
-          tts: FakeTextToSpeechService(voices: const [voice]),
-        );
-
-        await cubit.load();
-
-        expect(
-          cubit.state,
-          readyDefaults.copyWith(
-            defaultReadingSpeed: ReadingSpeed.faster,
-            defaultReadingVoice: voice,
-            resumeReadingEnabled: false,
-          ),
-        );
-      },
+  group('the reading voice', () {
+    final femalePreview = VoiceLine.voicePreview.assetPathIn(
+      NarratorVoice.female,
     );
+    final malePreview = VoiceLine.voicePreview.assetPathIn(NarratorVoice.male);
 
-    test('setDefaultReadingSpeed() emits and persists', () async {
-      final store = FakeDefaultReadingSpeedStore();
-      final cubit = buildCubit(speedStore: store);
+    NarratorVoice? previewing(SettingsCubit cubit) =>
+        (cubit.state as SettingsReady).previewingVoice;
+
+    test('choosing a voice shows it and persists it', () async {
+      final store = FakeNarratorVoiceStore();
+      final cubit = buildCubit(voiceStore: store);
       await cubit.load();
 
-      await cubit.setDefaultReadingSpeed(ReadingSpeed.slower);
+      await cubit.chooseNarratorVoice(NarratorVoice.male);
 
       expect(
         cubit.state,
-        readyDefaults.copyWith(defaultReadingSpeed: ReadingSpeed.slower),
+        readyDefaults.copyWith(narratorVoice: NarratorVoice.male),
       );
-      expect(await store.readSpeed(), ReadingSpeed.slower);
+      expect(store.voice, NarratorVoice.male);
     });
 
-    test('setDefaultReadingSpeed() before load() is a no-op', () async {
-      final store = FakeDefaultReadingSpeedStore();
-      final cubit = buildCubit(speedStore: store);
-
-      await cubit.setDefaultReadingSpeed(ReadingSpeed.slower);
-
-      expect(cubit.state, const SettingsLoading());
-      expect(await store.readSpeed(), isNull);
-    });
-
-    test('setResumeReadingEnabled() emits and persists', () async {
-      final store = FakeResumeReadingEnabledStore();
-      final cubit = buildCubit(resumeStore: store);
+    test('a preview plays its own voice and does not choose it', () async {
+      final player = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+      final cubit = buildCubit(linePlayer: player);
       await cubit.load();
 
-      await cubit.setResumeReadingEnabled(false);
+      final played = cubit.previewVoice(NarratorVoice.male);
+      await pumpEventQueue();
+      expect(previewing(cubit), NarratorVoice.male);
 
-      expect(cubit.state, readyDefaults.copyWith(resumeReadingEnabled: false));
-      expect(await store.readEnabled(), isFalse);
+      player.playToEndGate!.complete();
+
+      expect(await played, isTrue);
+      expect(player.played, [malePreview]);
+      expect(cubit.state, readyDefaults);
     });
 
-    test('previewVoice() speaks the sample and reports success', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
+    test('starting one preview takes over from the other', () async {
+      final player = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+      final cubit = buildCubit(linePlayer: player);
       await cubit.load();
 
-      final played = await cubit.previewVoice(_ar);
+      final first = cubit.previewVoice(NarratorVoice.female);
+      await pumpEventQueue();
+      final firstGate = player.playToEndGate!;
+      player.playToEndGate = Completer<void>();
+      final second = cubit.previewVoice(NarratorVoice.male);
+      firstGate.complete();
 
-      expect(played, isTrue);
-      expect(tts.spoken, [_ar.settingsAudioPreviewSample]);
+      expect(await first, isTrue);
+      await pumpEventQueue();
+      expect(previewing(cubit), NarratorVoice.male);
+      expect(player.played, [femalePreview, malePreview]);
+
+      player.playToEndGate!.complete();
+      await second;
     });
 
     test(
-      'previewVoice() reports a failure rather than swallowing it',
+      'stopping a preview silences it without reporting a failure',
       () async {
-        final tts = FakeTextToSpeechService(speakFails: true);
-        final cubit = buildCubit(tts: tts);
+        final player = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+        final cubit = buildCubit(linePlayer: player);
         await cubit.load();
+        final played = cubit.previewVoice(NarratorVoice.female);
+        await pumpEventQueue();
 
-        final played = await cubit.previewVoice(_ar);
+        await cubit.stopVoicePreview();
 
-        expect(played, isFalse);
+        expect(player.playing, isNull);
+        expect(previewing(cubit), isNull);
+        expect(await played, isTrue);
       },
     );
 
-    test('previewVoice() before load() is a no-op', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-
-      final played = await cubit.previewVoice(_ar);
-
-      expect(played, isFalse);
-      expect(tts.spoken, isEmpty);
-    });
-
-    // F31. The sample now says what the app does and runs about twenty
-    // seconds, and it speaks straight to the engine rather than through the
-    // reading queue — so the row has to be able to cut it short.
-    test('previewVoice() marks the sample as playing', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
+    test('a preview that cannot play reports it', () async {
+      final cubit = buildCubit(
+        linePlayer: FakeFixedLinePlayer()
+          ..failure = const AudioPlaybackFailure(),
+      );
       await cubit.load();
 
-      await cubit.previewVoice(_ar);
-
-      expect((cubit.state as SettingsReady).voicePreviewPlaying, isTrue);
-    });
-
-    test('the engine finishing the sample clears the flag', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-      await cubit.previewVoice(_ar);
-
-      tts.emitEvent(const TtsCompleted());
-      await Future<void>.delayed(Duration.zero);
-
-      // Nothing else could say when it ended: `speak` answers when the
-      // engine accepts the utterance, not when it stops talking (F30-T09).
-      expect((cubit.state as SettingsReady).voicePreviewPlaying, isFalse);
-    });
-
-    test('an engine failure mid-sample clears it too', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-      await cubit.previewVoice(_ar);
-
-      tts.emitEvent(const TtsFailed());
-      await Future<void>.delayed(Duration.zero);
-
-      expect((cubit.state as SettingsReady).voicePreviewPlaying, isFalse);
-    });
-
-    test('a sample the engine refuses is never marked as playing', () async {
-      final tts = FakeTextToSpeechService(speakFails: true);
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-
-      await cubit.previewVoice(_ar);
-
-      expect((cubit.state as SettingsReady).voicePreviewPlaying, isFalse);
-    });
-
-    test(
-      'stopVoicePreview() silences the engine and lowers the flag',
-      () async {
-        final tts = FakeTextToSpeechService();
-        final cubit = buildCubit(tts: tts);
-        await cubit.load();
-        await cubit.previewVoice(_ar);
-
-        final stopped = await cubit.stopVoicePreview();
-
-        expect(stopped, isTrue);
-        expect(tts.stopCount, 1);
-        expect((cubit.state as SettingsReady).voicePreviewPlaying, isFalse);
-      },
-    );
-
-    test('a stop the engine refuses is reported, not swallowed', () async {
-      final tts = FakeTextToSpeechService(stopFails: true);
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-      await cubit.previewVoice(_ar);
-
-      final stopped = await cubit.stopVoicePreview();
-
-      // The engine may still be talking — the screen says so. But the row
-      // stops offering «إيقاف», since it has already been asked once.
-      expect(stopped, isFalse);
-      expect((cubit.state as SettingsReady).voicePreviewPlaying, isFalse);
-    });
-
-    test('stopVoicePreview() before load() is a no-op', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-
-      expect(await cubit.stopVoicePreview(), isFalse);
-      expect(tts.stopCount, 0);
-    });
-
-    test('leaving the screen silences a sample still playing', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-      await cubit.previewVoice(_ar);
-
-      await cubit.close();
-      await Future<void>.delayed(Duration.zero);
-
-      // Before F31 the sample played on after the screen was gone, with
-      // nothing left on screen to stop it.
-      expect(tts.stopCount, 1);
-    });
-
-    test('leaving the screen with nothing playing stops nothing', () async {
-      final tts = FakeTextToSpeechService();
-      final cubit = buildCubit(tts: tts);
-      await cubit.load();
-
-      await cubit.close();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(tts.stopCount, 0);
+      expect(await cubit.previewVoice(NarratorVoice.female), isFalse);
+      expect(previewing(cubit), isNull);
     });
   });
 

@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../cubit/paper_waiting_cubit.dart';
+import '../cubit/paper_waiting_state.dart';
 
 const double _paperWidth = 190;
 const double _paperHeight = 250;
@@ -28,7 +31,16 @@ class PaperWaitingScreen extends StatelessWidget {
               children: [
                 const _WaitingPaper(),
                 const SizedBox(height: 40),
-                _WaitingVoice(sentence: context.strings.paperWaitingSentence),
+                BlocBuilder<PaperWaitingCubit, PaperWaitingState>(
+                  buildWhen: (_, current) => current is PaperWaitingInProgress,
+                  builder: (context, state) => _WaitingVoice(
+                    sentence: context.strings.paperWaitingSentence,
+                    speaksLine: switch (state) {
+                      PaperWaitingInProgress(:final speaksLine) => speaksLine,
+                      _ => false,
+                    },
+                  ),
+                ),
               ],
             ),
           ),
@@ -201,9 +213,10 @@ class _ScanLineState extends State<_ScanLine>
 }
 
 class _WaitingVoice extends StatelessWidget {
-  const _WaitingVoice({required this.sentence});
+  const _WaitingVoice({required this.sentence, required this.speaksLine});
 
   final String sentence;
+  final bool speaksLine;
 
   @override
   Widget build(BuildContext context) {
@@ -211,8 +224,7 @@ class _WaitingVoice extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const _VoiceCapsule(),
-        const SizedBox(height: 14),
+        if (speaksLine) ...[const _VoiceCapsule(), const SizedBox(height: 14)],
         Text(
           sentence,
           textAlign: TextAlign.center,

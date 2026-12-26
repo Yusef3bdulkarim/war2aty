@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
+import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/entities/unit_rect.dart';
@@ -12,8 +12,10 @@ import 'package:war2aty/features/capture/domain/usecases/crop_image.dart';
 import 'package:war2aty/features/capture/domain/usecases/rotate_image.dart';
 import 'package:war2aty/features/capture/presentation/cubit/image_preview_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/image_preview_state.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../support/fakes.dart';
+import '../../support/voice_fakes.dart';
 
 const _source = CapturedPhoto('/tmp/original.jpg');
 
@@ -22,6 +24,7 @@ ImagePreviewCubit cubitFor(
   FakeImageCropper? cropper,
   FakeCaptureFileCleanup? cleanup,
   FakeFixedLinePlayer? linePlayer,
+  int explainedPapers = 0,
 }) {
   final c = cleanup ?? FakeCaptureFileCleanup();
   return ImagePreviewCubit(
@@ -30,8 +33,9 @@ ImagePreviewCubit cubitFor(
     cropImage: CropImage(cropper ?? FakeImageCropper()),
     cleanupFiles: CleanupCaptureFiles(c),
     reminder: RemindWithFixedLine(
-      SpeakFixedLine(linePlayer ?? FakeFixedLinePlayer()),
+      speakerThrough(linePlayer ?? FakeFixedLinePlayer()),
     ),
+    spokenGuidance: guidanceAfter(explainedPapers: explainedPapers),
   );
 }
 
@@ -538,7 +542,8 @@ void main() {
 
         async.elapse(const Duration(minutes: 1));
         expect(player.played, [
-          for (var i = 0; i < 3; i++) VoiceLine.cropContinue.assetPath,
+          for (var i = 0; i < 3; i++)
+            VoiceLine.cropContinue.assetPathIn(NarratorVoice.female),
         ]);
 
         unawaited(cubit.close());
@@ -575,7 +580,9 @@ void main() {
         async.flushMicrotasks();
         async.elapse(const Duration(minutes: 1));
 
-        expect(player.played, [VoiceLine.cropContinue.assetPath]);
+        expect(player.played, [
+          VoiceLine.cropContinue.assetPathIn(NarratorVoice.female),
+        ]);
 
         unawaited(cubit.close());
         async.flushMicrotasks();
@@ -602,6 +609,26 @@ void main() {
     });
   });
 
+  group('ImagePreviewCubit once the user has learned the step', () {
+    test('neither says nor repeats crop_continue', () {
+      fakeAsync((async) {
+        final player = FakeFixedLinePlayer();
+        final cubit = cubitFor(
+          FakeImageRotator(),
+          linePlayer: player,
+          explainedPapers: SpokenGuidance.papersUntilLearned,
+        );
+        async.elapse(const Duration(minutes: 1));
+
+        expect(player.played, isEmpty);
+        expect(cubit.state.speaksGuidance, isFalse);
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
   group('ImagePreviewCubit crop_continue (F39-T18)', () {
     test('speaks crop_continue on open', () async {
       final player = FakeFixedLinePlayer();
@@ -609,7 +636,9 @@ void main() {
       addTearDown(cubit.close);
       await pumpEventQueue();
 
-      expect(player.played, [VoiceLine.cropContinue.assetPath]);
+      expect(player.played, [
+        VoiceLine.cropContinue.assetPathIn(NarratorVoice.female),
+      ]);
     });
 
     test('stops the line when the user taps «كمّل»', () async {
@@ -660,13 +689,16 @@ void main() {
         final player = FakeFixedLinePlayer();
         final cubit = cubitFor(FakeImageRotator(), linePlayer: player);
         await pumpEventQueue();
-        final waitingScreenLine = SpeakFixedLine(player);
+        final waitingScreenLine = speakerThrough(player);
         unawaited(waitingScreenLine.playToEnd(VoiceLine.waitingReading));
         await pumpEventQueue();
 
         await cubit.close();
 
-        expect(player.playing, VoiceLine.waitingReading.assetPath);
+        expect(
+          player.playing,
+          VoiceLine.waitingReading.assetPathIn(NarratorVoice.female),
+        );
       },
     );
 
@@ -678,7 +710,7 @@ void main() {
         await pumpEventQueue();
         var waitingLineFinished = false;
         unawaited(
-          SpeakFixedLine(player)
+          speakerThrough(player)
               .playToEnd(VoiceLine.waitingReading)
               .then((_) => waitingLineFinished = true),
         );

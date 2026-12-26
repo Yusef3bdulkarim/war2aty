@@ -12,7 +12,6 @@ import 'package:war2aty/core/papers/paper_todo.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
@@ -20,6 +19,7 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dar
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_state.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/widgets/paper_voice_starter.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 
@@ -49,7 +49,7 @@ void main() {
     WatchPaper(papers),
     LoadPaperImage(FakePaperImageStore()),
     RecordPaperReading(papers),
-    SpeakFixedLine(screenLinePlayer),
+    speakerThrough(screenLinePlayer),
     paperId: 'p1',
     fresh: fresh,
   );
@@ -271,7 +271,9 @@ void main() {
 
       await finishRead(tester);
 
-      expect(screenLinePlayer.played, [VoiceLine.explainPartial.assetPath]);
+      expect(screenLinePlayer.played, [
+        VoiceLine.explainPartial.assetPathIn(NarratorVoice.female),
+      ]);
     });
 
     testWidgets('stays silent for a fresh success paper', (tester) async {
@@ -332,7 +334,7 @@ void main() {
       ttsSettings = FakeSystemTtsSettings();
       tts = FakeTextToSpeechService();
       failureCubit = PaperVoiceFailureCubit(
-        SpeakFixedLine(linePlayer),
+        speakerThrough(linePlayer),
         OpenSystemTtsSettings(ttsSettings, tts),
       );
     });
@@ -362,7 +364,9 @@ void main() {
       papers.emitPaper(savedPaperWith());
       await settle(tester);
 
-      expect(linePlayer.played, [VoiceLine.voiceFailed.assetPath]);
+      expect(linePlayer.played, [
+        VoiceLine.voiceFailed.assetPathIn(NarratorVoice.female),
+      ]);
     });
 
     testWidgets(
@@ -376,7 +380,9 @@ void main() {
         await settle(tester);
         await tester.pumpAndSettle();
 
-        expect(linePlayer.played, [VoiceLine.noArabicVoice.assetPath]);
+        expect(linePlayer.played, [
+          VoiceLine.noArabicVoice.assetPathIn(NarratorVoice.female),
+        ]);
         expect(find.text(_ar.audioReaderNoArabicVoiceTitle), findsOneWidget);
         expect(find.text(_ar.audioReaderNoArabicVoiceAction), findsOneWidget);
 

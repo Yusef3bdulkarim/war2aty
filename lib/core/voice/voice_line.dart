@@ -1,13 +1,13 @@
+import '../../features/voice/domain/entities/narrator_voice.dart';
+
 /// The fixed spoken UI lines, bundled as audio assets (F37-T20).
 ///
 /// Every important message in a non-reader's app has to be *heard*, not read.
-/// If these were spoken by Gemini Live or by device TTS at the moment they
+/// If these were spoken by a service or by device TTS at the moment they
 /// appear, each one would be silent in exactly the situation that produces it:
 /// the user with no connection reaches the offline screen and hears nothing,
 /// and the user with no Arabic voice installed reaches the failure screen and
-/// hears nothing. So they are generated once — by
-/// `supabase/tools/generate-voice-lines.ts`, in the same Live voice a paper is
-/// read in — and shipped inside the APK.
+/// hears nothing.
 ///
 /// The Arabic for each line lives in `docs/features/F37-voice-lines.md`, which
 /// the generator reads. That table is the source of truth for the wording; this
@@ -58,15 +58,20 @@ enum VoiceLine {
   /// Camera permission denied: a dead end, and unreadable without this line.
   cameraPermission('camera_permission'),
 
-  explainPartial('explain_partial');
+  explainPartial('explain_partial'),
+
+  voicePreview('voice_preview');
 
   const VoiceLine(this.id);
 
   /// The id in `docs/features/F37-voice-lines.md`, and the asset's basename.
   final String id;
 
-  /// Where the generator writes this line, and where `just_audio` loads it.
-  String get assetPath => '$assetDirectory/$id.m4a';
+  String assetPathIn(NarratorVoice voice) =>
+      '${assetDirectoryOf(voice)}/$id.m4a';
+
+  static String assetDirectoryOf(NarratorVoice voice) =>
+      '$assetDirectory/${voice.name}';
 
   /// The directory every fixed line is bundled under.
   static const String assetDirectory = 'assets/voice_lines';

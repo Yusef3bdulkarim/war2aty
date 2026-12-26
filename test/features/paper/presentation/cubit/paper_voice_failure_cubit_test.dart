@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../../support/fakes.dart';
+import '../../../../support/voice_fakes.dart';
 
 void main() {
   late FakeFixedLinePlayer player;
@@ -18,7 +19,7 @@ void main() {
     ttsSettings = FakeSystemTtsSettings();
     tts = FakeTextToSpeechService();
     cubit = PaperVoiceFailureCubit(
-      SpeakFixedLine(player),
+      speakerThrough(player),
       OpenSystemTtsSettings(ttsSettings, tts),
     );
   });
@@ -30,13 +31,17 @@ void main() {
   test('speaks no_arabic_voice for a NoArabicVoiceFailure', () async {
     await cubit.speakFor(const NoArabicVoiceFailure());
 
-    expect(player.played, [VoiceLine.noArabicVoice.assetPath]);
+    expect(player.played, [
+      VoiceLine.noArabicVoice.assetPathIn(NarratorVoice.female),
+    ]);
   });
 
   test('speaks voice_failed for every other failure', () async {
     await cubit.speakFor(const TtsFailure());
 
-    expect(player.played, [VoiceLine.voiceFailed.assetPath]);
+    expect(player.played, [
+      VoiceLine.voiceFailed.assetPathIn(NarratorVoice.female),
+    ]);
   });
 
   test('says whether the system settings screen can be opened', () async {

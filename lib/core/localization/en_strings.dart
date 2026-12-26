@@ -539,37 +539,26 @@ final class EnStrings implements AppStrings {
   String get settingsAudioSection => 'Audio & reading';
 
   @override
-  String get settingsAudioSpeedLabel => 'Default reading speed';
+  String get settingsVoiceFemale => 'Female voice';
 
   @override
-  String get settingsAudioVoiceLabel => 'Reading voice';
+  String get settingsVoiceMale => 'Male voice';
 
   @override
-  String get settingsAudioVoiceDescription =>
-      'Available voices depend on your phone\'s own settings.';
+  String get settingsVoiceChosen => 'Selected';
 
   @override
-  String get settingsAudioVoiceDefault => 'Default voice';
+  String get settingsVoiceListen => 'Listen';
 
   @override
-  String get settingsAudioPreviewLabel => 'Preview voice';
-
-  @override
-  String get settingsAudioPreviewSample => 'Welcome to the Waraqti app.';
+  String get settingsVoiceStop => 'Stop';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
       'Could not play the voice sample right now.';
 
   @override
-  String get settingsAudioPreviewStopLabel => 'Stop the preview';
-
-  @override
-  String get settingsAudioPreviewStopFailedFeedback =>
-      'Could not stop the voice sample right now.';
-
-  @override
-  String get settingsAudioResumeLabel => 'Resume reading from last position';
+  String get settingsAudioSpeedLabel => 'Reading speed';
 
   // Permissions (F11-T08)
   @override

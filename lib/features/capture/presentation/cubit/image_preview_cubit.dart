@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/voice/usecases/remind_with_fixed_line.dart';
+import '../../../../core/voice/usecases/spoken_guidance.dart';
 import '../../../../core/voice/voice_line.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/entities/unit_rect.dart';
@@ -26,13 +27,15 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
     required CropImage cropImage,
     required CleanupCaptureFiles cleanupFiles,
     required RemindWithFixedLine reminder,
+    required SpokenGuidance spokenGuidance,
   }) : _source = source,
        _rotate = rotate,
        _cropImage = cropImage,
        _cleanupFiles = cleanupFiles,
        _reminder = reminder,
+       _spokenGuidance = spokenGuidance,
        super(const ImagePreviewReady(0)) {
-    _reminder.start(VoiceLine.cropContinue);
+    unawaited(_guideUntilLearned());
   }
 
   /// The image the user acquired (camera or gallery) before any rotation.
@@ -41,6 +44,7 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
   final CropImage _cropImage;
   final CleanupCaptureFiles _cleanupFiles;
   final RemindWithFixedLine _reminder;
+  final SpokenGuidance _spokenGuidance;
 
   /// Path of the rotated file produced by [confirm], when the rotation differs
   /// from the source. Tracked so [close] can delete it alongside the source.
@@ -53,13 +57,33 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
   String? _croppedPath;
 
   bool _filesTransferred = false;
+  bool _leaving = false;
+
+  Future<void> _guideUntilLearned() async {
+    final isNeeded = await _spokenGuidance.isNeeded();
+    final current = state;
+    if (!isNeeded || _leaving || current is! ImagePreviewReady) return;
+    emit(
+      ImagePreviewReady(
+        current.quarterTurns,
+        cropRect: current.cropRect,
+        speaksGuidance: true,
+      ),
+    );
+    _reminder.start(VoiceLine.cropContinue);
+  }
 
   /// Turns the image 90° clockwise. Ignored while a confirm is in flight so the
   /// rotation cannot change under the export. Resets the crop rect to full
   /// extents rather than remapping it across the turn (F15 locked decision #7).
   void rotateClockwise() {
     if (isClosed || state is ImagePreviewProcessing) return;
-    emit(ImagePreviewReady((state.quarterTurns + 1) % 4));
+    emit(
+      ImagePreviewReady(
+        (state.quarterTurns + 1) % 4,
+        speaksGuidance: state.speaksGuidance,
+      ),
+    );
   }
 
   /// Stores the crop rect the user set by dragging the preview screen's
@@ -79,7 +103,13 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
       _ => null,
     };
     if (turns == null) return;
-    emit(ImagePreviewReady(turns, cropRect: rect));
+    emit(
+      ImagePreviewReady(
+        turns,
+        cropRect: rect,
+        speaksGuidance: state.speaksGuidance,
+      ),
+    );
   }
 
   /// Bakes rotation and crop into a file and hands it on.
@@ -186,6 +216,7 @@ final class ImagePreviewCubit extends Cubit<ImagePreviewState> {
 
   @override
   Future<void> close() async {
+    _leaving = true;
     await _reminder.stop();
     // When the confirmed photo was handed off to the explain pipeline, its
     // own cleanup already ran in handOffToExplain() — repeating it here would

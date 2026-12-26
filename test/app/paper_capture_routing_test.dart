@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
+import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
@@ -26,7 +28,6 @@ import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
@@ -52,11 +53,11 @@ import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.
 import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
-import 'package:war2aty/features/paper/presentation/cubit/paper_speed_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/voice_fakes.dart';
 import '../support/voice_playback_rig.dart';
 
 const _ar = ArStrings();
@@ -91,6 +92,7 @@ void main() {
       ),
       SyncDailyUsage(usage),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
+      guidanceAfter(explainedPapers: 0),
       _SilentLogger(),
     );
 
@@ -112,18 +114,20 @@ void main() {
           rotate: RotateImage(FakeImageRotator()),
           cropImage: CropImage(FakeImageCropper()),
           cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
-          reminder: RemindWithFixedLine(SpeakFixedLine(FakeFixedLinePlayer())),
+          reminder: RemindWithFixedLine(speakerThrough(FakeFixedLinePlayer())),
+          spokenGuidance: guidanceAfter(explainedPapers: 0),
         ),
       )
       ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
         (kind, _) => PaperFailureCubit(
           kind: kind,
-          reminder: RemindWithFixedLine(SpeakFixedLine(FakeFixedLinePlayer())),
+          reminder: RemindWithFixedLine(speakerThrough(FakeFixedLinePlayer())),
         ),
       )
       ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
         (photo, _) => PaperWaitingCubit(
-          speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
+          spokenGuidance: guidanceAfter(explainedPapers: 0),
           runner: getIt(),
           photo: photo,
         ),
@@ -148,7 +152,7 @@ void main() {
           WatchPaper(FakePapersRepository()),
           LoadPaperImage(FakePaperImageStore()),
           RecordPaperReading(FakePapersRepository()),
-          SpeakFixedLine(FakeFixedLinePlayer()),
+          speakerThrough(FakeFixedLinePlayer()),
           paperId: paperId,
           fresh: fresh,
         ),
@@ -163,21 +167,14 @@ void main() {
       })
       ..registerFactory<PaperVoiceFailureCubit>(
         () => PaperVoiceFailureCubit(
-          SpeakFixedLine(FakeFixedLinePlayer()),
+          speakerThrough(FakeFixedLinePlayer()),
           OpenSystemTtsSettings(
             FakeSystemTtsSettings(),
             FakeTextToSpeechService(),
           ),
         ),
-      )
-      ..registerFactory<PaperSpeedCubit>(() {
-        final store = FakeDefaultReadingSpeedStore();
-        return PaperSpeedCubit(
-          GetDefaultReadingSpeed(store),
-          SetDefaultReadingSpeed(store),
-          const NextReadingSpeed(),
-        );
-      });
+      );
+    final speedStore = FakeDefaultReadingSpeedStore();
 
     final onboarding = OnboardingCubit(
       hasSeenOnboarding: HasSeenOnboarding(
@@ -191,12 +188,19 @@ void main() {
 
     final router = createAppRouter(onboardingGate: onboarding);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.light(),
-        locale: AppLocalizations.arabic,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.delegates,
-        routerConfig: router,
+      BlocProvider<ReadingSpeedCubit>(
+        create: (_) => ReadingSpeedCubit(
+          GetDefaultReadingSpeed(speedStore),
+          SetDefaultReadingSpeed(speedStore),
+          const NextReadingSpeed(),
+        ),
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          locale: AppLocalizations.arabic,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

@@ -533,37 +533,26 @@ final class ArStrings implements AppStrings {
   String get settingsAudioSection => 'الصوت والقراءة';
 
   @override
-  String get settingsAudioSpeedLabel => 'سرعة القراءة الافتراضية';
+  String get settingsVoiceFemale => 'صوت ست';
 
   @override
-  String get settingsAudioVoiceLabel => 'صوت القراءة';
+  String get settingsVoiceMale => 'صوت راجل';
 
   @override
-  String get settingsAudioVoiceDescription =>
-      'الأصوات المتاحة حسب إعدادات الموبايل.';
+  String get settingsVoiceChosen => 'مختار';
 
   @override
-  String get settingsAudioVoiceDefault => 'الصوت الافتراضي';
+  String get settingsVoiceListen => 'اسمع';
 
   @override
-  String get settingsAudioPreviewLabel => 'تجربة الصوت';
-
-  @override
-  String get settingsAudioPreviewSample => 'أهلًا بيك في تطبيق ورقتي.';
+  String get settingsVoiceStop => 'وقّف';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
       'تعذّر تشغيل عينة الصوت الآن.';
 
   @override
-  String get settingsAudioPreviewStopLabel => 'إيقاف التجربة';
-
-  @override
-  String get settingsAudioPreviewStopFailedFeedback =>
-      'تعذّر إيقاف عينة الصوت الآن.';
-
-  @override
-  String get settingsAudioResumeLabel => 'استكمال القراءة من آخر مكان';
+  String get settingsAudioSpeedLabel => 'سرعة القراءة';
 
   // Permissions (F11-T08)
   @override

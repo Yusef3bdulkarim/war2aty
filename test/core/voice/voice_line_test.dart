@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 /// F37-T20 · The fixed spoken lines, held to id ↔ line parity in **both**
 /// directions.
@@ -17,12 +18,12 @@ import 'package:war2aty/core/voice/voice_line.dart';
 /// 1. `docs/features/F37-voice-lines.md` — the owner's Arabic, and what the
 ///    generator reads.
 /// 2. [VoiceLine] — the set of lines the app can speak.
-/// 3. `assets/voice_lines/*.m4a` — the generated files, plus the `pubspec`
+/// 3. `assets/voice_lines/{female,male}/*.m4a` — the generated files, plus the `pubspec`
 ///    declaration that puts them in the bundle. A file that exists in the repo
 ///    but is not declared is not in the APK, and fails at runtime exactly like
 ///    a missing one.
 ///
-/// The table is parsed the same way `generate-voice-lines.ts` parses it: a row
+/// The table is parsed the same way `generate-fixed-lines.ts` parses it: a row
 /// whose second cell is a backticked snake_case id. Keeping the two parsers
 /// shaped alike means a table the test accepts is a table the generator will
 /// read.
@@ -139,107 +140,96 @@ void main() {
   });
 
   group('asset paths', () {
-    test('are built from the id, not the Dart constant name', () {
-      // Renaming a Dart constant must not be able to move a file path.
-      for (final line in VoiceLine.values) {
-        expect(line.assetPath, '${VoiceLine.assetDirectory}/${line.id}.m4a');
-      }
-    });
-
-    test('are unique', () {
-      final paths = VoiceLine.values.map((line) => line.assetPath).toSet();
-      expect(paths.length, VoiceLine.values.length);
-    });
-
-    test('all sit under one directory', () {
-      for (final line in VoiceLine.values) {
-        expect(line.assetPath, startsWith('${VoiceLine.assetDirectory}/'));
+    test('are built from the voice and the id', () {
+      for (final voice in NarratorVoice.values) {
+        for (final line in VoiceLine.values) {
+          expect(
+            line.assetPathIn(voice),
+            'assets/voice_lines/${voice.name}/${line.id}.m4a',
+          );
+        }
       }
     });
   });
 
-  group('the bundled audio', () {
-    /// Every `.m4a` actually in the assets directory.
-    final files = Directory(VoiceLine.assetDirectory)
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.m4a'))
-        .toList();
-
-    String basename(File file) =>
-        file.path.split(RegExp(r'[/\\]')).last.replaceAll('.m4a', '');
-
-    test('every line has a file', () {
-      final present = files.map(basename).toSet();
-      final missing = VoiceLine.values
-          .where((line) => !present.contains(line.id))
-          .map((line) => line.id)
+  for (final voice in NarratorVoice.values) {
+    group('the bundled ${voice.name} audio', () {
+      final directory = VoiceLine.assetDirectoryOf(voice);
+      final files = Directory(directory)
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.m4a'))
           .toList();
-      expect(
-        missing,
-        isEmpty,
-        reason:
-            'these lines would play as silence on a screen whose user cannot '
-            'read it: $missing. Generate them with '
-            'supabase/tools/generate-voice-lines.ts --only=${missing.join(",")}',
-      );
-    });
 
-    test('every file belongs to a line', () {
-      final orphans = files
-          .map(basename)
-          .where((id) => VoiceLine.byId(id) == null)
-          .toList();
-      expect(
-        orphans,
-        isEmpty,
-        reason:
-            'these files ship in the APK and nothing can ever play them — a '
-            'renamed line leaves its old audio behind: $orphans',
-      );
-    });
+      String basename(File file) =>
+          file.path.split(RegExp(r'[/\\]')).last.replaceAll('.m4a', '');
 
-    test('no file is silence', () {
-      // A session can answer with a transcript and no audio: on 2026-11-14
-      // `docs_delete_done` came back verbatim and 257 bytes — a container
-      // header with nothing in it, which existence alone would have accepted.
-      // Every real line here is at least 1.5 s, i.e. several KB.
-      final empty = files
-          .where((f) => f.lengthSync() < 2048)
-          .map((f) => '${basename(f)} (${f.lengthSync()} bytes)')
-          .toList();
-      expect(
-        empty,
-        isEmpty,
-        reason: 'these files have no audio in them: $empty',
-      );
-    });
+      test('every line has a file', () {
+        final present = files.map(basename).toSet();
+        final missing = VoiceLine.values
+            .where((line) => !present.contains(line.id))
+            .map((line) => line.id)
+            .toList();
+        expect(
+          missing,
+          isEmpty,
+          reason:
+              'these lines would play as silence on a screen whose user cannot '
+              'read it: $missing. Generate them with '
+              'supabase/tools/generate-fixed-lines.ts --only=${missing.join(",")}',
+        );
+      });
 
-    test('the bundle stays inside its budget', () {
-      // D5 sized the feature at ~360 KB. Not a hard limit, but a line that
-      // doubles in length should be noticed here rather than in an APK report.
-      final total = files.fold<int>(0, (sum, f) => sum + f.lengthSync());
-      expect(
-        total,
-        lessThan(400 * 1024),
-        reason:
-            '${(total / 1024).round()} KB of fixed lines is past D5\'s '
-            '~360 KB budget',
-      );
-    });
+      test('every file belongs to a line', () {
+        final orphans = files
+            .map(basename)
+            .where((id) => VoiceLine.byId(id) == null)
+            .toList();
+        expect(
+          orphans,
+          isEmpty,
+          reason:
+              'these files ship in the APK and nothing can ever play them — a '
+              'renamed line leaves its old audio behind: $orphans',
+        );
+      });
 
-    test('the directory is declared in pubspec', () {
-      // A file in the repo that pubspec does not declare is not in the APK,
-      // and fails at runtime exactly like a missing one — but passes every
-      // assertion above.
-      final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(
-        pubspec,
-        contains('- ${VoiceLine.assetDirectory}/'),
-        reason:
-            'assets/voice_lines/ is not bundled, so every fixed line is '
-            'missing at runtime',
-      );
+      test('no file is silence', () {
+        final empty = files
+            .where((f) => f.lengthSync() < 2048)
+            .map((f) => '${basename(f)} (${f.lengthSync()} bytes)')
+            .toList();
+        expect(
+          empty,
+          isEmpty,
+          reason: 'these files have no audio in them: $empty',
+        );
+      });
+
+      test('the bundle stays inside its budget', () {
+        final total = files.fold<int>(0, (sum, f) => sum + f.lengthSync());
+        expect(
+          total,
+          lessThan(400 * 1024),
+          reason:
+              '${(total / 1024).round()} KB of fixed lines is past D5\'s '
+              '~360 KB budget',
+        );
+      });
+
+      test('the directory is declared in pubspec', () {
+        // A file in the repo that pubspec does not declare is not in the APK,
+        // and fails at runtime exactly like a missing one — but passes every
+        // assertion above.
+        final pubspec = File('pubspec.yaml').readAsStringSync();
+        expect(
+          pubspec,
+          contains('- $directory/'),
+          reason:
+              '$directory is not bundled, so every fixed line is '
+              'missing at runtime',
+        );
+      });
     });
-  });
+  }
 }

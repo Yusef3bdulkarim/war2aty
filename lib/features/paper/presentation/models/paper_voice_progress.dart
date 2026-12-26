@@ -31,6 +31,18 @@ final class PaperVoiceProgress {
     return PaperVoiceProgress(activeId: segmentId);
   }
 
+  factory PaperVoiceProgress.following(
+    PaperVoiceProgress shown,
+    VoicePlaybackState state,
+  ) {
+    final latest = PaperVoiceProgress.of(state);
+    final wouldStepBack =
+        state is VoicePlaybackStreaming &&
+        latest.activeId == shown.activeId &&
+        latest.fillFraction < shown.fillFraction;
+    return wouldStepBack ? shown : latest;
+  }
+
   final String? activeId;
   final double fillFraction;
 

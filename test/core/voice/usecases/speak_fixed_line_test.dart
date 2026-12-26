@@ -2,8 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
+
+import '../../../support/voice_fakes.dart';
 
 /// F37-T20 · `SpeakFixedLine`.
 ///
@@ -14,18 +18,20 @@ import 'package:war2aty/core/voice/voice_line.dart';
 /// screen that only wanted to speak.
 void main() {
   late _FakeFixedLinePlayer player;
+  late FakeNarratorVoiceStore voiceStore;
   late SpeakFixedLine speak;
 
   setUp(() {
     player = _FakeFixedLinePlayer();
-    speak = SpeakFixedLine(player);
+    voiceStore = FakeNarratorVoiceStore();
+    speak = SpeakFixedLine(player, GetNarratorVoice(voiceStore));
   });
 
   test('plays the asset path of the line it is given', () async {
     final result = await speak(VoiceLine.failOffline);
 
     expect(result.isOk, isTrue);
-    expect(player.played, ['assets/voice_lines/fail_offline.m4a']);
+    expect(player.played, ['assets/voice_lines/female/fail_offline.m4a']);
   });
 
   test(
@@ -39,10 +45,37 @@ void main() {
 
       expect(
         player.played,
-        VoiceLine.values.map((line) => line.assetPath).toList(),
+        VoiceLine.values
+            .map((line) => line.assetPathIn(NarratorVoice.female))
+            .toList(),
       );
     },
   );
+
+  test('follows the chosen voice from one line to the next', () async {
+    await speak(VoiceLine.failOffline);
+    voiceStore.voice = NarratorVoice.male;
+    await speak(VoiceLine.failOffline);
+
+    expect(player.played, [
+      'assets/voice_lines/female/fail_offline.m4a',
+      'assets/voice_lines/male/fail_offline.m4a',
+    ]);
+  });
+
+  test('a preview plays the asked voice, not the chosen one', () async {
+    await speak.playToEnd(VoiceLine.voicePreview, voice: NarratorVoice.male);
+
+    expect(player.played, ['assets/voice_lines/male/voice_preview.m4a']);
+  });
+
+  test('a line stopped before its voice is known is never played', () async {
+    final speaking = speak(VoiceLine.cropContinue);
+    await speak.stop();
+    await speaking;
+
+    expect(player.played, isEmpty);
+  });
 
   test('returns the player failure rather than throwing', () async {
     player.failure = const AudioPlaybackFailure();
@@ -78,7 +111,7 @@ void main() {
   });
 
   test('two instances on one player are different owners', () async {
-    final otherScreen = SpeakFixedLine(player);
+    final otherScreen = speakerThrough(player);
 
     await speak(VoiceLine.cropContinue);
     await otherScreen(VoiceLine.waitingReading);
@@ -90,7 +123,7 @@ void main() {
     final result = await speak.playToEnd(VoiceLine.waitingReading);
 
     expect(result.isOk, isTrue);
-    expect(player.played, ['assets/voice_lines/waiting_reading.m4a']);
+    expect(player.played, ['assets/voice_lines/female/waiting_reading.m4a']);
   });
 
   test('playToEnd returns the player failure rather than throwing', () async {

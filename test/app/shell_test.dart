@@ -17,14 +17,10 @@ import 'package:war2aty/core/accessibility/usecases/get_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/get_text_size.dart';
 import 'package:war2aty/core/accessibility/usecases/set_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/set_text_size.dart';
+import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/get_default_reading_voice.dart';
-import 'package:war2aty/core/audio/usecases/get_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/preview_default_voice.dart';
+import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/set_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/stop_voice_preview.dart';
-import 'package:war2aty/core/audio/usecases/watch_voice_preview_events.dart';
 import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
@@ -48,7 +44,8 @@ import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
-import 'package:war2aty/features/audio_reader/domain/usecases/select_voice_for_reading.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
@@ -73,6 +70,7 @@ import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
 import '../support/fakes.dart';
+import '../support/voice_fakes.dart';
 
 void main() {
   setUp(getIt.reset);
@@ -171,11 +169,16 @@ void main() {
           setHighContrast: SetHighContrast(store),
         );
       })
+      ..registerFactory<ReadingSpeedCubit>(() {
+        final store = FakeDefaultReadingSpeedStore();
+        return ReadingSpeedCubit(
+          GetDefaultReadingSpeed(store),
+          SetDefaultReadingSpeed(store),
+          const NextReadingSpeed(),
+        );
+      })
       ..registerFactory<SettingsCubit>(() {
-        final speedStore = FakeDefaultReadingSpeedStore();
-        final voiceStore = FakeDefaultReadingVoiceStore();
-        final resumeStore = FakeResumeReadingEnabledStore();
-        final tts = FakeTextToSpeechService();
+        final voiceStore = FakeNarratorVoiceStore();
         final cameraPermissions = FakeCameraPermissionRepository(
           status: PermissionOutcome.denied,
         );
@@ -188,17 +191,9 @@ void main() {
         final reminderScheduler = FakeReminderScheduler();
         final settingsRepository = FakeAppSettingsRepository();
         return SettingsCubit(
-          getDefaultReadingSpeed: GetDefaultReadingSpeed(speedStore),
-          setDefaultReadingSpeed: SetDefaultReadingSpeed(speedStore),
-          getDefaultReadingVoice: GetDefaultReadingVoice(voiceStore),
-          getResumeReadingEnabled: GetResumeReadingEnabled(resumeStore),
-          setResumeReadingEnabled: SetResumeReadingEnabled(resumeStore),
-          previewDefaultVoice: PreviewDefaultVoice(
-            tts,
-            const SelectVoiceForReading(),
-          ),
-          stopVoicePreview: StopVoicePreview(tts),
-          watchVoicePreviewEvents: WatchVoicePreviewEvents(tts),
+          getNarratorVoice: GetNarratorVoice(voiceStore),
+          setNarratorVoice: SetNarratorVoice(voiceStore),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
           getCameraPermission: GetCameraPermission(cameraPermissions),
           openPermissionSettings: OpenPermissionSettings(cameraPermissions),
           getNotificationPermission: GetNotificationPermission(

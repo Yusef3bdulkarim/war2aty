@@ -18,7 +18,6 @@ import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
@@ -42,6 +41,7 @@ import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/voice_fakes.dart';
 
 const _ar = ArStrings();
 const _photo = CapturedPhoto('/tmp/retry.jpg');
@@ -77,6 +77,7 @@ void main() {
       ),
       SyncDailyUsage(usage),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
+      guidanceAfter(explainedPapers: 0),
       _SilentLogger(),
     );
 
@@ -98,12 +99,13 @@ void main() {
       ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
         (kind, _) => PaperFailureCubit(
           kind: kind,
-          reminder: RemindWithFixedLine(SpeakFixedLine(FakeFixedLinePlayer())),
+          reminder: RemindWithFixedLine(speakerThrough(FakeFixedLinePlayer())),
         ),
       )
       ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
         (photo, _) => PaperWaitingCubit(
-          speakFixedLine: SpeakFixedLine(FakeFixedLinePlayer()),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
+          spokenGuidance: guidanceAfter(explainedPapers: 0),
           runner: getIt(),
           photo: photo,
         ),

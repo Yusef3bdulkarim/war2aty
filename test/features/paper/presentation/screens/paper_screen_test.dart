@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
+import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
@@ -22,16 +23,15 @@ import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
-import 'package:war2aty/features/paper/presentation/cubit/paper_speed_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import 'package:war2aty/features/paper/presentation/screens/paper_screen.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
+import '../../../../support/voice_fakes.dart';
 import '../../../../support/voice_playback_rig.dart';
 
 final Uint8List _onePxPng = Uint8List.fromList(const [
@@ -113,7 +113,7 @@ void main() {
   late FakeExternalLinkService dialerService;
   late PhoneDialerCubit dialerCubit;
   late FakeDefaultReadingSpeedStore speedStore;
-  late PaperSpeedCubit speedCubit;
+  late ReadingSpeedCubit speedCubit;
   late VoicePlaybackRig rig;
   late int backCount;
   late DateTime? remindedDate;
@@ -129,14 +129,14 @@ void main() {
       WatchPaper(papers),
       LoadPaperImage(images),
       RecordPaperReading(papers),
-      SpeakFixedLine(FakeFixedLinePlayer()),
+      speakerThrough(FakeFixedLinePlayer()),
       paperId: 'p1',
       fresh: true,
     );
     dialerService = FakeExternalLinkService();
     dialerCubit = PhoneDialerCubit(OpenPhoneDialer(dialerService));
     speedStore = FakeDefaultReadingSpeedStore();
-    speedCubit = PaperSpeedCubit(
+    speedCubit = ReadingSpeedCubit(
       GetDefaultReadingSpeed(speedStore),
       SetDefaultReadingSpeed(speedStore),
       const NextReadingSpeed(),
@@ -163,7 +163,7 @@ void main() {
         BlocProvider<PaperScreenCubit>.value(value: cubit),
         BlocProvider<PhoneDialerCubit>.value(value: dialerCubit),
         BlocProvider<VoicePlaybackCubit>.value(value: rig.cubit),
-        BlocProvider<PaperSpeedCubit>.value(value: speedCubit),
+        BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
       ],
       child: PaperScreen(
         onBack: () => backCount++,

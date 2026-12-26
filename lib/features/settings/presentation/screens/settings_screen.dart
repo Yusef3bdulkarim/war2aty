@@ -5,6 +5,7 @@ import '../../../../core/accessibility/high_contrast_cubit.dart';
 import '../../../../core/accessibility/text_size.dart';
 import '../../../../core/accessibility/text_size_cubit.dart';
 import '../../../../core/audio/reading_speed.dart';
+import '../../../../core/audio/reading_speed_cubit.dart';
 import '../../../../core/documents/document_category.dart';
 import '../../../../core/documents/document_category_style.dart';
 import '../../../../core/icons/stroke_icon.dart';
@@ -23,8 +24,10 @@ import '../../../../core/usage/daily_usage.dart';
 import '../../../../core/widgets/destructive_confirm_sheet.dart';
 import '../../../../core/widgets/settings_section.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../voice/domain/entities/narrator_voice.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
+import '../widgets/voice_and_speed_section.dart';
 
 // From `Waraqti.dc.html` → `isSettings`. The 64px top already accounts for
 // the status bar SafeArea applies for us, the same convention every other
@@ -35,18 +38,8 @@ const double _pageBottom = 108;
 const double _headerGapBelow = 20;
 
 /// Row keys so a test can target one specific toggle once more than one
-/// [Switch] is on the screen — the high-contrast row (F11-T06) and the
-/// resume-reading row below would otherwise both match `find.byType`.
+/// [Switch] is on the screen.
 const Key settingsHighContrastToggleKey = Key('settings-high-contrast-toggle');
-
-/// The resume-reading row (F11-T07) — the other toggle beside the one above.
-const Key settingsResumeReadingToggleKey = Key(
-  'settings-resume-reading-toggle',
-);
-
-/// The «تجربة الصوت» row (F11-T07), which also stops the sample (F31) — so a
-/// test can tap the one row through both of its states.
-const Key settingsAudioPreviewRowKey = Key('settings-audio-preview-row');
 
 /// The «فتح إعدادات الكاميرا» row (F11-T08).
 const Key settingsOpenCameraSettingsButtonKey = Key(
@@ -243,8 +236,7 @@ const double _rowLabelFontSize = 15;
 ///
 /// Reads the app-scoped [LocaleCubit] directly rather than routing through
 /// [SettingsCubit]: the locale is an app-wide concern shared with
-/// [MaterialApp], not a settings-screen-only value like the default reading
-/// speed.
+/// [MaterialApp], not a settings-screen-only value.
 class _LanguageSection extends StatelessWidget {
   const _LanguageSection();
 
@@ -697,6 +689,8 @@ class _PrivacySection extends StatelessWidget {
       if (!context.mounted) return;
       await context.read<HighContrastCubit>().load();
       if (!context.mounted) return;
+      await context.read<ReadingSpeedCubit>().load();
+      if (!context.mounted) return;
       context.read<LocaleCubit>().resetToDefault();
     }
     if (!context.mounted) return;
@@ -719,8 +713,8 @@ class _PrivacySection extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// Sheet layout constants, matching the design's pattern for option sheets —
-/// shared by every picker sheet on this screen (language, text size, reading
-/// speed, supported document types).
+/// shared by every picker sheet on this screen (language, text size,
+/// supported document types).
 const double _sheetRadius = 20;
 const double _sheetPaddingH = 20;
 const double _sheetPaddingTop = 24;
@@ -803,63 +797,25 @@ class _AccessibilitySection extends StatelessWidget {
   }
 }
 
-/// «الصوت والقراءة» — the default reading speed and voice (F11-T07), «تجربة
-/// الصوت», and the resume-reading toggle.
 class _AudioSection extends StatelessWidget {
   const _AudioSection();
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
-
     return BlocBuilder<SettingsCubit, SettingsState>(
       builder: (context, state) => switch (state) {
-        // Speed, «تجربة الصوت», resume — three rows (the voice picker was
-        // removed: most device voices are unsuitable for Arabic).
         SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 3),
-        SettingsReady(
-          :final defaultReadingSpeed,
-          :final resumeReadingEnabled,
-          :final voicePreviewPlaying,
-        ) =>
-          SettingsSection(
-            title: strings.settingsAudioSection,
-            rows: [
-              SettingsValueRow(
-                glyph: StrokeGlyph.clock,
-                label: strings.settingsAudioSpeedLabel,
-                value: defaultReadingSpeed.label,
-                onTap: () =>
-                    _showReadingSpeedPicker(context, defaultReadingSpeed),
-              ),
-              // One row, two jobs: it starts the sample and, while that is
-              // playing, stops it (F31). The sample says what the app does
-              // and runs about twenty seconds, so the row is the only way to
-              // cut it short — the preview speaks straight to the engine
-              // rather than through the mini-player. The label carries the
-              // state, never the colour alone (design rules).
-              SettingsActionRow(
-                key: settingsAudioPreviewRowKey,
-                glyph: voicePreviewPlaying
-                    ? StrokeGlyph.speaker
-                    : StrokeGlyph.play,
-                label: voicePreviewPlaying
-                    ? strings.settingsAudioPreviewStopLabel
-                    : strings.settingsAudioPreviewLabel,
-                onTap: () => voicePreviewPlaying
-                    ? _stopVoicePreview(context, strings)
-                    : _previewVoice(context, strings),
-              ),
-              SettingsToggleRow(
-                key: settingsResumeReadingToggleKey,
-                glyph: StrokeGlyph.resume,
-                label: strings.settingsAudioResumeLabel,
-                value: resumeReadingEnabled,
-                onChanged: (value) => context
-                    .read<SettingsCubit>()
-                    .setResumeReadingEnabled(value),
-              ),
-            ],
+        SettingsReady(:final narratorVoice, :final previewingVoice) =>
+          BlocBuilder<ReadingSpeedCubit, ReadingSpeed>(
+            builder: (context, speed) => VoiceAndSpeedSection(
+              chosenVoice: narratorVoice,
+              previewingVoice: previewingVoice,
+              speed: speed,
+              onChooseVoice: context.read<SettingsCubit>().chooseNarratorVoice,
+              onPreview: (voice) => _previewVoice(context, voice),
+              onStopPreview: context.read<SettingsCubit>().stopVoicePreview,
+              onChooseSpeed: context.read<ReadingSpeedCubit>().choose,
+            ),
           ),
       },
     );
@@ -1270,101 +1226,14 @@ Color _permissionStatusForeground(
   PermissionOutcome.permanentlyDenied => colors.error,
 };
 
-/// Plays «تجربة الصوت» and surfaces a failure — the one audio row that is
-/// not a persisted value, so it has no dedicated failure state of its own
-/// (no silent failures, CLAUDE.md §A3).
-Future<void> _previewVoice(BuildContext context, AppStrings strings) async {
-  final cubit = context.read<SettingsCubit>();
-  final played = await cubit.previewVoice(strings);
+Future<void> _previewVoice(BuildContext context, NarratorVoice voice) async {
+  final played = await context.read<SettingsCubit>().previewVoice(voice);
   if (played || !context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(content: Text(strings.settingsAudioPreviewFailedFeedback)),
-    );
-}
-
-/// Stops the sample part-way through (F31), and says so if the engine would
-/// not — it may still be talking, which is not something to leave the user to
-/// work out (no silent failures, CLAUDE.md §A3).
-Future<void> _stopVoicePreview(BuildContext context, AppStrings strings) async {
-  final cubit = context.read<SettingsCubit>();
-  final stopped = await cubit.stopVoicePreview();
-  if (stopped || !context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(strings.settingsAudioPreviewStopFailedFeedback)),
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Reading-speed picker sheet (F11-T07)
-// ---------------------------------------------------------------------------
-
-void _showReadingSpeedPicker(BuildContext context, ReadingSpeed current) {
-  showModalBottomSheet<void>(
-    context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
-    ),
-    backgroundColor: AppColors.of(context).card,
-    builder: (_) => _ReadingSpeedSheet(
-      current: current,
-      onSelected: (speed) {
-        context.read<SettingsCubit>().setDefaultReadingSpeed(speed);
-        Navigator.of(context).pop();
-      },
-    ),
-  );
-}
-
-class _ReadingSpeedSheet extends StatelessWidget {
-  const _ReadingSpeedSheet({required this.current, required this.onSelected});
-
-  final ReadingSpeed current;
-  final ValueChanged<ReadingSpeed> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final strings = context.strings;
-
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          _sheetPaddingH,
-          _sheetPaddingTop,
-          _sheetPaddingH,
-          _sheetPaddingBottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                strings.settingsAudioSpeedLabel,
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: AppTypography.bold,
-                  color: colors.ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: _sheetTitleGap),
-            for (final (index, speed) in ReadingSpeed.values.indexed) ...[
-              if (index > 0) const SizedBox(height: _optionGap),
-              _RadioOption(
-                title: speed.label,
-                selected: speed == current,
-                onTap: () => onSelected(speed),
-              ),
-            ],
-          ],
-        ),
+      SnackBar(
+        content: Text(context.strings.settingsAudioPreviewFailedFeedback),
       ),
     );
-  }
 }

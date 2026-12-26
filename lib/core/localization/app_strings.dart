@@ -385,40 +385,13 @@ abstract interface class AppStrings {
   /// The settings screen's «الصوت والقراءة» section (F11-T07).
   String get settingsAudioSection;
 
-  /// The default reading speed row's label (F11-T07).
-  String get settingsAudioSpeedLabel;
-
-  /// The default reading voice row's label and supporting description
-  /// (F11-T07).
-  String get settingsAudioVoiceLabel;
-  String get settingsAudioVoiceDescription;
-
-  /// The value shown on the voice row — and the automatic-match option in
-  /// its picker sheet — when nothing overrides `SelectVoiceForReading`'s own
-  /// match (F11-T07).
-  String get settingsAudioVoiceDefault;
-
-  /// «تجربة الصوت» (F11-T07).
-  String get settingsAudioPreviewLabel;
-
-  /// The fixed phrase «تجربة الصوت» speaks (F11-T07).
-  String get settingsAudioPreviewSample;
-
-  /// Shown when «تجربة الصوت» fails to play (F11-T07).
+  String get settingsVoiceFemale;
+  String get settingsVoiceMale;
+  String get settingsVoiceChosen;
+  String get settingsVoiceListen;
+  String get settingsVoiceStop;
   String get settingsAudioPreviewFailedFeedback;
-
-  /// What the «تجربة الصوت» row says while the sample is playing (F31).
-  ///
-  /// The sample speaks straight to the engine rather than through the
-  /// reading queue — so the row itself is the only way to cut it short.
-  String get settingsAudioPreviewStopLabel;
-
-  /// Shown when stopping the sample fails (F31) — the engine may still be
-  /// talking, which is not something to leave unsaid.
-  String get settingsAudioPreviewStopFailedFeedback;
-
-  /// The resume-reading toggle's row label (F11-T07).
-  String get settingsAudioResumeLabel;
+  String get settingsAudioSpeedLabel;
 
   /// The settings screen's «الأذونات والتنبيهات» section (F11-T08 onward).
   String get settingsPermissionsSection;

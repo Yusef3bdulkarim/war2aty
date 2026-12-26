@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 22 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 26 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -478,13 +478,23 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase D — the fixed lines
 
-- [ ] **T23** A tool that voices every line of [`F37-voice-lines.md`](F37-voice-lines.md) in both voices through the Python reference (the owner runs it or it runs in Docker here); assets per voice.
-- [ ] **T24** The fixed-line player picks the asset of the chosen voice. Retires T52d's clipped «دوس».
+- [x] **T23** A tool that voices every line of [`F37-voice-lines.md`](F37-voice-lines.md) in both voices through the Python reference (the owner runs it or it runs in Docker here); assets per voice.
+  - `supabase/tools/generate-fixed-lines.ts` reads the table and speaks it with the app's own model and the server's own front end, so no Docker and no key. Output: `assets/voice_lines/{female,male}/<id>.m4a`, 447 KB for both voices. The Live generator and its recordings are deleted.
+  - A 13th line, `voice_preview`, is what «اسمع» plays in Settings. No wording changed. The owner has not listened to the new recordings yet.
+- [x] **T24** The fixed-line player picks the asset of the chosen voice. Retires T52d's clipped «دوس».
+  - `SpeakFixedLine` reads the chosen voice for every line; `playToEnd` also takes a voice, for the preview. A line stopped while its voice is being read is never played.
+  - D21 is `SpokenGuidance` (`papersUntilLearned = 2`), a counter under `explained_papers_count` in `app_settings`. Existing users start at 0, and «حذف كل بيانات التطبيق» starts it again.
+  - Once learned, the waiting screen hands over as soon as the paper is saved and hides its speaker capsule; the crop screen hides the sound bars. The written text stays on both.
 
 ### Phase E — UI (needs the voice-picker design, §"Still open")
 
-- [ ] **T25** Voice picker in settings. First three completely different designs, the owner picks one (§"Still open"); then the UI, with a preview of each voice, per the picked design; RTL, Large Text, the four states. Speed through the model's `speed` input (D10). The old device-TTS speed and voice-preview rows leave Settings in the same task; one speed row stays, on the result screen's store (D12).
-- [ ] **T26** Result screen: highlight follows the exact spans; nothing else changes visually.
+- [x] **T25** Voice picker in settings. First three completely different designs, the owner picks one (§"Still open"); then the UI, with a preview of each voice, per the picked design; RTL, Large Text, the four states. Speed through the model's `speed` input (D10). The old device-TTS speed and voice-preview rows leave Settings in the same task; one speed row stays, on the result screen's store (D12).
+  - `VoiceAndSpeedSection`: design 1. Above a text scale of 1.3 the cards go under each other and the speeds become two rows. The chosen speed also has a tick, which the mock-up does not, so it does not depend on colour alone.
+  - **One speed everywhere:** `PaperSpeedCubit` became the app-wide `ReadingSpeedCubit`. Settings is loaded once at launch, so with a cubit per screen it would have shown an old speed after a change on the result screen.
+  - The old reader keeps its stored voice, speed and resume choice until F41; the resume choice can no longer be changed from the app.
+  - **For T27/T36:** the preview has not been heard on a phone, and D10's speeds are still to be judged by ear.
+- [x] **T26** Result screen: highlight follows the exact spans; nothing else changes visually.
+  - The highlight already followed the exact spans. The fill now holds its place when a card grows during the first read and moves on when the reading passes it (`PaperVoiceProgress.following`); a replay can still go back, because the user can seek.
 
 ### Phase F — Gemini Live leaves (D9)
 
