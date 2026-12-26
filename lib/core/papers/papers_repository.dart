@@ -8,8 +8,6 @@ import 'saved_paper.dart';
 abstract interface class PapersRepository {
   Stream<Result<List<SavedPaper>, AppFailure>> watchPapers();
 
-  Stream<Result<bool, AppFailure>> watchHasPapers();
-
   Stream<Result<SavedPaper?, AppFailure>> watchPaper(String id);
 
   Future<Result<String, AppFailure>> insertPaper({

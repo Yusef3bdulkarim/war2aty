@@ -3,11 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
-import 'package:war2aty/features/home/presentation/widgets/shutter_button.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
@@ -17,36 +15,30 @@ void main() {
   const ar = ArStrings();
 
   late FakeUsageRepository usage;
-  late FakePapersRepository papers;
   late int scans;
   late int picks;
   late int loads;
 
   setUp(() {
     usage = FakeUsageRepository();
-    papers = FakePapersRepository(seed: [savedPaperWith()]);
     scans = 0;
     picks = 0;
     loads = 0;
   });
   tearDown(() async {
     await usage.dispose();
-    await papers.dispose();
   });
 
-  Future<void> pumpHome(
+  Future<void> pumpMovingHome(
     WidgetTester tester, {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
-    bool settle = true,
-    int framesAfterMount = 1,
+    bool settle = false,
   }) => pumpApp(
     tester,
     BlocProvider<HomeCubit>(
-      create: (_) => HomeCubit(
-        watchDailyUsage: WatchDailyUsage(usage),
-        watchHasPapers: WatchHasPapers(papers),
-      )..start(),
+      create: (_) =>
+          HomeCubit(watchDailyUsage: WatchDailyUsage(usage))..start(),
       child: HomeScreen(
         onScan: () => scans++,
         onPickImage: () => picks++,
@@ -56,8 +48,22 @@ void main() {
     locale: locale,
     textScaler: textScaler,
     settle: settle,
-    framesAfterMount: framesAfterMount,
+    framesAfterMount: 4,
   );
+
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+  }) {
+    reduceMotion(tester);
+    return pumpMovingHome(
+      tester,
+      locale: locale,
+      textScaler: textScaler,
+      settle: true,
+    );
+  }
 
   auditScreenLayout('HomeScreen', (tester, locale, scaler) {
     usage.emit(usageWith(limit: 5, remaining: 2));
@@ -86,8 +92,7 @@ void main() {
 
   testWidgets('tells the launch screen once that it is whole', (tester) async {
     await pumpHome(tester);
-    papers.emit([]);
-    papers.emit([savedPaperWith()]);
+    usage.emit(usageWith(limit: 5, remaining: 2));
     await tester.pumpAndSettle();
 
     expect(loads, 1);
@@ -106,28 +111,14 @@ void main() {
     expect(find.text(ar.homeLastPapersLeft(2)), findsOneWidget);
   });
 
-  testWidgets('the shutter pulses until the first paper is saved', (
-    tester,
-  ) async {
-    papers.emit([]);
-    await pumpHome(tester, settle: false, framesAfterMount: 4);
+  testWidgets('the shutter keeps pulsing', (tester) async {
+    await pumpMovingHome(tester);
+    await tester.pump(const Duration(minutes: 1));
+
     expect(tester.hasRunningAnimations, isTrue);
-
-    papers.emit([savedPaperWith()]);
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<ShutterButton>(find.byType(ShutterButton)).isPulsing,
-      isFalse,
-    );
   });
 
   testWidgets('the pulse respects reduced motion', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    papers.emit([]);
-
     await pumpHome(tester);
 
     expect(tester.hasRunningAnimations, isFalse);

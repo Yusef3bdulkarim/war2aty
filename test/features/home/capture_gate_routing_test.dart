@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
@@ -15,6 +14,7 @@ import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
 
 import '../../support/fakes.dart';
+import '../../support/pump_app.dart';
 
 const _ar = ArStrings();
 
@@ -30,12 +30,7 @@ CaptureGateCubit _gateCubit({
 
 HomeCubit _homeCubit() {
   final usage = FakeUsageRepository();
-  return HomeCubit(
-    watchDailyUsage: WatchDailyUsage(usage),
-    watchHasPapers: WatchHasPapers(
-      FakePapersRepository(seed: [savedPaperWith()]),
-    ),
-  )..start();
+  return HomeCubit(watchDailyUsage: WatchDailyUsage(usage))..start();
 }
 
 GoRouter _routerWith(CaptureGateCubit gate) {
@@ -97,6 +92,7 @@ GoRouter _routerWith(CaptureGateCubit gate) {
 }
 
 Future<void> _pump(WidgetTester tester, GoRouter router) async {
+  reduceMotion(tester);
   await tester.pumpWidget(
     MaterialApp.router(
       locale: AppLocalizations.arabic,

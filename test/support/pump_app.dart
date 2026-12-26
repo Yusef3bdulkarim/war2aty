@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 
+void reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 /// Pumps [child] inside a fully-configured app shell: theme, Cairo, the
 /// localization delegates, and a locale (Arabic by default → RTL). Use this
 /// for widget tests so screens see the same environment as the real app.

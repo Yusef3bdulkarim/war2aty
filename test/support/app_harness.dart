@@ -90,6 +90,7 @@ import 'package:war2aty/features/voice/domain/services/speech_script_source.dart
 import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
 
 import 'fakes.dart';
+import 'pump_app.dart';
 import 'voice_fakes.dart';
 import 'voice_playback_rig.dart';
 
@@ -489,9 +490,7 @@ Future<AppHarness> bootApp(
   bool seenOnboarding = true,
   DateTime? deadline,
 }) async {
-  tester.platformDispatcher.accessibilityFeaturesTestValue =
-      const FakeAccessibilityFeatures(disableAnimations: true);
-  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  reduceMotion(tester);
 
   final temp = Directory.systemTemp.createTempSync('war2aty-journey');
   addTearDown(() {

@@ -20,7 +20,6 @@ import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
-import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
@@ -57,6 +56,7 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cu
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 import '../support/voice_playback_rig.dart';
 
@@ -95,12 +95,7 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchHasPapers: WatchHasPapers(
-            FakePapersRepository(seed: [savedPaperWith()]),
-          ),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(
@@ -187,6 +182,7 @@ void main() {
     await onboarding.load();
 
     final router = createAppRouter(onboardingGate: onboarding);
+    reduceMotion(tester);
     await tester.pumpWidget(
       BlocProvider<ReadingSpeedCubit>(
         create: (_) => ReadingSpeedCubit(

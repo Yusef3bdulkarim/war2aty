@@ -11,7 +11,6 @@ import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
-import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
@@ -40,6 +39,7 @@ import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
 const _ar = ArStrings();
@@ -79,12 +79,7 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchHasPapers: WatchHasPapers(
-            FakePapersRepository(seed: [savedPaperWith()]),
-          ),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(
@@ -135,6 +130,7 @@ void main() {
     await onboarding.load();
 
     final router = createAppRouter(onboardingGate: onboarding);
+    reduceMotion(tester);
     await tester.pumpWidget(
       MaterialApp.router(
         theme: AppTheme.light(),

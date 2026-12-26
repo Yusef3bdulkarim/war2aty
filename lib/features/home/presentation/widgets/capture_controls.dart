@@ -11,13 +11,11 @@ const double _galleryOverhang = 6;
 
 class CaptureControls extends StatelessWidget {
   const CaptureControls({
-    required this.isPulsing,
     required this.onScan,
     required this.onPickImage,
     super.key,
   });
 
-  final bool isPulsing;
   final VoidCallback onScan;
   final VoidCallback onPickImage;
 
@@ -29,9 +27,7 @@ class CaptureControls extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Center(
-            child: ShutterButton(isPulsing: isPulsing, onPressed: onScan),
-          ),
+          Center(child: ShutterButton(onPressed: onScan)),
           PositionedDirectional(
             end: 0,
             bottom: _galleryOverhang,

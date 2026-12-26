@@ -32,7 +32,6 @@ import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
-import 'package:war2aty/core/papers/usecases/watch_has_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -69,6 +68,7 @@ import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
 void main() {
@@ -115,12 +115,7 @@ void main() {
         ),
       )
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchHasPapers: WatchHasPapers(
-            FakePapersRepository(seed: [savedPaperWith()]),
-          ),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
@@ -233,6 +228,7 @@ void main() {
       ..registerLazySingleton<GoRouter>(
         () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
       );
+    reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
     await tester.pumpAndSettle();
   }

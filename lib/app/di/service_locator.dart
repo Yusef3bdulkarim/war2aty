@@ -58,7 +58,6 @@ import '../../core/papers/usecases/load_paper_image.dart';
 import '../../core/papers/usecases/record_paper_reading.dart';
 import '../../core/papers/usecases/save_paper.dart';
 import '../../core/papers/usecases/save_paper_speech_script.dart';
-import '../../core/papers/usecases/watch_has_papers.dart';
 import '../../core/papers/usecases/watch_paper.dart';
 import '../../core/papers/usecases/watch_papers.dart';
 import '../../core/permissions/notification_permission_repository.dart';
@@ -536,9 +535,7 @@ void _registerHome() {
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    ..registerFactory<HomeCubit>(
-      () => HomeCubit(watchDailyUsage: getIt(), watchHasPapers: getIt()),
-    );
+    ..registerFactory<HomeCubit>(() => HomeCubit(watchDailyUsage: getIt()));
 }
 
 void _registerCapture() {
@@ -852,7 +849,6 @@ void _registerPapers() {
       () => SavePaperSpeechScript(getIt()),
     )
     ..registerFactory<WatchPapers>(() => WatchPapers(getIt()))
-    ..registerFactory<WatchHasPapers>(() => WatchHasPapers(getIt()))
     ..registerFactory<WatchPaper>(() => WatchPaper(getIt()))
     ..registerFactory<DeletePaper>(() => DeletePaper(getIt()))
     ..registerFactory<DeleteAllPapers>(() => DeleteAllPapers(getIt()))

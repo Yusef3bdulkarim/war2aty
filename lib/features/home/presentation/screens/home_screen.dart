@@ -54,14 +54,7 @@ class HomeScreen extends StatelessWidget {
                       const _Header(),
                       const Spacer(),
                       const SizedBox(height: _controlsMargin),
-                      BlocSelector<HomeCubit, HomeState, bool>(
-                        selector: (state) => state.invitesFirstPaper,
-                        builder: (context, isPulsing) => CaptureControls(
-                          isPulsing: isPulsing,
-                          onScan: onScan,
-                          onPickImage: onPickImage,
-                        ),
-                      ),
+                      CaptureControls(onScan: onScan, onPickImage: onPickImage),
                       const SizedBox(height: _controlsMargin),
                       const Expanded(child: _LastPapersLine()),
                     ],

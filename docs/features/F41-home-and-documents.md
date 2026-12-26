@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 23 / 27
+- **Progress:** 24 / 27
 
 ## Why this feature exists
 
@@ -35,7 +35,7 @@ Four findings that change what the older documents say.
 | **D2** | **"Has a coming date" means the event day is today or later, on the Cairo calendar.** Today's paper stays on top all day. A past date moves the paper to «الباقي». |
 | **D3** | **The small picture in a row is the real photo**, not the drawn page on the canvas. If the photo is missing, a plain document icon takes its place. |
 | **D4** | **The list plays through `VoicePlaybackCubit`**, choosing between replaying the script, replaying the old file and reading from the start exactly as the result screen does (`PaperVoiceStart`). One paper at a time. The voice stops when the user leaves the tab, opens a paper or starts a scan. |
-| **D5** | **The shutter always pulses** (owner, 2026-12-26, on the phone), except when the phone asks for reduced motion. It replaces «while there are no saved papers», which is what the code still does until T25. |
+| **D5** | **The shutter always pulses** (owner, 2026-12-26, on the phone), except when the phone asks for reduced motion. It replaces «while there are no saved papers» (T25). |
 | **D6** | **No limit on the number of saved papers** (F38 D8 left this to F41 or F44). New papers no longer save audio, so a paper costs one photo of at most 2000 px. F44 may look at it again with real numbers. |
 | **D7** | **The Settings screen does not change.** Only the use case behind its two delete rows does (T03). «أنواع الأوراق المدعومة» stays, so `DocumentCategory` and its style stay with it. |
 | **D8** | **Migration is v6.** The real upgrade is v3 → v6, because 1.0.x ships v3; v4 and v5 exist on development phones only. |
@@ -147,7 +147,9 @@ One PR into `develop`, after the device pass.
 
 ### Added by the device pass
 
-- [ ] **T25** The shutter always pulses (D5). `HomeState.invitesFirstPaper`, `SavedPapersPresence`, `WatchHasPapers` and `watchHasPapers()` then have no other use and go; `hasLoaded` waits for the usage only. *Tests:* the routing tests that settle Home need reduced motion, as `bootApp` already sets, because the pulse never ends.
+- [x] **T25** The shutter always pulses (D5). `HomeState.invitesFirstPaper`, `SavedPapersPresence`, `WatchHasPapers` and `watchHasPapers()` then have no other use and go; `hasLoaded` waits for the usage only. *Tests:* the routing tests that settle Home need reduced motion, as `bootApp` already sets, because the pulse never ends.
+  - `reduceMotion(tester)` in `test/support/pump_app.dart` is that setting, for any test that settles a screen with Home behind it.
+  - Two `flutter test` runs at once crash the tool here: both write `build/unit_test_assets`.
 - [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. Show three calm mock-ups first (no drawings), in `docs/design/`; no UI before they choose.
 - [ ] **T27** The camera permission sheet. The new line plays, and the owner pointed out that three buttons show: «السماح بالكاميرا», «اختار صورة بدلًا من ذلك», «رجوع». Confirm what they want before any code. Proposal: keep only the first, since the gallery is on Home and Back is the system's. «أول زرار كبير تحت» stays true, so nothing is recorded again.
 

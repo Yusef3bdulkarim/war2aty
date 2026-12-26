@@ -18,13 +18,8 @@ const double _pulseOpacity = 0.6;
 const Duration _pulseCycle = Duration(milliseconds: 1800);
 
 class ShutterButton extends StatelessWidget {
-  const ShutterButton({
-    required this.isPulsing,
-    required this.onPressed,
-    super.key,
-  });
+  const ShutterButton({required this.onPressed, super.key});
 
-  final bool isPulsing;
   final VoidCallback onPressed;
 
   @override
@@ -38,8 +33,7 @@ class ShutterButton extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (isPulsing && !MediaQuery.disableAnimationsOf(context))
-            const _Pulse(),
+          if (!MediaQuery.disableAnimationsOf(context)) const _Pulse(),
           Semantics(
             button: true,
             label: label,

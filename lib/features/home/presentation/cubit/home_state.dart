@@ -35,23 +35,14 @@ final class UsageUnavailable extends UsageSection {
   int get hashCode => Object.hash(UsageUnavailable, failure);
 }
 
-enum SavedPapersPresence { loading, none, some, unknown }
-
 final class HomeState {
-  const HomeState({
-    this.usage = const UsageLoading(),
-    this.savedPapers = SavedPapersPresence.loading,
-  });
+  const HomeState({this.usage = const UsageLoading()});
 
   static const int _lastPapersOfTheDay = 2;
 
   final UsageSection usage;
-  final SavedPapersPresence savedPapers;
 
-  bool get hasLoaded =>
-      usage is! UsageLoading && savedPapers != SavedPapersPresence.loading;
-
-  bool get invitesFirstPaper => savedPapers == SavedPapersPresence.none;
+  bool get hasLoaded => usage is! UsageLoading;
 
   int? get lastPapersLeft => switch (usage) {
     UsageAvailable(usage: DailyUsage(:final remainingCount))
@@ -60,18 +51,9 @@ final class HomeState {
     _ => null,
   };
 
-  HomeState copyWith({UsageSection? usage, SavedPapersPresence? savedPapers}) =>
-      HomeState(
-        usage: usage ?? this.usage,
-        savedPapers: savedPapers ?? this.savedPapers,
-      );
+  @override
+  bool operator ==(Object other) => other is HomeState && other.usage == usage;
 
   @override
-  bool operator ==(Object other) =>
-      other is HomeState &&
-      other.usage == usage &&
-      other.savedPapers == savedPapers;
-
-  @override
-  int get hashCode => Object.hash(usage, savedPapers);
+  int get hashCode => usage.hashCode;
 }
