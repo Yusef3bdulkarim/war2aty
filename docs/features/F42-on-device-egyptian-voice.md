@@ -1,9 +1,9 @@
 # F42 · The Egyptian voice: tiny-voca on the phone, phonemes from the server
 
-- **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
+- **Status:** built (2026-12-26). Open: T31 (target missed), T33 (postponed), T36 (the owner listens). History of the plan: Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 30 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 33 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -507,8 +507,8 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
   - The Live session, token, verbatim check, transcript alignment and AAC encoder are gone, with three failures and `web_socket_channel` (now only a transitive package). `MethodChannelLiveAudioOutput` is now `MethodChannelPcmSink`.
   - **Kept for papers saved before F42:** `VoiceEngine.geminiLive` (the stored name), their spans, and the encrypted audio store with its file replay. Nothing writes audio any more.
   - The Kotlin was only re-read, not compiled.
-- [ ] **T29** Remove `live-token` and its secrets from the server; staging first.
-  - Repository part done with T28. Left: the function and its secrets on staging. `GEMINI_LIVE_MODEL` and `GEMINI_LIVE_API_VERSION` are the only secrets nothing else reads.
+- [x] **T29** Remove `live-token` and its secrets from the server; staging first.
+  - Repository part done with T28. The function was deleted from staging on 2026-12-26 (it now answers 404). Staging never had the two secrets only it read (`GEMINI_LIVE_MODEL`, `GEMINI_LIVE_API_VERSION`), and production never had the function, so nothing is left to remove.
 - [x] **T30** Privacy and docs: the page text now goes only to our own server for phonemes; check every `AppStrings` privacy line still holds (`app_strings_test`), update `CLAUDE.md`'s Backend line and F37's status.
   - One line had become false and was changed: `privacyPointTextOnly` said outside services read the text aloud. The published policy never said that, so it is untouched.
   - `CLAUDE.md`'s Backend line and §9 now describe `explain-document` and the on-device voice; its §7 still describes the old two-call and Tesseract flow, which goes with the F44 rewrite.
@@ -516,8 +516,13 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 ### Phase G — size, speed, polish
 
 - [ ] **T31** First-audio latency on the device: target ≤1 s from the result screen opening to the first word.
-- [ ] **T32** Memory: peak RSS on the Realme 6 while reading the longest page; no OOM with the camera screen in the back stack.
+  - **Target missed: 1.9, 2.0 and 2.6 s** on three papers (2026-12-26, Realme 6, staging), from 3.1 s before this task. Measured from the speaker being opened, as the result screen starts the reading, to the first sound in Android's audio log.
+  - What was done: the model loads while the paper is explained, the tokens are asked for as soon as the explanation arrives, and a one-word request wakes `speech-tokens` when explaining starts.
+  - What is left is the server: in the 2.6 s run `speech-tokens` itself took 2.2 s although it had been woken 4 s earlier, probably on another idle machine. The same page takes about 1.1 s when the machine is warm. Getting under 1 s needs a faster load of the voice on the server, or accepting the present time: the owner decides.
+- [x] **T32** Memory: peak RSS on the Realme 6 while reading the longest page; no OOM with the camera screen in the back stack.
+  - Peak 421 MB RSS on the 4 GB phone, with the camera screen in the back stack, while a 40 s page was read; 401 MB without the camera, for a reading and a replay. No crash and no kill by the system. A page at the 2,000-character limit was not tried.
 - [ ] **T33** Shrink: operator-reduced ONNX Runtime build and/or fp16 model; measure size and that the audio is unchanged by ear.
+  - Postponed (see the finishing decisions). The arm64 test APK is 79.5 MB: ONNX Runtime 28.6 MB, model 27.3 MB.
 - [x] **T34** The GPL boundary written down: what runs where, the fork's source offer, nothing GPL in the app bundle (checked by listing the APK).
   - **In the app:** the model `tiny_voca.onnx` (Apache-2.0, with its licence and notice beside it) and ONNX Runtime (MIT). **On our server only:** the espeak-ng fork as `phonemizer.wasm`, its dictionary data and the Egyptian lexicon (GPL-3.0-or-later). The TypeScript front end is a port of the model's Python code, which is Apache-2.0, and `dizione` is Apache-2.0 too. The phone receives numbers from the server, never a GPL file.
   - **Checked on the release APK of 2026-12-26:** no file named after espeak, the lexicon, `dizione` or the phonemizer, no `.wasm`, and no espeak string in any library or dex file. The GPL is named in `NOTICES` only inside the text of the MPL-2.0.
@@ -526,8 +531,12 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase H — the device pass
 
-- [ ] **T35** Journeys and the full gate.
+- [x] **T35** Journeys and the full gate.
+  - 2026-12-26: `dart format` clean, `flutter analyze` without errors or warnings (9 old info lints), `flutter test` 3,150 passed, `deno test` on the unit tests 1,302 passed. The server integration tests need the local stack and were not run; no function's behaviour changed after T13b.
 - [ ] **T36** Final device list on the Realme 6: both voices; a paper with every card; numbers/dates/amounts/phones; English names; pause/resume; replay; voice change then replay of an old paper; airplane mode on an old paper; the fallback forced; first-audio time and memory recorded. Every problem found is fixed and re-run.
+  - **Done by Claude on 2026-12-26:** both voices, the five papers of T27 with every kind of card, pause and resume, speed, seek, replay with the internet off, the forced fallback, first-audio time (T31) and memory (T32).
+  - **Left for the owner's ear:** both voices on numbers, dates, amounts, phone numbers and English names; the 13 fixed lines in both voices; the four speeds; the loudness, raised threefold to match the old lines.
+  - **Cannot be done before F41:** reopening an old paper (then changing the voice, or going offline, and replaying it), because مستنداتي does not list the new papers yet. Covered by tests only.
 
 ## Risks
 
