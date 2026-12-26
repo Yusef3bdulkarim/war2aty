@@ -11,7 +11,7 @@
 /// - **the platform**: camera, photo picker, the `image` package's
 ///   rotate/crop/downscale work, the notifications plugin, TTS, permissions,
 ///   connectivity, secure storage, the session directory, the encrypted
-///   document and paper image stores, the voice edges (speech tokens, model,
+///   paper image store, the voice edges (speech tokens, model,
 ///   PCM sink, audio store, players — through [VoicePlaybackRig]), the system
 ///   TTS settings channel and the external link launcher;
 /// - **the network**: one [FakeEdgeFunctions] HTTP adapter under the app's own
@@ -51,7 +51,6 @@ import 'package:war2aty/app/app.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/core/connectivity/connectivity_service.dart';
 import 'package:war2aty/core/database/app_database.dart';
-import 'package:war2aty/core/documents/document_image_store.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/papers/paper_image_store.dart';
@@ -368,7 +367,6 @@ final class AppHarness {
     required this.connectivity,
     required this.notifications,
     required this.tts,
-    required this.documentImages,
     required this.paperImages,
     required this.cleanup,
     required this.fixedLines,
@@ -387,7 +385,6 @@ final class AppHarness {
   final FakeConnectivityService connectivity;
   final FakeLocalNotificationsPort notifications;
   final FakeTextToSpeechService tts;
-  final FakeDocumentImageStore documentImages;
   final FakePaperImageStore paperImages;
   final FakeCaptureFileCleanup cleanup;
   final FakeFixedLinePlayer fixedLines;
@@ -412,11 +409,6 @@ final class AppHarness {
   /// stream's first value through `Timer.run`, and a timer inside a
   /// `testWidgets` body only fires when a pump advances the clock — so
   /// awaiting the stream here would hang the test rather than read the row.
-  Future<List<DocumentRow>> savedDocuments() =>
-      database.select(database.documents).get();
-
-  /// The reminders currently in the database. Same one-shot read as
-  /// [savedDocuments].
   Future<List<ReminderRow>> savedReminders() =>
       database.select(database.reminders).get();
 
@@ -555,7 +547,6 @@ Future<AppHarness> bootApp(
   final notifications = FakeLocalNotificationsPort();
   final tts = FakeTextToSpeechService();
   addTearDown(tts.dispose);
-  final documentImages = FakeDocumentImageStore();
   final paperImages = FakePaperImageStore()..loadResult = _onePxJpeg;
   final sessions = TempAnalysisSessionStorage(temp);
   final cleanup = FakeCaptureFileCleanup();
@@ -594,7 +585,6 @@ Future<AppHarness> bootApp(
       FakeLegacyDocumentFilesPurge.new,
     )
     ..registerLazySingleton<CaptureFileCleanup>(() => cleanup)
-    ..registerLazySingleton<DocumentImageStore>(() => documentImages)
     ..registerLazySingleton<PaperImageStore>(() => paperImages)
     ..registerLazySingleton<EncryptedAudioStore>(FakeEncryptedAudioStore.new)
     // The one dependency DI builds inside a cubit factory rather than
@@ -632,7 +622,6 @@ Future<AppHarness> bootApp(
     connectivity: connectivityService,
     notifications: notifications,
     tts: tts,
-    documentImages: documentImages,
     paperImages: paperImages,
     cleanup: cleanup,
     fixedLines: fixedLines,

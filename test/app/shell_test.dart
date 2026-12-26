@@ -63,8 +63,8 @@ import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
 import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
 import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
+import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
 import 'package:war2aty/features/reminders/presentation/screens/reminders_list_screen.dart';
-import 'package:war2aty/features/saved_papers/presentation/screens/documents_list_screen.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
@@ -346,7 +346,7 @@ void main() {
     // The other tabs are built the first time they are opened, so none of
     // their work lands in the launch's first frames.
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(DocumentsListScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(PapersListScreen, skipOffstage: false), findsNothing);
     expect(find.byType(RemindersListScreen, skipOffstage: false), findsNothing);
     expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
   });

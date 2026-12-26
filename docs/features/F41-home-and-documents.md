@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 16 / 24
+- **Progress:** 19 / 24
 
 ## Why this feature exists
 
@@ -123,9 +123,12 @@ One PR into `develop`, after the device pass.
 
 ### Phase D: removals
 
-- [ ] **T18** The old مستنداتي and details screen: their screens, widgets and cubits, `save_document`, the old Home widgets, the `/documents/:id` route, registrations and tests.
-- [ ] **T19** The unused part of the old reader: `AudioReaderCubit`, its player bar, options sheet and failure listener, the start/stop/pause/resume/warm-up use cases, reading modes, number normalisation, and the stored voice and resume choice. What finding 2 lists stays.
-- [ ] **T20** The `result_*` widgets, `DocumentAnalysis` and its parts, both mappers, the documents repository and the old image store. The launch step that removes 1.0.x's old image folder stays and keeps that folder's name itself.
+- [x] **T18** The old مستنداتي and details screen: their screens, widgets and cubits, `save_document`, the old Home widgets, the `/documents/:id` route, registrations and tests.
+  - Also gone, because Home no longer shows a reminder: `WatchUpcomingReminder`, its repository and stub. `WatchDocuments` and the rest of the old use cases went with the screens.
+- [x] **T19** The unused part of the old reader: `AudioReaderCubit`, its player bar, options sheet and failure listener, the start/stop/pause/resume/warm-up use cases, reading modes, number normalisation, and the stored voice and resume choice. What finding 2 lists stays.
+  - What stays in `audio_reader` is what `ReadingQueue` needs; the default speed and its store stay in `core/audio`, shared with the player and Settings.
+- [x] **T20** The `result_*` widgets, `DocumentAnalysis` and its parts, both mappers, the documents repository and the old image store. The launch step that removes 1.0.x's old image folder stays and keeps that folder's name itself.
+  - `DocumentCategory` and its style stay for the Settings sheet (D7).
 - [ ] **T21** Migration v6: drop the seven tables, children first, with their indexes, DAO and enums. *Test:* v3 → v6 keeps the settings and the manual reminders, v5 → v6 keeps the papers, v1 and v2 still upgrade, and a new install has none of the seven.
 - [ ] **T22** Strings nobody uses, from all three string files, and the documents that describe the removed code.
 

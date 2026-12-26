@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/audio/audio_reader_cubit.dart';
 import '../../core/audio/reading_speed_cubit.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
@@ -53,8 +52,6 @@ import '../../features/reminders/presentation/screens/reminder_details_screen.da
 import '../../features/reminders/presentation/screens/reminder_form_screen.dart';
 import '../../features/reminders/presentation/screens/reminder_success_screen.dart';
 import '../../features/reminders/presentation/screens/reminders_list_screen.dart';
-import '../../features/saved_papers/presentation/cubit/document_details_cubit.dart';
-import '../../features/saved_papers/presentation/screens/document_details_screen.dart';
 import '../../features/settings/presentation/screens/privacy_policy_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../di/service_locator.dart';
@@ -292,35 +289,6 @@ GoRouter createAppRouter({
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
-      // Also outside the shell: opened from a row in the list, and left
-      // through its own back control rather than the bottom nav.
-      GoRoute(
-        path: '${AppRoutes.documentDetails}/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id'];
-          if (id == null) return const _BackToHome();
-
-          return MultiBlocProvider(
-            providers: [
-              BlocProvider<DocumentDetailsCubit>(
-                create: (_) => getIt<DocumentDetailsCubit>(param1: id)..start(),
-              ),
-              // The details screen grew its own Listen action and mini-player
-              // (F08 follow-up), reusing the same reader.
-              BlocProvider<AudioReaderCubit>(
-                create: (_) => getIt<AudioReaderCubit>(),
-              ),
-            ],
-            // The outer `context` sits *above* this provider, so callbacks
-            // built from it can't `read` the cubit — a
-            // `ProviderNotFoundException` trap. This [Builder] gives the
-            // callbacks a context from below the provider instead.
-            child: Builder(
-              builder: (context) => DocumentDetailsScreen(onClose: context.pop),
             ),
           );
         },
