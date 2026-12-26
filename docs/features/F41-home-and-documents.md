@@ -165,6 +165,11 @@ One PR into `develop`, after the device pass.
 | 14 | Largest text size, and High Contrast | nothing is cut on Home or in the list |
 | 15 | Scroll a long list | smooth on this phone |
 
+**Installed on the RMX2001 on 2026-12-26:** dev release at `8c5fc02`, on staging, as an update over F42's build (database v5 → v6). It opens on the new Home with no crash. The checks above are still to be walked.
+
+- The dev build on the phone is signed with the **debug** key, while `flutter build apk --release` signs with the release key, so the update is refused. The APK was signed again with the debug key (`apksigner`), which keeps the saved papers.
+- **Row 13 cannot be done with a local build:** the phone's 1.0.2 comes from Play and carries Play's key. It needs an internal-testing upload, so it moves to F44. The v3 → v6 upgrade is covered by tests only until then.
+
 ## Risks
 
 - **Decrypting photos while scrolling** may stutter on a slow phone. Row 15 measures it; a saved small copy of each photo is the way out if it does.
