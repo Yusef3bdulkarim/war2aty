@@ -3,14 +3,7 @@
 /// Produced so the result screen (F40) can highlight and auto-scroll to the
 /// segment being read, and jump to one the user taps.
 ///
-/// [exact] is the honest part. A span is only exact when the segment's words
-/// were actually found in the service's transcription of its own speech;
-/// otherwise it is interpolated from the segment's share of the page's
-/// characters. Alignment deliberately never fails a read, so the caller is told
-/// which spans it can trust rather than being handed a guess dressed as a
-/// measurement — a date read as «عشرين نوفمبر» when the page says
-/// «20 نوفمبر» is the likeliest segment to land here, and the most important
-/// one to not mis-highlight silently.
+/// [exact] is false when the span is interpolated rather than measured.
 final class SpokenCardSpan {
   const SpokenCardSpan({
     required this.segmentId,

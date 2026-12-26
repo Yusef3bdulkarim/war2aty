@@ -17,10 +17,9 @@ const String kVoiceAudioDirName = 'voice_audio';
 ///
 /// Mirrors [FileDocumentImageStore] in shape, with two differences:
 ///
-/// 1. **Input is bytes, not a file path.** The encoder returns a `Uint8List`
-///    (T12's `finish()`) and no plaintext file is ever created — the bytes go
-///    straight into the encryptor, so there is no window where a readable
-///    recording of someone's paper sits on disk (CLAUDE.md §7).
+/// 1. **Input is bytes, not a file path.** No plaintext file is ever created —
+///    the bytes go straight into the encryptor, so there is no window where a
+///    readable recording of someone's paper sits on disk (CLAUDE.md §7).
 ///
 /// 2. **The file is `audio.m4a.enc`**, not `original.enc`, because there is
 ///    no `original` — the audio was never a user-visible file.

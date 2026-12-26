@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/build_paper_voice_segments.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/voice/explained_papers_store.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/core/voice/narrator_voice_store.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/prepare_paper_reading.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
@@ -29,6 +31,13 @@ const PcmFormat kFakeNarratorFormat = PcmFormat(
 
 SpeakFixedLine speakerThrough(FixedLinePlayer player) =>
     SpeakFixedLine(player, GetNarratorVoice(FakeNarratorVoiceStore()));
+
+PreparePaperReading readingPreparedThrough(SpeechScriptSource scripts) =>
+    PreparePaperReading(
+      FakeSpeechSynthesizer(),
+      scripts,
+      const BuildPaperVoiceSegments(),
+    );
 
 SpokenGuidance guidanceAfter({required int explainedPapers}) =>
     SpokenGuidance(FakeExplainedPapersStore(explainedPapers));
@@ -58,6 +67,8 @@ final class FakeNarratorVoiceStore implements NarratorVoiceStore {
 final class FakeSpeechScriptSource implements SpeechScriptSource {
   AppFailure? failure;
   SpeechScript? script;
+  bool throwsOnFetch = false;
+  Completer<void>? hold;
   var fetches = 0;
 
   @override
@@ -65,6 +76,8 @@ final class FakeSpeechScriptSource implements SpeechScriptSource {
     List<VoiceSegment> segments,
   ) async {
     fetches++;
+    if (throwsOnFetch) throw StateError('no speech service');
+    await hold?.future;
     final failure = this.failure;
     if (failure != null) return Err(failure);
     return Ok(script ?? _oneSentencePerCard(segments));

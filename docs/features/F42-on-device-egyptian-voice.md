@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 26 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 29 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -498,10 +498,20 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase F — Gemini Live leaves (D9)
 
-- [ ] **T27** Device check before removal: five papers read by the new engine on the Realme 6.
-- [ ] **T28** Remove the Live read path from the app (session, token data source, verbatim verifier, transcript alignment, Live fallback ladder) and their tests.
+- [x] **T27** Device check before removal: five papers read by the new engine on the Realme 6.
+  - Passed on 2026-12-26 on a release build against staging, with five made-up papers: a school letter, an electricity bill and a clinic card with English in the female voice, a bank notice and a water notice in the male voice. Every card was read in order and lit while it was read.
+  - Also seen working: pause and resume from the same second, a new speed in the middle, a replay with the internet off (with seek and a speed change), the voice clips and the choice in Settings, and the upgrade of an installed app's database from v4 to v5. With the internet cut as the result opened, the phone's own voice started after 3 s.
+  - Whether it *sounds* right is the owner's to judge; no one listened during these checks.
+  - Fixed after it: the replay button was dead when the phone's own voice had read the page; it now reads the page again.
+- [x] **T28** Remove the Live read path from the app (session, token data source, verbatim verifier, transcript alignment, Live fallback ladder) and their tests.
+  - The Live session, token, verbatim check, transcript alignment and AAC encoder are gone, with three failures and `web_socket_channel` (now only a transitive package). `MethodChannelLiveAudioOutput` is now `MethodChannelPcmSink`.
+  - **Kept for papers saved before F42:** `VoiceEngine.geminiLive` (the stored name), their spans, and the encrypted audio store with its file replay. Nothing writes audio any more.
+  - The Kotlin was only re-read, not compiled.
 - [ ] **T29** Remove `live-token` and its secrets from the server; staging first.
-- [ ] **T30** Privacy and docs: the page text now goes only to our own server for phonemes; check every `AppStrings` privacy line still holds (`app_strings_test`), update `CLAUDE.md`'s Backend line and F37's status.
+  - Repository part done with T28. Left: the function and its secrets on staging. `GEMINI_LIVE_MODEL` and `GEMINI_LIVE_API_VERSION` are the only secrets nothing else reads.
+- [x] **T30** Privacy and docs: the page text now goes only to our own server for phonemes; check every `AppStrings` privacy line still holds (`app_strings_test`), update `CLAUDE.md`'s Backend line and F37's status.
+  - One line had become false and was changed: `privacyPointTextOnly` said outside services read the text aloud. The published policy never said that, so it is untouched.
+  - `CLAUDE.md`'s Backend line and §9 now describe `explain-document` and the on-device voice; its §7 still describes the old two-call and Tesseract flow, which goes with the F44 rewrite.
 
 ### Phase G — size, speed, polish
 

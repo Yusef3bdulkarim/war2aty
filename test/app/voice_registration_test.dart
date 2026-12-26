@@ -3,24 +3,19 @@ import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/prepare_paper_reading.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
-import 'package:war2aty/features/voice/data/datasources/edge_function_live_token_data_source.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
-import 'package:war2aty/features/voice/domain/services/audio_encoder.dart';
 import 'package:war2aty/features/voice/domain/services/device_voice_reader.dart';
-import 'package:war2aty/features/voice/domain/services/live_voice_session.dart';
 import 'package:war2aty/features/voice/domain/services/pcm_audio_sink.dart';
 import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
 import 'package:war2aty/features/voice/domain/services/speech_script_source.dart';
 import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
-import 'package:war2aty/features/voice/domain/usecases/align_segments_to_audio.dart';
 import 'package:war2aty/features/voice/domain/usecases/build_voice_turn_text.dart';
-import 'package:war2aty/features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import 'package:war2aty/features/voice/domain/usecases/read_paper_aloud.dart';
 import 'package:war2aty/features/voice/domain/usecases/replay_saved_audio.dart';
-import 'package:war2aty/features/voice/domain/usecases/verify_verbatim_read.dart';
 
 import '../support/fakes.dart';
 
@@ -56,44 +51,22 @@ void main() {
   tearDown(getIt.reset);
 
   group('the pure registrations resolve', () {
-    test('the diff and alignment use cases', () {
-      expect(getIt<NormaliseArabicForDiff>(), isA<NormaliseArabicForDiff>());
+    test('the text for the device voice', () {
       expect(getIt<BuildVoiceTurnText>(), isA<BuildVoiceTurnText>());
-      expect(getIt<VerifyVerbatimRead>(), isA<VerifyVerbatimRead>());
-      expect(getIt<AlignSegmentsToAudio>(), isA<AlignSegmentsToAudio>());
     });
 
-    test('the live token datasource', () {
-      // Resolves the shared Dio under it, so a module registered before
-      // `_registerNetwork` would fail here.
-      expect(getIt<LiveTokenDataSource>(), isA<LiveTokenDataSource>());
-    });
-
-    test('the speech script source and one shared synthesizer', () {
-      expect(getIt<SpeechScriptSource>(), isA<SpeechScriptSource>());
+    test('one shared speech script source and one shared synthesizer', () {
+      expect(getIt<SpeechScriptSource>(), same(getIt<SpeechScriptSource>()));
       expect(getIt<SpeechSynthesizer>(), same(getIt<SpeechSynthesizer>()));
+      expect(getIt<PreparePaperReading>(), isA<PreparePaperReading>());
     });
 
-    test('a live session, and a different one each time', () {
-      final first = getIt<LiveVoiceSession>();
-      final second = getIt<LiveVoiceSession>();
-
-      expect(first, isA<LiveVoiceSession>());
-      // Live sessions are single-use: the ladder's retry asks for a second
-      // one mid-read, and a singleton would hand it the spent first.
-      expect(identical(first, second), isFalse);
+    test('one shared sink over the one native player', () {
+      expect(getIt<PcmAudioSink>(), same(getIt<PcmAudioSink>()));
     });
   });
 
   group('the platform-bound registrations are registered', () {
-    test('the sink and the encoder are the SAME instance', () {
-      // Two faces of one `AudioTrack` + `MediaCodec` pair behind the channel.
-      // Two instances would open two tracks that fight for audio focus, and
-      // the bug would appear only on a device — the reason this is asserted
-      // here and not left to the checklist.
-      expect(getIt<PcmAudioSink>(), same(getIt<AudioEncoder>()));
-    });
-
     test('the device reader, the saved player and the fixed-line player', () {
       // `DeviceVoiceReader` must be a singleton — it subscribes to
       // `ReadingQueue.events` for its whole life, so a factory would add a

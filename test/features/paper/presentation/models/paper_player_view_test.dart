@@ -151,13 +151,13 @@ void main() {
       expect(view.clock, '1:15');
     });
 
-    test('a page the device voice finished cannot be replayed', () {
+    test('a page the device voice finished can be heard again', () {
       final view = PaperPlayerView.of(
         VoicePlaybackReadFinished(_outcome(VoiceEngine.deviceTts)),
       );
 
       expect(view.action, PaperPlayerAction.replay);
-      expect(view.enabled, isFalse);
+      expect(view.enabled, isTrue);
     });
 
     test('failed is a disabled play with an empty waveform', () {

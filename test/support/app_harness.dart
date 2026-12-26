@@ -11,8 +11,8 @@
 /// - **the platform**: camera, photo picker, the `image` package's
 ///   rotate/crop/downscale work, the notifications plugin, TTS, permissions,
 ///   connectivity, secure storage, the session directory, the encrypted
-///   document and paper image stores, the voice edges (Live session, PCM sink,
-///   encoder, audio store, players — through [VoicePlaybackRig]), the system
+///   document and paper image stores, the voice edges (speech tokens, model,
+///   PCM sink, audio store, players — through [VoicePlaybackRig]), the system
 ///   TTS settings channel and the external link launcher;
 /// - **the network**: one [FakeEdgeFunctions] HTTP adapter under the app's own
 ///   Dio, so `get-usage` and `explain-document` answer with real wire JSON —
@@ -86,8 +86,11 @@ import 'package:war2aty/features/capture/presentation/cubit/camera_capture_cubit
 import 'package:war2aty/features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
 import 'package:war2aty/features/explain/domain/services/paper_explain_runner.dart';
 import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:war2aty/features/voice/domain/services/speech_script_source.dart';
+import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
 
 import 'fakes.dart';
+import 'voice_fakes.dart';
 import 'voice_playback_rig.dart';
 
 /// The hour the journey's deadline carries, so the reminder form opens with
@@ -569,6 +572,8 @@ Future<AppHarness> bootApp(
     ..registerLazySingleton<SystemTtsSettings>(FakeSystemTtsSettings.new)
     ..registerLazySingleton<ExternalLinkService>(FakeExternalLinkService.new)
     ..registerFactory<VoicePlaybackCubit>(() => voice.cubit)
+    ..registerLazySingleton<SpeechScriptSource>(FakeSpeechScriptSource.new)
+    ..registerLazySingleton<SpeechSynthesizer>(FakeSpeechSynthesizer.new)
     ..registerLazySingleton<ImageCropper>(FakeImageCropper.new)
     // Files: the session directory is real (the online route reads from it),
     // the encrypted store and the temp-file sweep are not.

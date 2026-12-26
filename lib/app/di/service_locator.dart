@@ -137,6 +137,7 @@ import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
 import '../../core/voice/narrator_voice_store.dart';
 import '../../core/voice/usecases/get_narrator_voice.dart';
+import '../../core/voice/usecases/prepare_paper_reading.dart';
 import '../../core/voice/usecases/remind_with_fixed_line.dart';
 import '../../core/voice/usecases/set_narrator_voice.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
@@ -230,30 +231,22 @@ import '../../features/saved_papers/presentation/cubit/document_details_cubit.da
 import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
 import '../../features/saved_papers/presentation/cubit/save_document_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
-import '../../features/voice/data/datasources/edge_function_live_token_data_source.dart';
 import '../../features/voice/data/datasources/edge_function_speech_script_source.dart';
-import '../../features/voice/data/services/gemini_live_voice_session.dart';
+import '../../features/voice/data/datasources/shared_speech_script_source.dart';
 import '../../features/voice/data/services/just_audio_encrypted_player.dart';
-import '../../features/voice/data/services/method_channel_live_audio_output.dart';
+import '../../features/voice/data/services/method_channel_pcm_sink.dart';
 import '../../features/voice/data/services/onnx_speech_synthesizer.dart';
 import '../../features/voice/data/services/reading_queue_voice_reader.dart';
-import '../../features/voice/data/services/tokened_live_voice_session.dart';
-import '../../features/voice/data/services/web_socket_connect.dart';
-import '../../features/voice/domain/services/audio_encoder.dart';
 import '../../features/voice/domain/services/device_voice_reader.dart';
-import '../../features/voice/domain/services/live_voice_session.dart';
 import '../../features/voice/domain/services/pcm_audio_sink.dart';
 import '../../features/voice/domain/services/saved_audio_player.dart';
 import '../../features/voice/domain/services/speech_script_source.dart';
 import '../../features/voice/domain/services/speech_synthesizer.dart';
-import '../../features/voice/domain/usecases/align_segments_to_audio.dart';
 import '../../features/voice/domain/usecases/build_exact_card_spans.dart';
 import '../../features/voice/domain/usecases/build_voice_turn_text.dart';
-import '../../features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import '../../features/voice/domain/usecases/read_paper_aloud.dart';
 import '../../features/voice/domain/usecases/replay_saved_audio.dart';
 import '../../features/voice/domain/usecases/synthesize_page.dart';
-import '../../features/voice/domain/usecases/verify_verbatim_read.dart';
 import '../launch_status.dart';
 import '../notifications/reminder_notification_taps.dart';
 import '../router/app_router.dart';
@@ -931,43 +924,9 @@ void _registerAudioReader() {
     );
 }
 
-/// F37-T21. The voice spine: Gemini Live, device TTS under it, the encrypted
-/// replay, and the bundled fixed lines.
-///
-/// Registered beside `_registerAudioReader` rather than inside it, and the
-/// split is the point: that module serves the **published 1.0.2** result
-/// screen, whose five reading modes and mini-player are still shipping until
-/// F40 removes them. This one serves the pivot. The only thing they share is
-/// `ReadingQueue` — the device tier reuses it rather than replacing it, which
-/// is also why `DeviceVoiceReader` resolves to an adapter over that same
-/// singleton instead of a second queue.
-///
-/// **Nothing here is built into a widget tree.** F37 ends at an injectable
-/// spine; F39, F40 and F41 construct `VoicePlaybackCubit` and call
-/// `SpeakFixedLine`.
 void _registerVoice() {
   getIt
-    // T10. The ephemeral token comes from our own Edge Function, over the one
-    // shared Dio — so it carries the anonymous session's access token, and the
-    // Gemini key never reaches the device.
-    ..registerLazySingleton<LiveTokenDataSource>(
-      () => EdgeFunctionLiveTokenDataSource(getIt()),
-    )
-    // T11 + T12 are ONE native object behind two interfaces. It must stay one
-    // instance: the sink and the encoder are two faces of a single
-    // `AudioTrack` + `MediaCodec` pair on the other side of the channel, and a
-    // second instance would open a second track that fights the first for
-    // audio focus. Hence the concrete registration plus two aliases to it,
-    // rather than two `registerLazySingleton` calls that would each build one.
-    ..registerLazySingleton<MethodChannelLiveAudioOutput>(
-      MethodChannelLiveAudioOutput.new,
-    )
-    ..registerLazySingleton<PcmAudioSink>(
-      getIt.call<MethodChannelLiveAudioOutput>,
-    )
-    ..registerLazySingleton<AudioEncoder>(
-      getIt.call<MethodChannelLiveAudioOutput>,
-    )
+    ..registerLazySingleton<PcmAudioSink>(MethodChannelPcmSink.new)
     // T15. The same `FileEncryptor` the document images use (F19-T02), so a
     // paper's photo and its reading are protected by one key, not two.
     ..registerLazySingleton<EncryptedAudioStore>(
@@ -988,29 +947,7 @@ void _registerVoice() {
     // copy read straight from the bundle, and sharing the replay's player
     // would mean a line could tear down a paper the user is listening to.
     ..registerLazySingleton<FixedLinePlayer>(JustAudioFixedLinePlayer.new)
-    // T05, T06, T07 — pure, stateless and total, so factories, the same shape
-    // as `BuildReadingText` above.
-    ..registerFactory<NormaliseArabicForDiff>(NormaliseArabicForDiff.new)
     ..registerFactory<BuildVoiceTurnText>(BuildVoiceTurnText.new)
-    ..registerFactory<VerifyVerbatimRead>(() => VerifyVerbatimRead(getIt()))
-    ..registerFactory<AlignSegmentsToAudio>(() => AlignSegmentsToAudio(getIt()))
-    // T09 + T21. A factory of sessions, not a session: Live sessions are
-    // single-use, so the ladder's retry needs a second one. Each is wrapped by
-    // `TokenedLiveVoiceSession`, which mints that read's own token inside
-    // `start` — the token is `uses=1`, so one cached session would hand the
-    // second read a spent credential.
-    ..registerFactory<LiveVoiceSession>(
-      () => TokenedLiveVoiceSession(
-        tokens: getIt(),
-        build: (endpoint) => GeminiLiveVoiceSession(
-          endpoint: endpoint.wsUrl,
-          model: endpoint.model,
-          connect: connectWebSocket,
-        ),
-      ),
-    )
-    // T17. The tier ladder. A factory: it holds one read's state, and two
-    // screens reading at once is not a thing the app does.
     ..registerFactory<ReadPaperAloud>(
       () => ReadPaperAloud(
         scriptSource: getIt(),
@@ -1023,9 +960,12 @@ void _registerVoice() {
       ),
     )
     ..registerLazySingleton<SpeechScriptSource>(
-      () => EdgeFunctionSpeechScriptSource(getIt()),
+      () => SharedSpeechScriptSource(EdgeFunctionSpeechScriptSource(getIt())),
     )
     ..registerLazySingleton<SpeechSynthesizer>(OnnxSpeechSynthesizer.new)
+    ..registerFactory<PreparePaperReading>(
+      () => PreparePaperReading(getIt(), getIt(), getIt()),
+    )
     ..registerLazySingleton<NarratorVoiceStore>(
       () => DriftNarratorVoiceStore(getIt()),
     )
@@ -1102,6 +1042,7 @@ void _registerExplain(AppEnvironment env) {
     ..registerFactory<ExplainPaper>(() => ExplainPaper(getIt()))
     ..registerFactory<ExplainAndSavePaper>(
       () => ExplainAndSavePaper(
+        getIt(),
         getIt(),
         getIt(),
         getIt(),

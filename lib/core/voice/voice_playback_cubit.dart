@@ -117,9 +117,12 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
 
   Future<void> _replayLastReading() async {
     final paperId = _paperId;
-    final script = _script;
-    if (paperId == null || script == null) return;
-    await replayScript(audioId: paperId, segments: _segments, script: script);
+    if (paperId == null) return;
+    if (_script case final script?) {
+      await replayScript(audioId: paperId, segments: _segments, script: script);
+    } else {
+      await readAloud(segments: _segments, audioId: paperId);
+    }
   }
 
   Future<void> _followReplay(
@@ -189,9 +192,8 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Jumps to [position].
   ///
   /// Only the second phase can: a read that is still arriving has nothing to
-  /// jump to, and the service cannot replay part of a turn (D7). The position
-  /// itself is not emitted — the player reports where it lands, which is the
-  /// only position that is true.
+  /// jump to. The position itself is not emitted — the player reports where it
+  /// lands, which is the only position that is true.
   Future<void> seek(Duration position) async {
     if (isClosed) return;
     if (!state.canSeek) return;
@@ -222,8 +224,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Stops the voice and clears the player.
   ///
   /// This is how a user leaving the screen is not followed by their paper
-  /// being read to them — and, while a Live read is in flight, how the session
-  /// is given back, which is the scarce resource on that service (T17).
+  /// being read to them.
   Future<void> stop() async {
     if (isClosed) return;
     await _silence();
@@ -233,9 +234,9 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
 
   /// Turns the tier ladder's events into the first phase.
   ///
-  /// The envelope is the ladder's: one [VoiceReadStarted] per attempt — a
-  /// retry restarts Live from word one, so the state is rebuilt rather than
-  /// updated — and exactly one terminal event however many tiers were spent.
+  /// The envelope is the ladder's: one [VoiceReadStarted] per tier, which reads
+  /// the page from the start, so the state is rebuilt rather than updated — and
+  /// exactly one terminal event however many tiers were spent.
   void _onReadEvent(VoiceReadEvent event) {
     if (isClosed) return;
     switch (event) {
@@ -329,7 +330,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Writes a hold onto the reading **as it is now**, not as it was when the
   /// pause was asked for.
   ///
-  /// A pause is two turns long — ask the tier, then say so — and the Live tier
+  /// A pause is two turns long — ask the tier, then say so — and the narrator
   /// reports a new position about five times a second, so the state almost
   /// always moved while the tier was answering. Re-reading it is what keeps a
   /// voice that has actually stopped from being drawn as still speaking.
@@ -353,8 +354,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Stops whatever is playing, without emitting anything.
   ///
   /// Cancelling the subscription is the stop in both phases: the ladder
-  /// abandons the session, releases the speaker and discards the partial file
-  /// (T17), and the replay stops the player.
+  /// releases the speaker (T17), and the replay stops the player.
   Future<void> _silence() async {
     final read = _readSubscription;
     final replay = _replaySubscription;
@@ -368,7 +368,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   Future<void> close() async {
     // The voice stops with the screen that owned it. Nothing is emitted: a
     // closed cubit has no state anyone is watching, and the thing that matters
-    // is that the speaker and the Live session are let go.
+    // is that the speaker is let go.
     await _silence();
     await super.close();
   }

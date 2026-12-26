@@ -101,7 +101,7 @@ use cases, `Result<T, AppFailure>` instead of thrown exceptions — are in
 | **Backend** | Supabase Edge Functions (TypeScript / Deno) + Postgres for counters only |
 | **Auth** | Supabase Anonymous Auth — no sign-in screen |
 | **Reading + explanation** | `explain-document`: Gemini reads the photo, then Groq explains the text, falling back to Mistral |
-| **Voice** | Gemini Live through a short-lived token from `live-token` |
+| **Voice** | An ONNX model in the app (`flutter_onnxruntime`), fed by `speech-tokens`; the device's own TTS when it cannot run |
 | **Encryption** | AES-256-GCM for optionally-saved images; `flutter_secure_storage` for keys |
 | **Notifications** | `flutter_local_notifications` |
 | **TTS** | `flutter_tts` |
@@ -160,7 +160,7 @@ serialisation and one access-log line.
 | Endpoint | Method | Auth | Purpose |
 |---|---|---|---|
 | `explain-document` | POST | anon JWT | Photo in, explanation cards out, behind `explain_enabled` |
-| `live-token` | POST | anon JWT | A short-lived token for the voice |
+| `speech-tokens` | POST | anon JWT | The text of the cards in, the input of the on-device voice model out |
 | `get-usage` | GET | anon JWT | Today's quota and `explain_enabled`, so the UI can say so before capture |
 | `analyze-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |
 | `ocr-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |

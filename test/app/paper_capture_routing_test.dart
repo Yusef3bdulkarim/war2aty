@@ -93,6 +93,7 @@ void main() {
       SyncDailyUsage(usage),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
       guidanceAfter(explainedPapers: 0),
+      readingPreparedThrough(FakeSpeechScriptSource()),
       _SilentLogger(),
     );
 

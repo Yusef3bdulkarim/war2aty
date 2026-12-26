@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/logging/app_logger.dart';
@@ -25,6 +27,7 @@ void main() {
   late _RecordingLogger logger;
   late ExplainAndSavePaper explainAndSave;
   late FakeExplainedPapersStore explainedPapers;
+  late FakeSpeechScriptSource speechScripts;
 
   const source = CapturedPhoto('/tmp/source.jpg');
   const shrunk = CapturedPhoto('/tmp/shrunk.jpg');
@@ -38,6 +41,7 @@ void main() {
     usageRepository = FakeUsageRepository();
     cleanup = FakeCaptureFileCleanup();
     explainedPapers = FakeExplainedPapersStore();
+    speechScripts = FakeSpeechScriptSource();
     logger = _RecordingLogger();
 
     explainAndSave = ExplainAndSavePaper(
@@ -47,6 +51,7 @@ void main() {
       SyncDailyUsage(usageRepository),
       CleanupCaptureFiles(cleanup),
       SpokenGuidance(explainedPapers),
+      readingPreparedThrough(speechScripts),
       logger,
       clock: () => fixedNow,
     );
@@ -78,6 +83,33 @@ void main() {
 
     expect(explainedPapers.count, 0);
   });
+
+  test('asks for the speech of an explained paper only', () async {
+    await explainAndSave(source);
+    expect(speechScripts.fetches, 1);
+
+    explainRepository.fails = true;
+    await explainAndSave(source);
+    expect(speechScripts.fetches, 1);
+  });
+
+  test('a speech request that breaks does not touch the explanation', () async {
+    speechScripts.throwsOnFetch = true;
+
+    final result = await explainAndSave(source);
+    await pumpEventQueue();
+
+    expect(result, const Ok<String, AppFailure>('p1'));
+  });
+
+  test(
+    'a speech request nobody answers does not hold the paper back',
+    () async {
+      speechScripts.hold = Completer<void>();
+
+      expect(await explainAndSave(source), const Ok<String, AppFailure>('p1'));
+    },
+  );
 
   test('saves with photographedAt set to now', () async {
     await explainAndSave(source);
@@ -126,6 +158,7 @@ void main() {
       SyncDailyUsage(usageRepository),
       CleanupCaptureFiles(cleanup),
       SpokenGuidance(explainedPapers),
+      readingPreparedThrough(speechScripts),
       logger,
       clock: () => fixedNow,
     );

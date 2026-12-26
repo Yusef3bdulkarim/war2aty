@@ -196,7 +196,6 @@ void main() {
       await synthesizeEverything();
 
       final state = cubit.state as VoicePlaybackReadFinished;
-      expect(state.canReplay, isTrue);
       expect(state.canPause, isFalse);
       expect(state.canSeek, isFalse);
 
@@ -255,7 +254,7 @@ void main() {
       );
     });
 
-    test('a device read that finishes leaves no file to replay', () async {
+    test('replaying after a device read reads the page again', () async {
       sink.openResult = const Err(AudioPlaybackFailure());
       await read();
 
@@ -264,7 +263,19 @@ void main() {
 
       final state = cubit.state as VoicePlaybackReadFinished;
       expect(state.outcome.engine, VoiceEngine.deviceTts);
-      expect(state.canReplay, isFalse);
+      sink.openResult = const Ok(null);
+
+      await cubit.replay();
+      await settle();
+
+      expect(
+        cubit.state,
+        isA<VoicePlaybackStreaming>().having(
+          (streaming) => streaming.engine,
+          'engine',
+          VoiceEngine.onDevice,
+        ),
+      );
     });
 
     test('a paper no tier could read ends in the failure, intact', () async {

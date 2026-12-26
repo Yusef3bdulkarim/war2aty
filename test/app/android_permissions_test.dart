@@ -151,7 +151,7 @@ void main() {
       'android/app/src/main/kotlin/com/war2aty/app/MainActivity.kt',
     ).readAsStringSync();
     final dartSide = File(
-      'lib/features/voice/data/services/method_channel_live_audio_output.dart',
+      'lib/features/voice/data/services/method_channel_pcm_sink.dart',
     ).readAsStringSync();
 
     /// Both ends name the same two channels: one for control, one for PCM.

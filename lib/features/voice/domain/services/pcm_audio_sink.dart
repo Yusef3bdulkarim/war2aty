@@ -4,7 +4,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
 import '../entities/pcm_format.dart';
 
-/// Plays raw audio as it arrives (F37).
+/// Plays raw audio as it is synthesized (F37).
 ///
 /// An interface because only the Android implementation exists for this pivot
 /// and iOS follows later. The implementation also owns two things no caller
@@ -25,16 +25,10 @@ abstract interface class PcmAudioSink {
 
   /// Queues [chunk] for playback.
   ///
-  /// Returns as soon as the chunk is handed over, not when it has been heard:
-  /// audio arrives at roughly twice real time, so this always runs ahead of the
-  /// voice.
+  /// Returns once the whole chunk is handed over, not when it has been heard.
   Future<void> write(Uint8List chunk);
 
   /// Stops the voice without discarding what has not been played yet.
-  ///
-  /// The producer cannot be paused — the service keeps streaming regardless —
-  /// so pausing is a consumer-side act and the rest of the paper accumulates
-  /// until [resume].
   Future<void> pause();
 
   Future<void> resume();
