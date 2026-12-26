@@ -441,24 +441,6 @@ void main() {
       expect(find.text(ar.cameraPermissionTitle), findsOneWidget);
     });
 
-    testWidgets('declining the camera offers the gallery instead', (
-      tester,
-    ) async {
-      await pumpShell(tester);
-
-      await tester.tap(find.text(ar.homeScanTitle));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.cameraPermissionPickInstead));
-      // Lands on the gallery route's spinner, which never settles.
-      await tester.pump();
-      await tester.pump();
-
-      expect(
-        getIt<GoRouter>().state.uri.toString(),
-        AppRoutes.captureWith(CaptureSource.gallery),
-      );
-    });
-
     testWidgets('leaving capture returns to Home, not out of the app', (
       tester,
     ) async {
@@ -468,7 +450,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The pushed screen must offer a way back rather than trapping the user.
-      await tester.tap(find.text(ar.actionBack));
+      await tester.tap(find.byTooltip(ar.actionBack));
       await tester.pumpAndSettle();
 
       expect(navBar(), findsOneWidget);

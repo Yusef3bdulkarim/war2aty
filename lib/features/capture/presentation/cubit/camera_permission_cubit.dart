@@ -113,7 +113,6 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
       };
 
   /// A platform failure is treated as "not granted, ask again" rather than a
-  /// dead end: the user keeps a working button, and the gallery route out of
-  /// the sheet is still there either way.
+  /// dead end: the user keeps a working button.
   CameraPermissionState _deniedOn(Object _) => const CameraPermissionDenied();
 }

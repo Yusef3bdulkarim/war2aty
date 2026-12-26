@@ -147,9 +147,6 @@ final class ArStrings implements AppStrings {
   String get cameraPermissionOpenSettings => 'افتح الإعدادات';
 
   @override
-  String get cameraPermissionPickInstead => 'اختار صورة بدلًا من ذلك';
-
-  @override
   String get cameraOpening => 'بنفتح الكاميرا…';
 
   @override

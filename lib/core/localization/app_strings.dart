@@ -79,9 +79,6 @@ abstract interface class AppStrings {
   String get cameraPermissionAllow;
   String get cameraPermissionOpenSettings;
 
-  /// The way forward without the camera: pick a photo that already exists.
-  String get cameraPermissionPickInstead;
-
   // Capture — viewfinder
   /// Announced while the camera is opening.
   String get cameraOpening;

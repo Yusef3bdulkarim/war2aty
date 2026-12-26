@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 24 / 27
+- **Progress:** 25 / 27
 
 ## Why this feature exists
 
@@ -150,10 +150,11 @@ One PR into `develop`, after the device pass.
 - [x] **T25** The shutter always pulses (D5). `HomeState.invitesFirstPaper`, `SavedPapersPresence`, `WatchHasPapers` and `watchHasPapers()` then have no other use and go; `hasLoaded` waits for the usage only. *Tests:* the routing tests that settle Home need reduced motion, as `bootApp` already sets, because the pulse never ends.
   - `reduceMotion(tester)` in `test/support/pump_app.dart` is that setting, for any test that settles a screen with Home behind it.
   - Two `flutter test` runs at once crash the tool here: both write `build/unit_test_assets`.
-- [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. Show three calm mock-ups first (no drawings), in `docs/design/`; no UI before they choose.
-  - Three shown on 2026-12-26 in `docs/design/F41-empty-list-and-camera-mockups.html`; waiting for the owner's choice. Recommended: the third, Home's round button.
-- [ ] **T27** The camera permission sheet. The new line plays, and the owner pointed out that three buttons show: «السماح بالكاميرا», «اختار صورة بدلًا من ذلك», «رجوع». Confirm what they want before any code. Proposal: keep only the first, since the gallery is on Home and Back is the system's. «أول زرار كبير تحت» stays true, so nothing is recorded again.
-  - Shown in the same page, with one change: a small ✕ stays on the sheet. The dimmed area behind it is hidden from screen readers and iOS has no Back button, so with only one button there would be no way out. Waiting for the owner.
+- [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. No UI before they choose.
+  - Three plain mock-ups were shown on 2026-12-26 and all **rejected**. The page must have an identity of its own: drawings or moving things that express what the page is, not a sentence and a button. Agree on the idea in conversation first, then design.
+- [x] **T27** The camera permission sheet: one large button («السماح بالكاميرا», or «افتح الإعدادات» once the phone stops asking) and a ✕ that leaves. Approved by the owner on 2026-12-26 from `docs/design/F41-empty-list-and-camera-mockups.html`.
+  - «اختار صورة» is gone from the sheet, since the gallery is on Home. «أول زرار كبير تحت» stays true, so nothing was recorded again.
+  - The ✕ is there because the dimmed area behind the sheet is hidden from screen readers and iOS has no Back button.
 
 ## Device pass (T24)
 

@@ -154,9 +154,6 @@ final class EnStrings implements AppStrings {
   String get cameraPermissionOpenSettings => 'Open settings';
 
   @override
-  String get cameraPermissionPickInstead => 'Choose a photo instead';
-
-  @override
   String get cameraOpening => 'Opening the camera…';
 
   @override

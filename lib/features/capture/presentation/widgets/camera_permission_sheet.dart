@@ -15,21 +15,14 @@ const double _handleWidth = 40;
 const double _handleHeight = 5;
 const double _iconBox = 64;
 const double _iconRadius = 19;
-const double _primaryHeight = 54;
-const double _secondaryHeight = 52;
-const double _tertiaryHeight = 46;
-const double _buttonRadius = 15;
+const double _allowHeight = 64;
+const double _allowRadius = 18;
+const double _closeSize = 48;
 
-/// Explains why the app wants the camera, and offers a way forward without it.
-///
-/// Three actions, in the order the design puts them: allow, pick an existing
-/// photo instead, or back out. The middle one matters — a user who will not
-/// grant the camera is not stuck, they can still get a paper analysed.
 class CameraPermissionSheet extends StatelessWidget {
   const CameraPermissionSheet({
     required this.isBlocked,
     required this.onAllow,
-    required this.onPickInstead,
     required this.onDismiss,
     super.key,
   });
@@ -39,7 +32,6 @@ class CameraPermissionSheet extends StatelessWidget {
   final bool isBlocked;
 
   final VoidCallback onAllow;
-  final VoidCallback onPickInstead;
   final VoidCallback onDismiss;
 
   @override
@@ -60,7 +52,7 @@ class CameraPermissionSheet extends StatelessWidget {
           children: [
             // Tapping the scrim backs out, matching every other sheet in the
             // app. Excluded from semantics: assistive tech gets the explicit
-            // "back" button below instead of an unlabelled full-screen target.
+            // "back" button instead of an unlabelled full-screen target.
             Positioned.fill(
               child: ExcludeSemantics(
                 child: GestureDetector(
@@ -94,7 +86,13 @@ class CameraPermissionSheet extends StatelessWidget {
                       children: [
                         const _GrabHandle(),
                         const SizedBox(height: 22),
-                        const _CameraBadge(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const _CameraBadge(),
+                            _CloseButton(onPressed: onDismiss),
+                          ],
+                        ),
                         const SizedBox(height: 18),
                         Text(
                           s.cameraPermissionTitle,
@@ -115,33 +113,14 @@ class CameraPermissionSheet extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 22),
-                        _SheetButton(
+                        _AllowButton(
                           label: isBlocked
                               ? s.cameraPermissionOpenSettings
                               : s.cameraPermissionAllow,
+                          glyph: isBlocked
+                              ? StrokeGlyph.navSettings
+                              : StrokeGlyph.camera,
                           onPressed: onAllow,
-                          background: colors.brandPrimary,
-                          foreground: colors.onBrand,
-                          height: _primaryHeight,
-                          fontSize: 17,
-                        ),
-                        const SizedBox(height: 8),
-                        _SheetButton(
-                          label: s.cameraPermissionPickInstead,
-                          onPressed: onPickInstead,
-                          background: colors.surfaceTeal,
-                          foreground: colors.brandPrimary,
-                          height: _secondaryHeight,
-                          fontSize: 16,
-                        ),
-                        const SizedBox(height: 4),
-                        _SheetButton(
-                          label: s.actionBack,
-                          onPressed: onDismiss,
-                          background: Colors.transparent,
-                          foreground: colors.textMuted,
-                          height: _tertiaryHeight,
-                          fontSize: 15,
                         ),
                       ],
                     ),
@@ -204,47 +183,62 @@ class _CameraBadge extends StatelessWidget {
   }
 }
 
-/// One full-width button in the sheet's stack.
-///
-/// The heights from the design are minimums, not fixed sizes, so a label still
-/// fits when the user runs the phone at a large text scale.
-class _SheetButton extends StatelessWidget {
-  const _SheetButton({
-    required this.label,
-    required this.onPressed,
-    required this.background,
-    required this.foreground,
-    required this.height,
-    required this.fontSize,
-  });
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onPressed});
 
-  final String label;
   final VoidCallback onPressed;
-  final Color background;
-  final Color foreground;
-  final double height;
-  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: context.strings.actionBack,
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surfaceAlt,
+        foregroundColor: colors.textSecondary,
+        fixedSize: const Size.square(_closeSize),
+      ),
+      icon: const Icon(Icons.close_rounded),
+    );
+  }
+}
+
+class _AllowButton extends StatelessWidget {
+  const _AllowButton({
+    required this.label,
+    required this.glyph,
+    required this.onPressed,
+  });
+
+  final String label;
+  final StrokeGlyph glyph;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     return SizedBox(
       width: double.infinity,
-      child: TextButton(
+      child: TextButton.icon(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          backgroundColor: background,
-          foregroundColor: foreground,
-          minimumSize: Size.fromHeight(height),
+          backgroundColor: colors.brandPrimary,
+          foregroundColor: colors.onBrand,
+          minimumSize: const Size.fromHeight(_allowHeight),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_buttonRadius),
+            borderRadius: BorderRadius.circular(_allowRadius),
           ),
         ),
-        child: Text(
+        icon: StrokeIcon(glyph, color: colors.onBrand),
+        label: Text(
           label,
           textAlign: TextAlign.center,
           style: AppTypography.labelLarge.copyWith(
-            fontSize: fontSize,
+            fontSize: 18,
             fontWeight: AppTypography.bold,
           ),
         ),

@@ -15,8 +15,8 @@ import '../../support/voice_fakes.dart';
 
 const _strings = ArStrings();
 
-/// Pumps the gate over a stand-in for the capture screen, recording the two
-/// ways out so the test can assert which one the user took.
+/// Pumps the gate over a stand-in for the capture screen, recording
+/// whether the user backed out.
 Future<_Exits> _pumpGate(
   WidgetTester tester,
   FakeCameraPermissionRepository repository, {
@@ -37,7 +37,6 @@ Future<_Exits> _pumpGate(
       value: cubit,
       child: CameraPermissionGate(
         granted: (_) => const Text('viewfinder'),
-        onPickInstead: () => exits.pickedInstead = true,
         onDismiss: () => exits.dismissed = true,
       ),
     ),
@@ -69,16 +68,27 @@ void main() {
       expect(find.text(_strings.cameraPermissionAllow), findsOneWidget);
     });
 
-    testWidgets('offers the gallery as a way forward', (tester) async {
-      final exits = await _pumpGate(
+    testWidgets('allowing is the only labelled button', (tester) async {
+      await _pumpGate(
         tester,
         FakeCameraPermissionRepository(status: PermissionOutcome.denied),
       );
 
-      await tester.tap(find.text(_strings.cameraPermissionPickInstead));
+      expect(find.byType(TextButton), findsOneWidget);
+    });
+
+    testWidgets('a blocked camera can still be backed out of', (tester) async {
+      final exits = await _pumpGate(
+        tester,
+        FakeCameraPermissionRepository(
+          status: PermissionOutcome.permanentlyDenied,
+        ),
+      );
+
+      await tester.tap(find.byTooltip(_strings.actionBack));
       await tester.pumpAndSettle();
 
-      expect(exits.pickedInstead, isTrue);
+      expect(exits.dismissed, isTrue);
     });
 
     testWidgets('backs out of the flow', (tester) async {
@@ -87,7 +97,7 @@ void main() {
         FakeCameraPermissionRepository(status: PermissionOutcome.denied),
       );
 
-      await tester.tap(find.text(_strings.actionBack));
+      await tester.tap(find.byTooltip(_strings.actionBack));
       await tester.pumpAndSettle();
 
       expect(exits.dismissed, isTrue);
@@ -153,8 +163,6 @@ void main() {
   });
 }
 
-/// Which way out of the gate the user took.
 final class _Exits {
-  bool pickedInstead = false;
   bool dismissed = false;
 }

@@ -551,12 +551,6 @@ Widget _captureEntry(BuildContext context, CaptureSource source) {
       create: (_) => getIt<CameraPermissionCubit>(),
       child: CameraPermissionGate(
         granted: _cameraViewfinder,
-        // Replaces the camera route rather than stacking on it: the user chose
-        // the gallery *instead*, so backing out should return to Home, not to
-        // the permission sheet they just declined.
-        onPickInstead: () => context.pushReplacement(
-          AppRoutes.captureWith(CaptureSource.gallery),
-        ),
         onDismiss: context.pop,
       ),
     ),

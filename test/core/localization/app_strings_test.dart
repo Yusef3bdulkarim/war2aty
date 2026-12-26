@@ -48,7 +48,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'cameraPermissionBlockedMessage': (s) => s.cameraPermissionBlockedMessage,
   'cameraPermissionAllow': (s) => s.cameraPermissionAllow,
   'cameraPermissionOpenSettings': (s) => s.cameraPermissionOpenSettings,
-  'cameraPermissionPickInstead': (s) => s.cameraPermissionPickInstead,
   'cameraOpening': (s) => s.cameraOpening,
   'cameraFlashOff': (s) => s.cameraFlashOff,
   'cameraFlashAuto': (s) => s.cameraFlashAuto,
