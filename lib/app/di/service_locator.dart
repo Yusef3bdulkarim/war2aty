@@ -227,9 +227,11 @@ import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart
 import '../../features/saved_papers/presentation/cubit/save_document_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../../features/voice/data/datasources/edge_function_live_token_data_source.dart';
+import '../../features/voice/data/datasources/edge_function_speech_script_source.dart';
 import '../../features/voice/data/services/gemini_live_voice_session.dart';
 import '../../features/voice/data/services/just_audio_encrypted_player.dart';
 import '../../features/voice/data/services/method_channel_live_audio_output.dart';
+import '../../features/voice/data/services/onnx_speech_synthesizer.dart';
 import '../../features/voice/data/services/reading_queue_voice_reader.dart';
 import '../../features/voice/data/services/tokened_live_voice_session.dart';
 import '../../features/voice/data/services/web_socket_connect.dart';
@@ -238,7 +240,10 @@ import '../../features/voice/domain/services/device_voice_reader.dart';
 import '../../features/voice/domain/services/live_voice_session.dart';
 import '../../features/voice/domain/services/pcm_audio_sink.dart';
 import '../../features/voice/domain/services/saved_audio_player.dart';
+import '../../features/voice/domain/services/speech_script_source.dart';
+import '../../features/voice/domain/services/speech_synthesizer.dart';
 import '../../features/voice/domain/usecases/align_segments_to_audio.dart';
+import '../../features/voice/domain/usecases/build_exact_card_spans.dart';
 import '../../features/voice/domain/usecases/build_voice_turn_text.dart';
 import '../../features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import '../../features/voice/domain/usecases/read_paper_aloud.dart';
@@ -1020,6 +1025,11 @@ void _registerVoice() {
         align: getIt(),
       ),
     )
+    ..registerLazySingleton<SpeechScriptSource>(
+      () => EdgeFunctionSpeechScriptSource(getIt()),
+    )
+    ..registerLazySingleton<SpeechSynthesizer>(OnnxSpeechSynthesizer.new)
+    ..registerFactory<BuildExactCardSpans>(BuildExactCardSpans.new)
     ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
     ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))
     ..registerFactory<RemindWithFixedLine>(() => RemindWithFixedLine(getIt()))

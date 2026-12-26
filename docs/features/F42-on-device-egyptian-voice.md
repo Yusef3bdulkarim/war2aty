@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 15 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 18 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -452,9 +452,15 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
   - **Release build checked (2026-12-26, arm64 APK, 56.5 MB without the model):** `libonnxruntime.so` is 28.6 MB, R8 kept the `ai.onnxruntime` names, and `check_play_compliance.dart` passed every check (16 KB pages, no new permission).
   - **The Kotlin-incremental workaround is not needed:** the build finished without it.
   - **Trap:** `build_release.ps1` stops with a false failure when its stderr is redirected (`*>`), because PowerShell 5.1 turns Flutter's Gradle warning into an error; the APK is complete all the same. It also writes over `build/symbols/<version>/`, so a check build of a published version must have its symbols moved out and the published ones put back, as was done here.
-- [ ] **T16** Domain: `SpeechSynthesizer` interface + `SynthesizedSentence` (samples, per-token durations); `Result` errors as `AppFailure`.
-- [ ] **T17** Data: ONNX implementation, 2 threads, session created once, model from the app's assets (D6).
-- [ ] **T18** Card spans from durations (replaces transcript alignment for this engine); exact by construction.
+- [x] **T16** Domain: `SpeechSynthesizer` interface + `SynthesizedSentence` (samples, per-token durations); `Result` errors as `AppFailure`.
+  - `SpeechScriptSource` (text → tokens) and `SpeechSynthesizer` (tokens → PCM16) are separate, so a replay (T20) needs only the second. `NarratorVoice.defaultVoice` is the female voice (D17).
+  - No new failure: a model that cannot load or run is `TtsFailure`, anything wrong with `speech-tokens` is `VoiceServiceFailure`, `NoInternetFailure` or `RequestTimeoutFailure` (§35.4).
+- [x] **T17** Data: ONNX implementation, 2 threads, session created once, model from the app's assets (D6).
+  - The model is `assets/voice_model/tiny_voca.onnx` (sha256 `f3099dc0…6a64`) with its `LICENSE` and `NOTICE.md`. The plugin copies it to the temp directory **by file name** and reuses that copy after an app update, so **another model (T33) needs another file name**.
+  - Run on the PC: the samples are always exactly `sum(durations) × 256`, at every speed, and `durations` already include the speed. The ONNX model accepts more than 3,000 frames without an error (5,007 tried); how that sounds has not been heard.
+  - The shared session and the native calls have no unit test; the first proof on a phone is T19/T27.
+- [x] **T18** Card spans from durations (replaces transcript alignment for this engine); exact by construction.
+  - `BuildExactCardSpans` takes `(cardId, duration)` for the sentences ready so far. Called again after each sentence, it only extends the last card or adds one; earlier cards never move.
 - [ ] **T19** `ReadPaperAloud` on the new engine: sentence by sentence, first sentence playing while the next is synthesized; cancellation and pause as today.
 - [ ] **T20** Replay re-synthesizes from the saved phonemes (D7); papers saved before F42 keep their audio file.
 - [ ] **T21** Fallback to the device TTS with the existing announcement (D8).

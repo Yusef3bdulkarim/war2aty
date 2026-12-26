@@ -108,6 +108,7 @@ flutter:
     # with no voice installed. `voice_line_test` holds this directory and
     # `VoiceLine` to parity in both directions.
     - assets/voice_lines/
+    - assets/voice_model/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

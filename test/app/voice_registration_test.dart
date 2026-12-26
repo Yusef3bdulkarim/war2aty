@@ -10,6 +10,8 @@ import 'package:war2aty/features/voice/domain/services/device_voice_reader.dart'
 import 'package:war2aty/features/voice/domain/services/live_voice_session.dart';
 import 'package:war2aty/features/voice/domain/services/pcm_audio_sink.dart';
 import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
+import 'package:war2aty/features/voice/domain/services/speech_script_source.dart';
+import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
 import 'package:war2aty/features/voice/domain/usecases/align_segments_to_audio.dart';
 import 'package:war2aty/features/voice/domain/usecases/build_voice_turn_text.dart';
 import 'package:war2aty/features/voice/domain/usecases/normalise_arabic_for_diff.dart';
@@ -62,6 +64,11 @@ void main() {
       // Resolves the shared Dio under it, so a module registered before
       // `_registerNetwork` would fail here.
       expect(getIt<LiveTokenDataSource>(), isA<LiveTokenDataSource>());
+    });
+
+    test('the speech script source and one shared synthesizer', () {
+      expect(getIt<SpeechScriptSource>(), isA<SpeechScriptSource>());
+      expect(getIt<SpeechSynthesizer>(), same(getIt<SpeechSynthesizer>()));
     });
 
     test('a live session, and a different one each time', () {
