@@ -768,6 +768,33 @@ final class ArStrings implements AppStrings {
   @override
   String get paperDateYesterday => 'امبارح';
   @override
+  String paperDaysLeft(int days) => switch (days) {
+    0 => 'النهارده',
+    1 => 'بكرة',
+    2 => 'يومين',
+    _ when days % 100 >= 3 && days % 100 <= 10 => '$days أيام',
+    _ => '$days يوم',
+  };
+  @override
+  String get papersUpcomingTitle => 'عليها ميعاد';
+  @override
+  String get papersRestTitle => 'الباقي';
+  @override
+  String get paperRowPlayLabel => 'اسمع الشرح';
+  @override
+  String get paperRowStopLabel => 'وقّف الشرح';
+  @override
+  String get paperDeleteLabel => 'امسح الورقة';
+  @override
+  String get paperDeleteConfirmTitle => 'عايز تمسح الورقة دي؟';
+  @override
+  String get paperDeleteConfirmMessage =>
+      'هتتمسح هي وصورتها من على موبايلك، ومش هترجع تاني.';
+  @override
+  String get paperDeletedMessage => 'شيلنا الورقة من مستنداتك.';
+  @override
+  String get paperDeleteFailedMessage => 'مقدرناش نمسح الورقة. جرّب تاني.';
+  @override
   String weekdayName(int weekday) => 'يوم ${_weekdayNames[weekday - 1]}';
   @override
   String paperAppointmentTime(int hour, int minute) {

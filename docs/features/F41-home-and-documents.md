@@ -1,11 +1,11 @@
 # F41 · Home and مستنداتي
 
-- **Status:** plan written 2026-12-26, Q1 answered the same day; Phase 0 started, which does not depend on Q2–Q4.
+- **Status:** plan written 2026-12-26, approved the same day with all four questions answered. In progress.
 - **Branch:** `feature/home-and-documents`, cut from `develop` at `ed8a107` (the PR #47 merge, so the tree carries F35–F40 and F42).
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 3 / 24
+- **Progress:** 5 / 24
 
 ## Why this feature exists
 
@@ -34,21 +34,21 @@ Four findings that change what the older documents say.
 | **D1** | **The part of the day uses the server's bounds** (`partOfDay` in `explain-grounding.ts`): 5–11 الصبح, 12–14 الضهر, 15–17 العصر, anything else بالليل. The card and the voice then say the same thing. |
 | **D2** | **"Has a coming date" means the event day is today or later, on the Cairo calendar.** Today's paper stays on top all day. A past date moves the paper to «الباقي». |
 | **D3** | **The small picture in a row is the real photo**, not the drawn page on the canvas. If the photo is missing, a plain document icon takes its place. |
-| **D4** | **The list plays through `VoicePlaybackCubit`**, choosing between replaying the script, replaying the old file and reading from the start exactly as the result screen does (`PaperVoiceStart`, moved to `core/`). One paper at a time. The voice stops when the user leaves the tab, opens a paper or starts a scan. |
+| **D4** | **The list plays through `VoicePlaybackCubit`**, choosing between replaying the script, replaying the old file and reading from the start exactly as the result screen does (`PaperVoiceStart`). One paper at a time. The voice stops when the user leaves the tab, opens a paper or starts a scan. |
 | **D5** | **The shutter pulses while there are no saved papers**, and not when the phone asks for reduced motion. |
 | **D6** | **No limit on the number of saved papers** (F38 D8 left this to F41 or F44). New papers no longer save audio, so a paper costs one photo of at most 2000 px. F44 may look at it again with real numbers. |
 | **D7** | **The Settings screen does not change.** Only the use case behind its two delete rows does (T03). «أنواع الأوراق المدعومة» stays, so `DocumentCategory` and its style stay with it. |
 | **D8** | **Migration is v6.** The real upgrade is v3 → v6, because 1.0.x ships v3; v4 and v5 exist on development phones only. |
 | **D9** | **The video circle and the «؟» are built now and do nothing until F43** (owner, 2026-12-26, answering Q1; the same rule as F39 D6). The circle is the green ring and a play icon, without the canvas's small drawing. |
 
-## Questions for the owner
+## The owner's answers (2026-12-26)
 
-| # | Question | Recommendation |
-|---|---|---|
-| **Q1** | The video circle on Home and the «؟» on مستنداتي have nothing to play until F43. Draw them now or later? | **Answered: now** (D9). |
-| **Q2** | The canvas does not show where the delete button goes. | **The end of the paper's page, after the last card:** a quiet «امسح الورقة» row with a trash icon, shown only when the paper was opened from مستنداتي, so nobody deletes a paper while hearing it for the first time. |
-| **Q3** | F36 D2 says to warn during the last two papers of the day. The canvas does not show it. | **One small line under the shutter**, «فاضلك ورقتين النهارده» then «فاضلك ورقة واحدة النهارده», and nothing the rest of the time. |
-| **Q4** | Work task by task with the model switches (F39+F40), or in one run with a report at the end (F42 D15, D16)? | **One run up to T23**, then the device pass together. |
+| # | Answer |
+|---|---|
+| **Q1** | The video circle and the «؟» are built now (D9). |
+| **Q2** | Delete is a quiet «امسح الورقة» row with a trash icon after the last card, shown only when the paper was opened from مستنداتي. |
+| **Q3** | One small line under the shutter during the last two papers of the day: «فاضلك ورقتين النهارده», then «فاضلك ورقة واحدة النهارده». |
+| **Q4** | One run up to T23 with a report at the end, then the device pass together. |
 
 ## Scope fence: not in this feature
 
@@ -70,7 +70,7 @@ Four findings that change what the older documents say.
 3. Self-review with `/flutter-code-review`, then a review of the diff. Every finding is fixed before the commit.
 4. One commit per task (`feat(f41): … [T##]`), pushed, with the task ticked here in the same commit.
 
-Q4 decides whether step 3 stops for the model switch. At about 40% of the context, stop at a clean point and write the handoff message.
+By Q4 there is no stop for a model switch.
 
 One PR into `develop`, after the device pass.
 
@@ -84,15 +84,17 @@ One PR into `develop`, after the device pass.
   - `printed-clock.ts` reads the hours a text states: digits with minutes, a part of the day, or «الساعة» before them. Hours written in words («الساعة تلاتة») are not checked, like amounts in words.
   - An hour printed with no part of the day («3:00», «الساعة 3») still does not support 15:00: the paper does not say which half of the day it is, so the card leaves the hour out and the text keeps the paper's own words.
   - An hour in the text that is printed anywhere on the paper stands, so «من ١٠ لحد ١٢» survives.
-  - `deno test`: 1327 passed, 0 failed, 83 ignored (they need the local stack). **Not deployed yet**: staging waits for the owner's permission, as in F42.
+  - `deno test`: 1327 passed, 0 failed, 83 ignored (they need the local stack).
+  - **Deployed to staging** (`explain-document` v6 on `jecujrsvbmashkpobtsz`) with the owner's permission. Production was not touched. **Trap:** the Supabase CLI on this machine is linked to `war2aty-prod`, so every deploy must name `--project-ref`.
 - [x] **T03** "Delete all" deletes the papers. `SettingsCubit` and `DeleteAllAppData` call `DeleteAllPapers`, which also removes the photos and the saved audio. The Settings screen does not change. *Test:* both actions leave no paper behind, and a failure is still reported.
   - `DeleteAllDocuments` has no caller left; T20 removes it. The old tables have been empty since v4, so nothing is left behind by not calling it.
   - **For T12:** the photo and audio stores hide a file that could not be deleted, so a delete can be reported as done with the encrypted file still there. T12 makes them report it, for one paper and for all of them.
 
 ### Phase A: what both screens need
 
-- [ ] **T04** Move `PaperVoiceStart` from `features/paper` to `core/papers`, with one shared function that starts the voice from it. The result screen uses it; behaviour is unchanged.
-- [ ] **T05** The split, as a pure use case: papers with a coming date first (nearest day, then hour), the rest newest first (D2). With it, the label for the days left: النهارده, بكرة, يومين, «3 أيام», «12 يوم». *Test:* the order, a date of today, a past date, the Cairo day around midnight, and each plural form.
+- [x] **T04** One shared way to start a paper's voice, and one listener for its failure. The result screen uses both; behaviour is unchanged.
+  - The list lives in `features/paper`, not in `saved_papers`: it needs the same voice start, failure line and paper entity, and a feature screen never imports another feature. So `PaperVoiceStart` did not have to move to `core/`, and T18 can delete `saved_papers` whole.
+- [x] **T05** The split, as a pure use case: papers with a coming date first (nearest day, then hour), the rest newest first (D2). With it, the label for the days left: النهارده, بكرة, يومين, «3 أيام», «12 يوم». *Test:* the order, a date of today, a past date, the Cairo day around midnight, and each plural form.
 
 ### Phase B: مستنداتي
 
@@ -102,14 +104,14 @@ One PR into `develop`, after the device pass.
 - [ ] **T09** The back arrow of a paper opened from the list returns to the list. Today it always goes Home. A freshly explained paper still goes Home.
 - [ ] **T10** Play in the list (D4): the filling ring and pause, the chosen speed, the highlighted row, and the spoken line when the voice fails. A reading that had to start from scratch is recorded, as on the result screen. *Test:* one paper at a time, and the voice stops on leaving the tab, opening a paper and scanning.
 - [ ] **T11** The empty state: the copy says papers are saved by themselves, `docs_empty` is spoken when the tab opens empty, and the scan button goes through the pre-capture check.
-- [ ] **T12** Delete, placed as Q2 decides: the existing confirmation sheet with `docs_delete_confirm`, then back to the list with `docs_delete_done`. The reading stops before the question is spoken. *Test:* cancel deletes nothing; confirm removes the row, the photo and the audio; a failure is shown.
+- [ ] **T12** Delete (Q2): the existing confirmation sheet with `docs_delete_confirm`, then back to the list with `docs_delete_done`. The reading stops before the question is spoken. *Test:* cancel deletes nothing; confirm removes the row, the photo and the audio; a failure is shown.
 
 ### Phase C: Home
 
 - [ ] **T13** `HomeCubit` drops the recent documents and the coming reminder, and learns whether any paper is saved through a light query. It keeps watching the daily usage, because that sync is also what reads `explain_enabled`. The launch screen still waits for Home to be ready.
 - [ ] **T14** The layout from the canvas: «عندك ورقة مش فاهمها؟», the video circle (D9), the 200 px shutter, and the blue 64 px gallery circle on its edge. Removed: the subtitle, the privacy sentence, the gallery row, the recent strip, the reminder card, the empty state. RTL, Large Text, screen-reader labels.
 - [ ] **T15** The pulse (D5).
-- [ ] **T16** The line for the last two papers, if Q3 is accepted.
+- [ ] **T16** The line for the last two papers (Q3).
 - [ ] **T17** The camera permission sheet speaks `camera_permission`. The recorded line says the button is «في وسط الشاشة», but the sheet sits at the bottom. The owner approves a wording that is true, it is re-recorded in both voices with F42's tool, and only then is it connected. This replaces F39 D7, which left the sheet silent.
 
 ### Phase D: removals

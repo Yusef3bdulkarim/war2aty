@@ -1,0 +1,45 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/features/paper/presentation/models/paper_row_view.dart';
+
+import '../../../../support/fakes.dart';
+
+void main() {
+  const strings = ArStrings();
+  final now = DateTime.utc(2026, 12, 26, 10);
+
+  const wordsByDays = {
+    0: 'النهارده',
+    1: 'بكرة',
+    2: 'يومين',
+    3: '3 أيام',
+    10: '10 أيام',
+    12: '12 يوم',
+    105: '105 أيام',
+  };
+  for (final MapEntry(key: days, value: words) in wordsByDays.entries) {
+    test('a paper due in $days days says «$words»', () {
+      final view = PaperRowView.from(
+        savedPaperWith(eventDay: DateTime.utc(2026, 12, 26 + days)),
+        strings,
+        now: now,
+      );
+
+      expect(view.daysLeft, words);
+    });
+  }
+
+  test('a past date shows no days left, only when the paper was saved', () {
+    final view = PaperRowView.from(
+      savedPaperWith(
+        eventDay: DateTime.utc(2026, 12, 20),
+        savedAt: DateTime.utc(2026, 10, 28, 9),
+      ),
+      strings,
+      now: now,
+    );
+
+    expect(view.daysLeft, isNull);
+    expect(view.savedOn, '28/10');
+  });
+}

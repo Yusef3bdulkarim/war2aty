@@ -763,6 +763,32 @@ final class EnStrings implements AppStrings {
   @override
   String get paperDateYesterday => 'Yesterday';
   @override
+  String paperDaysLeft(int days) => switch (days) {
+    0 => 'Today',
+    1 => 'Tomorrow',
+    _ => '$days days',
+  };
+  @override
+  String get papersUpcomingTitle => 'With a date';
+  @override
+  String get papersRestTitle => 'The rest';
+  @override
+  String get paperRowPlayLabel => 'Play the explanation';
+  @override
+  String get paperRowStopLabel => 'Stop the explanation';
+  @override
+  String get paperDeleteLabel => 'Delete this paper';
+  @override
+  String get paperDeleteConfirmTitle => 'Delete this paper?';
+  @override
+  String get paperDeleteConfirmMessage =>
+      'The paper and its photo will be removed from your phone for good.';
+  @override
+  String get paperDeletedMessage => 'The paper was removed.';
+  @override
+  String get paperDeleteFailedMessage =>
+      "Couldn't delete the paper. Try again.";
+  @override
   String weekdayName(int weekday) => _weekdayNames[weekday - 1];
   @override
   String paperAppointmentTime(int hour, int minute) {

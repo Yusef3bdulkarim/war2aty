@@ -568,6 +568,16 @@ abstract interface class AppStrings {
 
   String get paperDateToday;
   String get paperDateYesterday;
+  String paperDaysLeft(int days);
+  String get papersUpcomingTitle;
+  String get papersRestTitle;
+  String get paperRowPlayLabel;
+  String get paperRowStopLabel;
+  String get paperDeleteLabel;
+  String get paperDeleteConfirmTitle;
+  String get paperDeleteConfirmMessage;
+  String get paperDeletedMessage;
+  String get paperDeleteFailedMessage;
   String weekdayName(int weekday);
   String paperAppointmentTime(int hour, int minute);
 
