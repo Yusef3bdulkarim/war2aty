@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
+import '../entities/pcm_format.dart';
 
 /// Plays back a reading that was already saved (F37-T19).
 ///
@@ -27,6 +30,12 @@ abstract interface class SavedAudioPlayer {
   /// An `Err` is the store's own failure for a missing or corrupt file, or
   /// [AudioPlaybackFailure] when the player refuses the audio.
   Future<Result<Duration, AppFailure>> load(String id);
+
+  Future<Result<void, AppFailure>> loadPcm(
+    Uint8List pcm,
+    PcmFormat format, {
+    Duration startAt = Duration.zero,
+  });
 
   Future<void> play();
 

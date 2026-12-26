@@ -76,7 +76,7 @@ void main() {
         AppRoutes.paperWith(papers.single.id, fresh: true),
       );
       expect(find.text('فاتورة كهرباء'), findsWidgets);
-      expect(harness.voice.liveReadsStarted, 1);
+      expect(harness.voice.readsStarted, 1);
 
       final call = harness.backend.callsTo(kExplainDocumentPath).single;
       expect(call.headers['apikey'], isNotNull);

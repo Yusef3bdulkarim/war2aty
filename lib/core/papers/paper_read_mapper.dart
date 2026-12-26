@@ -9,6 +9,7 @@ import 'paper_explanation.dart';
 import 'paper_place.dart';
 import 'paper_todo.dart';
 import 'saved_paper.dart';
+import 'speech_script_json.dart';
 
 SavedPaper savedPaperOf(PaperBundle bundle) {
   final row = bundle.paper;
@@ -38,6 +39,7 @@ SavedPaper savedPaperOf(PaperBundle bundle) {
     audioSaved: row.audioSaved,
     audioVerified: row.audioVerified,
     audioDurationMs: row.audioDurationMs,
+    speechScript: readableSpeechScriptOf(row.speechScript),
     spans: [for (final span in bundle.spans) _spanOf(span)],
   );
 }

@@ -34,11 +34,9 @@ import '../../domain/usecases/spoken_span_timeline.dart';
 ///   a terminal engine event arrives.
 /// * **Character offsets turned into segment ids.** The queue reports progress
 ///   in offsets into the text it was handed — which is T06's turn text — so
-///   [VoiceTurnText.offsets] says directly which segment is being spoken. That
-///   is better evidence than the primary tier has: Live has to match a
-///   transcription of its own speech, while the device engine says where in the
-///   string it is. F40's auto-scroll therefore works on the fallback tier
-///   without a single new thing on screen.
+///   [VoiceTurnText.offsets] says directly which segment is being spoken. F40's
+///   auto-scroll therefore works on the fallback tier without a single new
+///   thing on screen.
 /// * **Spans, at the end.** See [_spansFor]: the device engine reports *where*,
 ///   never *when*, so the timeline is the app's own clock, and its total is not
 ///   known until the reading stops.
@@ -107,7 +105,7 @@ final class ReadingQueueVoiceReader implements DeviceVoiceReader {
     final reading = _reading;
     // Nothing of ours is speaking, so there is nothing of ours to silence —
     // and the engine is shared. `ReadPaperAloud` calls this on every cancel,
-    // including one where Live was the tier that read, so stopping the queue
+    // including one where the narrator was the tier that read, so stopping the queue
     // here regardless would silence whatever else was using it.
     if (reading == null) return;
     _reading = null;
@@ -197,8 +195,7 @@ final class ReadingQueueVoiceReader implements DeviceVoiceReader {
   /// The evidence is every word boundary the engine reported: each is a point
   /// where a known character offset was known to be reaching the speaker. Those
   /// points, plus the start and the end of the reading, are the timeline;
-  /// everything between them is interpolated, which is exactly what the primary
-  /// tier does with the points its transcription gives it.
+  /// everything between them is interpolated.
   ///
   /// A segment is [SpokenCardSpan.exact] when a word boundary actually landed
   /// inside it. One that none did — a card of two words the engine stepped

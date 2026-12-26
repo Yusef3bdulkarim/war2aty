@@ -1,3 +1,4 @@
+import '../../features/voice/domain/entities/speech_script.dart';
 import '../../features/voice/domain/entities/spoken_card_span.dart';
 import '../../features/voice/domain/entities/voice_engine.dart';
 import '../utils/list_equality.dart';
@@ -18,6 +19,7 @@ final class SavedPaper {
     this.audioSaved = false,
     this.audioVerified,
     this.audioDurationMs,
+    this.speechScript,
     List<SpokenCardSpan> spans = const [],
   }) : spans = List.unmodifiable(spans);
 
@@ -34,6 +36,7 @@ final class SavedPaper {
   final bool audioSaved;
   final bool? audioVerified;
   final int? audioDurationMs;
+  final SpeechScript? speechScript;
   final List<SpokenCardSpan> spans;
 
   @override
@@ -53,6 +56,7 @@ final class SavedPaper {
           other.audioSaved == audioSaved &&
           other.audioVerified == audioVerified &&
           other.audioDurationMs == audioDurationMs &&
+          other.speechScript == speechScript &&
           listEquals(other.spans, spans);
 
   @override
@@ -70,6 +74,7 @@ final class SavedPaper {
     audioSaved,
     audioVerified,
     audioDurationMs,
+    speechScript,
     Object.hashAll(spans),
   );
 

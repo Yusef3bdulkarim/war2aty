@@ -21,6 +21,7 @@ void main() {
     bool audioSaved = false,
     bool? audioVerified,
     int? audioDurationMs,
+    String? speechScript,
   }) {
     final at = DateTime(2026, 11, 16, 10);
     return PaperRow(
@@ -46,6 +47,7 @@ void main() {
       audioSaved: audioSaved,
       audioVerified: audioVerified,
       audioDurationMs: audioDurationMs,
+      speechScript: speechScript,
     );
   }
 
@@ -146,6 +148,20 @@ void main() {
     );
 
     expect(paper.voiceEngine, isNull);
+  });
+
+  test('a speech script this build cannot read counts as none', () {
+    for (final stored in [
+      '{"speech_schema_version":"2.0","cards":[]}',
+      '{"speech_schema_version":"1.0","car',
+      '{"speech_schema_version":"1.0","cards":[{"id":"explain",'
+          '"sentences":[{"tokens":[1,9,2],"stress":[0]}]}]}',
+      '',
+    ]) {
+      final paper = savedPaperOf(PaperBundle(paper: row(speechScript: stored)));
+
+      expect(paper.speechScript, isNull, reason: stored);
+    }
   });
 
   test('a null stored voice engine stays null', () {

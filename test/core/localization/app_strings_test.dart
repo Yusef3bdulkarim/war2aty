@@ -179,18 +179,17 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'settingsAccessibilitySection': (s) => s.settingsAccessibilitySection,
   'settingsHighContrastLabel': (s) => s.settingsHighContrastLabel,
   'settingsAudioSection': (s) => s.settingsAudioSection,
-  'settingsAudioSpeedLabel': (s) => s.settingsAudioSpeedLabel,
-  'settingsAudioVoiceLabel': (s) => s.settingsAudioVoiceLabel,
-  'settingsAudioVoiceDescription': (s) => s.settingsAudioVoiceDescription,
-  'settingsAudioVoiceDefault': (s) => s.settingsAudioVoiceDefault,
-  'settingsAudioPreviewLabel': (s) => s.settingsAudioPreviewLabel,
-  'settingsAudioPreviewSample': (s) => s.settingsAudioPreviewSample,
+  'settingsVoiceFemale': (s) => s.settingsVoiceFemale,
+  'settingsVoiceMale': (s) => s.settingsVoiceMale,
+  'settingsVoiceListen': (s) => s.settingsVoiceListen,
+  'settingsVoiceStop': (s) => s.settingsVoiceStop,
   'settingsAudioPreviewFailedFeedback': (s) =>
       s.settingsAudioPreviewFailedFeedback,
-  'settingsAudioPreviewStopLabel': (s) => s.settingsAudioPreviewStopLabel,
-  'settingsAudioPreviewStopFailedFeedback': (s) =>
-      s.settingsAudioPreviewStopFailedFeedback,
-  'settingsAudioResumeLabel': (s) => s.settingsAudioResumeLabel,
+  'settingsAudioSpeedLabel': (s) => s.settingsAudioSpeedLabel,
+  'settingsSpeedSlower': (s) => s.settingsSpeedSlower,
+  'settingsSpeedNormal': (s) => s.settingsSpeedNormal,
+  'settingsSpeedFaster': (s) => s.settingsSpeedFaster,
+  'settingsSpeedFastest': (s) => s.settingsSpeedFastest,
   'settingsPermissionsSection': (s) => s.settingsPermissionsSection,
   'settingsCameraPermissionLabel': (s) => s.settingsCameraPermissionLabel,
   'settingsPermissionGranted': (s) => s.settingsPermissionGranted,
@@ -637,18 +636,14 @@ void main() {
       expect(en.privacyPointTextOnly, contains('do not keep the text'));
     });
 
-    test('the text copy says it is also sent out to be read aloud (F37)', () {
-      // The pivot made the explanation something the user only ever HEARS, so
-      // the text now leaves the phone twice, for two different purposes. Copy
-      // that mentions only the analysis would describe half of what happens.
-      expect(ar.privacyPointTextOnly, contains('بصوت عالي'));
-      expect(en.privacyPointTextOnly.toLowerCase(), contains('read it aloud'));
+    test('the text copy does not say an outside service reads it aloud', () {
+      expect(ar.privacyPointTextOnly, isNot(contains('بصوت عالي')));
+      expect(en.privacyPointTextOnly.toLowerCase(), isNot(contains('aloud')));
     });
 
     test('the text copy does not hide that people may review it (F37)', () {
-      // Same honesty the image copy already owes (F20-T24): the voice runs on
-      // a free tier whose terms permit human review, so silence here would be
-      // the old «محدش بيقرا» claim by omission.
+      // Same honesty the image copy already owes (F20-T24): silence here would
+      // be the old «محدش بيقرا» claim by omission.
       expect(ar.privacyPointTextOnly, contains('يراجعه موظفين'));
       expect(
         en.privacyPointTextOnly.toLowerCase(),

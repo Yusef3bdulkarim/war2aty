@@ -8,15 +8,13 @@ import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteBuffer
 
 /**
- * Bridges [PcmPlayer] and [AacEncoder] to Dart over two channels (F37-T13).
+ * Bridges [PcmPlayer] to Dart over two channels (F37-T13).
  *
  * A control [MethodChannel] (`com.war2aty.app/voice_audio`) carries open /
- * pause / resume / setSpeed / stop / beginEncode / finishEncode / abortEncode /
- * getPosition.
- * A binary channel (`com.war2aty.app/voice_audio_pcm`) carries the raw PCM at
- * ~96 KB/s on a background task queue so that [PcmPlayer.write]'s blocking call
- * does not stall the UI thread. Every chunk is fanned to both the player and the
- * encoder — Dart sends once, Kotlin delivers twice.
+ * pause / resume / setSpeed / stop / getPosition.
+ * A binary channel (`com.war2aty.app/voice_audio_pcm`) carries the raw PCM on a
+ * background task queue so that [PcmPlayer.write]'s blocking call does not
+ * stall the UI thread.
  */
 class VoiceAudioPlugin(engine: FlutterEngine, context: Context) {
 
@@ -41,8 +39,6 @@ class VoiceAudioPlugin(engine: FlutterEngine, context: Context) {
         // both itself (F37-T21's device pass).
     }
 
-    private val encoder = AacEncoder(context.cacheDir)
-
     private val messenger = engine.dartExecutor.binaryMessenger
     private val controlChannel = MethodChannel(messenger, CONTROL_CHANNEL)
 
@@ -55,7 +51,6 @@ class VoiceAudioPlugin(engine: FlutterEngine, context: Context) {
                 val bytes = ByteArray(message.remaining())
                 message.get(bytes)
                 if (player.isActive) player.write(bytes)
-                encoder.feed(bytes)
             }
             reply.reply(null)
         }, taskQueue)
@@ -68,13 +63,6 @@ class VoiceAudioPlugin(engine: FlutterEngine, context: Context) {
                 val ch = call.argument<Int>("channels")!!
                 val bits = call.argument<Int>("bitsPerSample")!!
                 result.success(player.open(sr, ch, bits))
-            }
-
-            "beginEncode" -> {
-                val sr = call.argument<Int>("sampleRate")!!
-                val ch = call.argument<Int>("channels")!!
-                val bits = call.argument<Int>("bitsPerSample")!!
-                result.success(encoder.begin(sr, ch, bits))
             }
 
             "pause" -> {
@@ -95,13 +83,6 @@ class VoiceAudioPlugin(engine: FlutterEngine, context: Context) {
             "stop" -> result.success(player.stop())
 
             "getPosition" -> result.success(player.playedPositionUs())
-
-            "finishEncode" -> result.success(encoder.finish())
-
-            "abortEncode" -> {
-                encoder.abort()
-                result.success(null)
-            }
 
             else -> result.notImplemented()
         }

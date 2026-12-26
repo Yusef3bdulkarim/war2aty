@@ -73,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'war2aty'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -106,6 +106,9 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('DROP INDEX IF EXISTS reminders_document');
           await m.alterTable(TableMigration(reminders));
         }
+      }
+      if (from == 4) {
+        await m.addColumn(papers, papers.speechScript);
       }
     },
     beforeOpen: (details) async {

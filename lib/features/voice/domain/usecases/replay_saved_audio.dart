@@ -1,56 +1,41 @@
 import 'dart:async';
 
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/result/result.dart';
+import '../entities/speech_script.dart';
 import '../entities/spoken_card_span.dart';
+import '../entities/synthesized_page.dart';
 import '../entities/voice_replay_event.dart';
 import '../services/saved_audio_player.dart';
 import 'spoken_span_timeline.dart';
+import 'synthesize_page.dart';
 
-/// Replays a reading that was already saved (F37-T19).
-///
-/// The spine's second phase, and the cheap one: the paper is read aloud from
-/// the encrypted `.m4a` a Live read left behind, with no network, no quota and
-/// no second verbatim check — and, because the whole file is there, with a
-/// position that can be jumped to.
-///
-/// It is shaped like [ReadPaperAloud] on purpose: `call` returns a
-/// single-subscription stream, the playback starts when it is listened to, and
-/// cancelling the subscription stops it. A screen that can drive one can drive
-/// the other, and the cubit above them has one habit rather than two.
-///
-/// **Spans are handed in, not derived.** They were measured when the paper was
-/// read (T07/T18) and stored with it (F38); nothing about a replay can produce
-/// them. Replaying with none is valid — the reading plays, and every position
-/// carries `segmentId: null`, which asks the screen to hold whatever it is
-/// showing.
-///
-/// **Privacy.** Nothing here is logged: the id is opaque, the positions are
-/// numbers, and the audio is bytes this use case never looks inside
-/// (CLAUDE.md §7).
 final class ReplaySavedAudio {
-  ReplaySavedAudio(this._player);
+  ReplaySavedAudio(this._player, this._synthesizePage);
 
   final SavedAudioPlayer _player;
+  final SynthesizePage _synthesizePage;
 
-  /// The replay in flight, or `null` when nothing is playing.
-  ///
-  /// One player, therefore one replay: a second [call] that is listened to
-  /// stops the first rather than leaving two readings on one speaker.
   _Replay? _current;
+  double _speed = 1;
 
-  /// Replays the audio saved under [audioId], reporting progress against
-  /// [spans].
-  ///
-  /// [audioId] is the same opaque key the read was stored under — not a
-  /// document id, deliberately.
   Stream<VoiceReplayEvent> call({
     required String audioId,
     List<SpokenCardSpan> spans = const [],
-  }) {
-    final out = StreamController<VoiceReplayEvent>();
-    final replay = _Replay(out: out);
+  }) => _replay(_Replay(spans: spans), () => _player.load(audioId));
+
+  Stream<VoiceReplayEvent> fromScript(SpeechScript script) {
+    final replay = _Replay(script: script);
+    return _replay(replay, () => _loadScript(replay, script));
+  }
+
+  Stream<VoiceReplayEvent> _replay(
+    _Replay replay,
+    Future<Result<Duration, AppFailure>> Function() load,
+  ) {
+    final out = replay.out;
     out.onListen = () {
-      unawaited(_start(replay, audioId, spans));
+      unawaited(_start(replay, load));
     };
     out.onCancel = () async {
       replay.cancelled = true;
@@ -88,7 +73,7 @@ final class ReplaySavedAudio {
       replay.atEnd = false;
       await _player.seek(Duration.zero);
     }
-    await _player.play();
+    unawaited(_play(replay));
     return true;
   }
 
@@ -113,77 +98,177 @@ final class ReplaySavedAudio {
     return true;
   }
 
-  Future<void> setSpeed(double multiplier) => _player.setSpeed(multiplier);
+  Future<void> setSpeed(double multiplier) async {
+    _speed = multiplier;
+    final replay = _current;
+    final script = replay?.script;
+    if (replay == null || script == null) {
+      await _player.setSpeed(multiplier);
+    } else {
+      await _continueAtNewSpeed(replay, script);
+    }
+  }
 
   Future<void> _start(
     _Replay replay,
-    String audioId,
-    List<SpokenCardSpan> spans,
+    Future<Result<Duration, AppFailure>> Function() load,
   ) async {
     final out = replay.out;
 
-    // A replay that was already playing is over: one player, one speaker.
     final previous = _current;
     if (previous != null) await _release(previous);
 
-    final loaded = await _player.load(audioId);
+    final loaded = await load();
 
-    // Decrypting a third of a megabyte is not instant, and the listener can
-    // leave inside it. Starting the playback now would read someone their
-    // paper on a screen they walked away from, which is the one thing
-    // cancelling has to prevent (T17 closed the same hole in the ladder).
     if (replay.cancelled) {
-      // The player may since have been handed to a replay that started after
-      // this one, so it is only released if nothing else took it.
-      if (loaded.isOk && _current == null) await _stopQuietly();
+      if (loaded.isOk) await _stopUnlessTaken();
       return;
     }
 
     if (loaded.failureOrNull case final failure?) {
-      out.add(VoiceReplayFailed(failure));
-      if (!out.isClosed) await out.close();
+      await _fail(replay, failure);
       return;
     }
-    final duration = loaded.valueOrNull ?? Duration.zero;
-
-    replay.duration = duration;
+    replay.duration = loaded.valueOrNull ?? Duration.zero;
     _current = replay;
 
-    // Subscribed before the first frame plays, so a position reported the
-    // instant playback starts is not lost.
     replay.positions = _player.position.listen((position) {
-      if (out.isClosed) return;
+      if (out.isClosed || replay.changingSpeed) return;
+      replay.position = position;
       out.add(
         VoiceReplayPositionChanged(
           position: position,
-          segmentId: segmentAt(spans, position),
+          segmentId: segmentAt(replay.spans, position),
         ),
       );
     });
     replay.completions = _player.completions.listen((_) {
-      // A reading that reached its own end is held, not over: the audio stays
-      // loaded, and a user who heard their paper through may well drag back to
-      // the bit they missed. Recorded as paused so [resume] has something to
-      // answer — without this, the screen draws a play button on a replay the
-      // use case thinks is still playing, and pressing it does nothing.
       replay.paused = true;
       replay.atEnd = true;
+      unawaited(_player.pause());
       if (!out.isClosed) out.add(const VoiceReplayFinished());
     });
 
-    out.add(VoiceReplayReady(duration));
+    out.add(VoiceReplayReady(replay.duration, spans: replay.spans));
+    await _play(replay);
+  }
 
+  Future<void> _play(_Replay replay) async {
     try {
       await _player.play();
     } on Object {
-      // The player refused to start after accepting the audio. Reported rather
-      // than left as a scrubber that never moves (CLAUDE.md §3).
-      await _release(replay);
-      if (!out.isClosed) {
-        out.add(const VoiceReplayFailed(AudioPlaybackFailure()));
-        await out.close();
+      if (identical(_current, replay)) {
+        await _fail(replay, const AudioPlaybackFailure());
       }
     }
+  }
+
+  Future<void> _fail(_Replay replay, AppFailure failure) async {
+    await _release(replay);
+    if (replay.out.isClosed) return;
+    replay.out.add(VoiceReplayFailed(failure));
+    await replay.out.close();
+  }
+
+  Future<Result<Duration, AppFailure>> _loadScript(
+    _Replay replay,
+    SpeechScript script,
+  ) async {
+    double speed;
+    Result<SynthesizedPage, AppFailure> synthesized;
+    do {
+      speed = _speed;
+      synthesized = await _synthesizePage(
+        script,
+        speed: speed,
+        isStillWanted: () => !replay.cancelled && _speed == speed,
+      );
+    } while (!replay.cancelled && _speed != speed);
+
+    switch (synthesized) {
+      case Ok(:final value) when !replay.cancelled:
+        replay.show(value);
+        return _loadPage(value);
+      case Ok():
+        return const Err(AudioPlaybackFailure());
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
+
+  Future<void> _continueAtNewSpeed(_Replay replay, SpeechScript script) async {
+    final speed = _speed;
+    bool isStillWanted() => identical(_current, replay) && _speed == speed;
+
+    final synthesized = await _synthesizePage(
+      script,
+      speed: speed,
+      isStillWanted: isStillWanted,
+    );
+    if (!isStillWanted()) return;
+
+    switch (synthesized) {
+      case Ok(:final value):
+        await _swapPage(replay, value);
+      case Err():
+        await _player.setSpeed(speed / (replay.page?.speed ?? speed));
+    }
+  }
+
+  Future<void> _swapPage(_Replay replay, SynthesizedPage page) async {
+    final position = _samePlace(replay.page ?? page, page, replay.position);
+
+    replay.changingSpeed = true;
+    final loaded = await _loadPage(page, startAt: position);
+    replay.changingSpeed = false;
+
+    if (!identical(_current, replay)) {
+      if (loaded.isOk) await _stopUnlessTaken();
+      return;
+    }
+    if (loaded.failureOrNull case final failure?) {
+      await _fail(replay, failure);
+      return;
+    }
+
+    replay
+      ..show(page)
+      ..position = position;
+    replay.out.add(
+      VoiceReplayReady(page.duration, position: position, spans: page.spans),
+    );
+    if (!replay.paused) await _play(replay);
+  }
+
+  Future<Result<Duration, AppFailure>> _loadPage(
+    SynthesizedPage page, {
+    Duration startAt = Duration.zero,
+  }) async {
+    await _player.setSpeed(1);
+    final loaded = await _player.loadPcm(
+      page.pcm,
+      page.format,
+      startAt: startAt,
+    );
+    return loaded.map((_) => page.duration);
+  }
+
+  static Duration _samePlace(
+    SynthesizedPage before,
+    SynthesizedPage after,
+    Duration position,
+  ) {
+    List<int> boundaries(SynthesizedPage page) => [
+      0,
+      for (final end in page.sentenceEnds) end.inMicroseconds,
+    ];
+    return Duration(
+      microseconds: interpolateAt(
+        boundaries(before),
+        boundaries(after),
+        position.inMicroseconds,
+      ),
+    );
   }
 
   /// Ends [replay] and releases the player, absorbing a throw from either.
@@ -214,6 +299,10 @@ final class ReplaySavedAudio {
     }
   }
 
+  Future<void> _stopUnlessTaken() async {
+    if (_current == null) await _stopQuietly();
+  }
+
   /// Stops the player, absorbing a throw: every caller is already past
   /// deciding anything.
   Future<void> _stopQuietly() async {
@@ -227,9 +316,14 @@ final class ReplaySavedAudio {
 
 /// One replay in flight: the stream it reports on, and what it holds.
 final class _Replay {
-  _Replay({required this.out});
+  _Replay({this.script, this.spans = const []});
 
-  final StreamController<VoiceReplayEvent> out;
+  final out = StreamController<VoiceReplayEvent>();
+  final SpeechScript? script;
+  List<SpokenCardSpan> spans;
+  SynthesizedPage? page;
+  Duration position = Duration.zero;
+  bool changingSpeed = false;
 
   /// The audio's full length, as the player reported it on load — the bound
   /// every seek is clamped into. Zero until the load answers.
@@ -252,4 +346,10 @@ final class _Replay {
 
   StreamSubscription<Duration>? positions;
   StreamSubscription<void>? completions;
+
+  void show(SynthesizedPage page) {
+    this.page = page;
+    spans = page.spans;
+    duration = page.duration;
+  }
 }

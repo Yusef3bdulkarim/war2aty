@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,14 +11,10 @@ import 'package:war2aty/core/accessibility/usecases/get_text_size.dart';
 import 'package:war2aty/core/accessibility/usecases/set_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/set_text_size.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
+import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/get_default_reading_voice.dart';
-import 'package:war2aty/core/audio/usecases/get_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/preview_default_voice.dart';
+import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/set_resume_reading_enabled.dart';
-import 'package:war2aty/core/audio/usecases/stop_voice_preview.dart';
-import 'package:war2aty/core/audio/usecases/watch_voice_preview_events.dart';
 import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
@@ -40,17 +38,21 @@ import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
+import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/widgets/skeleton.dart';
-import 'package:war2aty/features/audio_reader/domain/entities/tts_event.dart';
-import 'package:war2aty/features/audio_reader/domain/usecases/select_voice_for_reading.dart';
+import 'package:war2aty/core/widgets/settings_section.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
+import '../../../../support/voice_fakes.dart';
 
 // F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the language
 // switch, the text-size picker, the high-contrast toggle, the audio prefs,
@@ -63,9 +65,9 @@ void main() {
   late FakeTextSizeStore textSizeStore;
   late FakeHighContrastStore highContrastStore;
   late FakeDefaultReadingSpeedStore speedStore;
-  late FakeDefaultReadingVoiceStore voiceStore;
-  late FakeResumeReadingEnabledStore resumeStore;
-  late FakeTextToSpeechService tts;
+  late ReadingSpeedCubit speedCubit;
+  late FakeNarratorVoiceStore voiceStore;
+  late FakeFixedLinePlayer linePlayer;
   late FakeCameraPermissionRepository cameraPermissionRepo;
   late FakeNotificationPermissionRepository notificationPermissionRepo;
   late FakeNotificationPrivacyStore notificationPrivacyStore;
@@ -86,9 +88,13 @@ void main() {
     textSizeStore = FakeTextSizeStore();
     highContrastStore = FakeHighContrastStore();
     speedStore = FakeDefaultReadingSpeedStore();
-    voiceStore = FakeDefaultReadingVoiceStore();
-    resumeStore = FakeResumeReadingEnabledStore();
-    tts = FakeTextToSpeechService();
+    speedCubit = ReadingSpeedCubit(
+      GetDefaultReadingSpeed(speedStore),
+      SetDefaultReadingSpeed(speedStore),
+      const NextReadingSpeed(),
+    );
+    voiceStore = FakeNarratorVoiceStore();
+    linePlayer = FakeFixedLinePlayer();
     cameraPermissionRepo = FakeCameraPermissionRepository(
       status: PermissionOutcome.granted,
     );
@@ -100,17 +106,9 @@ void main() {
     settingsRepository = FakeAppSettingsRepository();
     usageRepository = FakeUsageRepository();
     cubit = SettingsCubit(
-      getDefaultReadingSpeed: GetDefaultReadingSpeed(speedStore),
-      setDefaultReadingSpeed: SetDefaultReadingSpeed(speedStore),
-      getDefaultReadingVoice: GetDefaultReadingVoice(voiceStore),
-      getResumeReadingEnabled: GetResumeReadingEnabled(resumeStore),
-      setResumeReadingEnabled: SetResumeReadingEnabled(resumeStore),
-      previewDefaultVoice: PreviewDefaultVoice(
-        tts,
-        const SelectVoiceForReading(),
-      ),
-      stopVoicePreview: StopVoicePreview(tts),
-      watchVoicePreviewEvents: WatchVoicePreviewEvents(tts),
+      getNarratorVoice: GetNarratorVoice(voiceStore),
+      setNarratorVoice: SetNarratorVoice(voiceStore),
+      speakFixedLine: speakerThrough(linePlayer),
       getCameraPermission: GetCameraPermission(cameraPermissionRepo),
       openPermissionSettings: OpenPermissionSettings(cameraPermissionRepo),
       getNotificationPermission: GetNotificationPermission(
@@ -166,7 +164,7 @@ void main() {
     localeCubit.close();
     textSizeCubit.close();
     highContrastCubit.close();
-    tts.dispose();
+    speedCubit.close();
   });
 
   Future<void> pumpScreen(
@@ -178,6 +176,7 @@ void main() {
     await cubit.load();
     await textSizeCubit.load();
     await highContrastCubit.load();
+    await speedCubit.load();
     await pumpApp(
       tester,
       MultiBlocProvider(
@@ -186,6 +185,7 @@ void main() {
           BlocProvider<LocaleCubit>.value(value: localeCubit),
           BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
           BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
+          BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
           BlocProvider<LegalLinksCubit>.value(value: legalLinksCubit),
         ],
         // A bare `Scaffold`, matching the real app: `SettingsScreen` itself
@@ -226,6 +226,7 @@ void main() {
               BlocProvider<LocaleCubit>.value(value: localeCubit),
               BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
               BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
+              BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
               BlocProvider<LegalLinksCubit>.value(value: legalLinksCubit),
             ],
             child: const Scaffold(body: SettingsScreen()),
@@ -396,8 +397,13 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text(ar.settingsDisplaySection), findsOneWidget);
-      expect(find.text(ar.settingsTextSizeLabel), findsOneWidget);
-      expect(find.text(ar.settingsTextSizeNormal), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(SettingsValueRow, ar.settingsTextSizeLabel),
+          matching: find.text(ar.settingsTextSizeNormal),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('reflects a persisted large size', (tester) async {
@@ -483,163 +489,90 @@ void main() {
     });
   });
 
-  group('the audio & reading defaults (F11-T07)', () {
-    Finder resumeSwitch() => find.descendant(
-      of: find.byKey(settingsResumeReadingToggleKey),
-      matching: find.byType(Switch),
-    );
+  group('the voice and the speed', () {
+    Finder voiceRow(String name) => find.bySemanticsLabel(name);
+    Finder listenTo(String name) =>
+        find.bySemanticsLabel('${ar.settingsVoiceListen} $name');
+    Finder stop(String name) =>
+        find.bySemanticsLabel('${ar.settingsVoiceStop} $name');
+    Finder speedOption(String name) =>
+        find.bySemanticsLabel('${ar.settingsAudioSpeedLabel} $name');
 
-    testWidgets('shows the section with 1x and resume on', (tester) async {
-      await pumpScreen(tester);
-
-      expect(find.text(ar.settingsAudioSection), findsOneWidget);
-      expect(find.text(ar.settingsAudioSpeedLabel), findsOneWidget);
-      expect(find.text(ReadingSpeed.normal.label), findsOneWidget);
-      expect(find.text(ar.settingsAudioPreviewLabel), findsOneWidget);
-      expect(tester.widget<Switch>(resumeSwitch()).value, isTrue);
-    });
-
-    testWidgets('reflects a persisted speed and resume choice', (tester) async {
-      await speedStore.writeSpeed(ReadingSpeed.faster);
-      await resumeStore.writeEnabled(false);
-      await pumpScreen(tester);
-
-      expect(find.text(ReadingSpeed.faster.label), findsOneWidget);
-      expect(tester.widget<Switch>(resumeSwitch()).value, isFalse);
-    });
-
-    testWidgets('tapping the speed row opens the picker sheet', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioSpeedLabel));
-      await tester.tap(find.text(ar.settingsAudioSpeedLabel));
+    Future<void> tapOn(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
       await tester.pumpAndSettle();
+    }
 
-      for (final speed in ReadingSpeed.values) {
-        expect(find.text(speed.label), findsWidgets);
-      }
-    });
-
-    testWidgets('selecting a new speed persists and updates the row', (
+    testWidgets('the female voice is chosen until the other row is tapped', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       await pumpScreen(tester);
 
-      await tester.ensureVisible(find.text(ar.settingsAudioSpeedLabel));
-      await tester.tap(find.text(ar.settingsAudioSpeedLabel));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text(ReadingSpeed.fastest.label).last);
-      await tester.pumpAndSettle();
-
-      expect(await speedStore.readSpeed(), ReadingSpeed.fastest);
-      expect(find.text(ReadingSpeed.fastest.label), findsOneWidget);
-    });
-
-    testWidgets('tapping «تجربة الصوت» plays the sample text', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-      await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-      await tester.pumpAndSettle();
-
-      expect(tts.spoken, [ar.settingsAudioPreviewSample]);
-    });
-
-    testWidgets(
-      'a failed preview shows a snackbar rather than staying silent',
-      (tester) async {
-        tts.speakFails = true;
-        await pumpScreen(tester);
-
-        await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-        await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text(ar.settingsAudioPreviewFailedFeedback),
-          findsOneWidget,
-        );
-      },
-    );
-
-    // F31. The sample says what the app does and runs about twenty seconds,
-    // and it speaks straight to the engine — so the row that started it is
-    // the only way to cut it short.
-    testWidgets('the row offers to stop the sample while it plays', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-      await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-      await tester.pumpAndSettle();
-
-      expect(find.text(ar.settingsAudioPreviewStopLabel), findsOneWidget);
-      expect(find.text(ar.settingsAudioPreviewLabel), findsNothing);
-    });
-
-    testWidgets('tapping it again stops the engine', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-      await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.settingsAudioPreviewStopLabel));
-      await tester.pumpAndSettle();
-
-      expect(tts.stopCount, 1);
-      // And the row goes back to offering the sample.
-      expect(find.text(ar.settingsAudioPreviewLabel), findsOneWidget);
-      expect(find.text(ar.settingsAudioPreviewStopLabel), findsNothing);
-    });
-
-    testWidgets('the row returns when the sample ends on its own', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-      await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-      await tester.pumpAndSettle();
-
-      await tester.runAsync(() async {
-        tts.emitEvent(const TtsCompleted());
-        await Future<void>.delayed(Duration.zero);
-      });
-      await tester.pumpAndSettle();
-
-      expect(find.text(ar.settingsAudioPreviewLabel), findsOneWidget);
-    });
-
-    testWidgets('a stop the engine refuses says so', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsAudioPreviewLabel));
-      await tester.tap(find.text(ar.settingsAudioPreviewLabel));
-      await tester.pumpAndSettle();
-      tts.stopFails = true;
-      await tester.tap(find.text(ar.settingsAudioPreviewStopLabel));
-      await tester.pumpAndSettle();
-
-      // The engine may still be talking; that is not left unsaid.
       expect(
-        find.text(ar.settingsAudioPreviewStopFailedFeedback),
-        findsOneWidget,
+        tester.getSemantics(voiceRow(ar.settingsVoiceFemale)),
+        isSemantics(isButton: true, isSelected: true),
       );
+
+      await tapOn(tester, voiceRow(ar.settingsVoiceMale));
+
+      expect(voiceStore.voice, NarratorVoice.male);
+      expect(
+        tester.getSemantics(voiceRow(ar.settingsVoiceMale)),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      semantics.dispose();
     });
 
-    testWidgets('turning resume off persists through the cubit', (
+    testWidgets('«اسمع» becomes a stop button while its voice plays', (
       tester,
     ) async {
+      linePlayer.playToEndGate = Completer<void>();
       await pumpScreen(tester);
 
-      await tester.ensureVisible(resumeSwitch());
-      await tester.tap(resumeSwitch());
-      await tester.pumpAndSettle();
+      await tapOn(tester, listenTo(ar.settingsVoiceMale));
 
-      expect(tester.widget<Switch>(resumeSwitch()).value, isFalse);
-      expect(await resumeStore.readEnabled(), isFalse);
+      expect(linePlayer.played, [
+        VoiceLine.voicePreview.assetPathIn(NarratorVoice.male),
+      ]);
+      expect(listenTo(ar.settingsVoiceFemale), findsOneWidget);
+
+      await tapOn(tester, stop(ar.settingsVoiceMale));
+
+      expect(linePlayer.playing, isNull);
+      expect(listenTo(ar.settingsVoiceMale), findsOneWidget);
+      expect(voiceStore.voice, isNull);
+    });
+
+    testWidgets('a failed preview says so', (tester) async {
+      linePlayer.failure = const AudioPlaybackFailure();
+      await pumpScreen(tester);
+
+      await tapOn(tester, listenTo(ar.settingsVoiceFemale));
+
+      expect(find.text(ar.settingsAudioPreviewFailedFeedback), findsOneWidget);
+      expect(listenTo(ar.settingsVoiceFemale), findsOneWidget);
+    });
+
+    testWidgets('a tapped speed is chosen and persisted', (tester) async {
+      await pumpScreen(tester);
+
+      await tapOn(tester, speedOption(ar.settingsSpeedFaster));
+
+      expect(speedCubit.state, ReadingSpeed.faster);
+      expect(await speedStore.readSpeed(), ReadingSpeed.faster);
+    });
+
+    testWidgets('very large text keeps every choice on the screen', (
+      tester,
+    ) async {
+      await pumpScreen(tester, textScaler: const TextScaler.linear(2));
+
+      await tapOn(tester, speedOption(ar.settingsSpeedFastest));
+
+      expect(speedCubit.state, ReadingSpeed.fastest);
+      expect(voiceRow(ar.settingsVoiceMale), findsOneWidget);
     });
   });
 

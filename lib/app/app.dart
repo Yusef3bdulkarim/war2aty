@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/accessibility/high_contrast_cubit.dart';
 import '../core/accessibility/text_size.dart';
 import '../core/accessibility/text_size_cubit.dart';
+import '../core/audio/reading_speed_cubit.dart';
 import '../core/legal/presentation/legal_links_cubit.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/localization/locale_cubit.dart';
@@ -46,6 +47,9 @@ class WaraqtiApp extends StatelessWidget {
         ),
         BlocProvider<HighContrastCubit>(
           create: (_) => getIt<HighContrastCubit>()..load(),
+        ),
+        BlocProvider<ReadingSpeedCubit>(
+          create: (_) => getIt<ReadingSpeedCubit>()..load(),
         ),
         BlocProvider<BootstrapCubit>(
           create: (_) => getIt<BootstrapCubit>()..start(),

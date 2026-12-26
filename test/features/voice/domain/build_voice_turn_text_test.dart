@@ -82,7 +82,7 @@ void main() {
       }
     });
 
-    test('separator contains a full stop so Live pauses', () {
+    test('separator contains a full stop so the voice pauses', () {
       expect(BuildVoiceTurnText.separator, contains('.'));
     });
 

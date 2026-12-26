@@ -20,7 +20,6 @@ PaperFailureKind _expectedKind(AppFailure failure) => switch (failure) {
   NoArabicVoiceFailure() ||
   ExternalLinkFailure() ||
   AudioPlaybackFailure() ||
-  AudioEncodingFailure() ||
   RequestTimeoutFailure() ||
   UnauthorizedFailure() ||
   GlobalCapacityReachedFailure() ||
@@ -31,12 +30,10 @@ PaperFailureKind _expectedKind(AppFailure failure) => switch (failure) {
   InvalidAnalysisResponseFailure() ||
   AiProviderRateLimitFailure() ||
   VoiceServiceFailure() ||
-  VoiceStreamInterruptedFailure() ||
   UnsupportedDocumentFailure() ||
   PartialAnalysisFailure() ||
   AmbiguousDateFailure() ||
-  MissingReminderTimeFailure() ||
-  VoiceReadNotVerbatimFailure() => PaperFailureKind.serviceProblem,
+  MissingReminderTimeFailure() => PaperFailureKind.serviceProblem,
 };
 
 void main() {
@@ -55,7 +52,6 @@ void main() {
     const NoArabicVoiceFailure(),
     const ExternalLinkFailure(),
     const AudioPlaybackFailure(),
-    const AudioEncodingFailure(),
     const NoInternetFailure(),
     const RequestTimeoutFailure(),
     const UnauthorizedFailure(),
@@ -68,17 +64,15 @@ void main() {
     const InvalidAnalysisResponseFailure(),
     const AiProviderRateLimitFailure(),
     const VoiceServiceFailure(),
-    const VoiceStreamInterruptedFailure(Duration(seconds: 1)),
     const UnsupportedDocumentFailure(),
     PartialAnalysisFailure(['amount']),
     const AmbiguousDateFailure(),
     const MissingReminderTimeFailure(),
-    const VoiceReadNotVerbatimFailure(0.4),
   ];
 
   test('the table walks every AppFailure leaf', () {
-    expect(everyLeaf, hasLength(33));
-    expect(everyLeaf.map((f) => f.runtimeType).toSet(), hasLength(33));
+    expect(everyLeaf, hasLength(30));
+    expect(everyLeaf.map((f) => f.runtimeType).toSet(), hasLength(30));
   });
 
   test('every leaf maps to its expected kind', () {
@@ -109,6 +103,6 @@ void main() {
     final rest = everyLeaf.where(
       (f) => PaperFailureKind.fromFailure(f) == PaperFailureKind.serviceProblem,
     );
-    expect(rest, hasLength(31));
+    expect(rest, hasLength(28));
   });
 }

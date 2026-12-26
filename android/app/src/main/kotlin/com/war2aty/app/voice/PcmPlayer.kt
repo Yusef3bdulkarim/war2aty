@@ -34,9 +34,11 @@ class PcmPlayer(
          * pausing.
          */
         private const val DUCKED_VOLUME = 0.3f
+
+        private const val HELD_WRITE_RETRY_MS = 20L
     }
 
-    private var audioTrack: AudioTrack? = null
+    @Volatile private var audioTrack: AudioTrack? = null
     private var sampleRate: Int = 0
     @Volatile private var hasFocus = false
 
@@ -164,8 +166,18 @@ class PcmPlayer(
      */
     fun write(chunk: ByteArray): Int {
         val track = audioTrack ?: return AudioTrack.ERROR_INVALID_OPERATION
-        return track.write(chunk, 0, chunk.size)
+        var written = 0
+        while (written < chunk.size && isStillWanted(track)) {
+            val accepted = track.write(chunk, written, chunk.size - written)
+            if (accepted < 0) return accepted
+            written += accepted
+            if (accepted == 0) Thread.sleep(HELD_WRITE_RETRY_MS)
+        }
+        return written
     }
+
+    private fun isStillWanted(track: AudioTrack): Boolean =
+        audioTrack === track && (hasFocus || pausedByTransientLoss)
 
     fun pause() {
         val track = audioTrack ?: return

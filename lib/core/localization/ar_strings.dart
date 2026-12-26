@@ -121,7 +121,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get privacyPointTextOnly =>
-      'بنبعت نص ورقتك مشفَّر لخدمات خارجية علشان نفهمه ونقراه لك بصوت عالي، '
+      'بنبعت نص ورقتك مشفَّر لخدمات خارجية علشان نفهمه، '
       'ومانحفظش النص عندنا. بس ممكن يراجعه موظفين في الخدمات دي '
       'لتحسين خدماتها.';
 
@@ -533,37 +533,35 @@ final class ArStrings implements AppStrings {
   String get settingsAudioSection => 'الصوت والقراءة';
 
   @override
-  String get settingsAudioSpeedLabel => 'سرعة القراءة الافتراضية';
+  String get settingsVoiceFemale => 'صوت ست';
 
   @override
-  String get settingsAudioVoiceLabel => 'صوت القراءة';
+  String get settingsVoiceMale => 'صوت راجل';
 
   @override
-  String get settingsAudioVoiceDescription =>
-      'الأصوات المتاحة حسب إعدادات الموبايل.';
+  String get settingsVoiceListen => 'اسمع';
 
   @override
-  String get settingsAudioVoiceDefault => 'الصوت الافتراضي';
-
-  @override
-  String get settingsAudioPreviewLabel => 'تجربة الصوت';
-
-  @override
-  String get settingsAudioPreviewSample => 'أهلًا بيك في تطبيق ورقتي.';
+  String get settingsVoiceStop => 'وقّف';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
       'تعذّر تشغيل عينة الصوت الآن.';
 
   @override
-  String get settingsAudioPreviewStopLabel => 'إيقاف التجربة';
+  String get settingsAudioSpeedLabel => 'سرعة القراءة';
 
   @override
-  String get settingsAudioPreviewStopFailedFeedback =>
-      'تعذّر إيقاف عينة الصوت الآن.';
+  String get settingsSpeedSlower => 'على مهلك';
 
   @override
-  String get settingsAudioResumeLabel => 'استكمال القراءة من آخر مكان';
+  String get settingsSpeedNormal => 'عادي';
+
+  @override
+  String get settingsSpeedFaster => 'أسرع';
+
+  @override
+  String get settingsSpeedFastest => 'سريع';
 
   // Permissions (F11-T08)
   @override

@@ -52,11 +52,8 @@ abstract interface class AppStrings {
   /// [privacyPointExtractText] says what happens to the PHOTO (F20-T24): sent
   /// to an outside reader when online — which may keep it for a while and let
   /// its staff review it — and read only on the phone when offline.
-  /// [privacyPointTextOnly] says what happens to the TEXT (F18-T02, amended by
-  /// F37): it goes out twice, for two different purposes — once to be
-  /// understood and once to be read aloud — and the staff of those services may
-  /// review it. The voice send was added when the explanation stopped being
-  /// something the user reads and became something they only ever hear.
+  /// [privacyPointTextOnly] says what happens to the TEXT (F18-T02): it goes out
+  /// to be understood, and the staff of those services may review it.
   /// Neither point may claim nobody sees what is sent, and neither may name a
   /// provider.
   String get privacyPointExtractText;
@@ -385,40 +382,16 @@ abstract interface class AppStrings {
   /// The settings screen's «الصوت والقراءة» section (F11-T07).
   String get settingsAudioSection;
 
-  /// The default reading speed row's label (F11-T07).
-  String get settingsAudioSpeedLabel;
-
-  /// The default reading voice row's label and supporting description
-  /// (F11-T07).
-  String get settingsAudioVoiceLabel;
-  String get settingsAudioVoiceDescription;
-
-  /// The value shown on the voice row — and the automatic-match option in
-  /// its picker sheet — when nothing overrides `SelectVoiceForReading`'s own
-  /// match (F11-T07).
-  String get settingsAudioVoiceDefault;
-
-  /// «تجربة الصوت» (F11-T07).
-  String get settingsAudioPreviewLabel;
-
-  /// The fixed phrase «تجربة الصوت» speaks (F11-T07).
-  String get settingsAudioPreviewSample;
-
-  /// Shown when «تجربة الصوت» fails to play (F11-T07).
+  String get settingsVoiceFemale;
+  String get settingsVoiceMale;
+  String get settingsVoiceListen;
+  String get settingsVoiceStop;
   String get settingsAudioPreviewFailedFeedback;
-
-  /// What the «تجربة الصوت» row says while the sample is playing (F31).
-  ///
-  /// The sample speaks straight to the engine rather than through the
-  /// reading queue — so the row itself is the only way to cut it short.
-  String get settingsAudioPreviewStopLabel;
-
-  /// Shown when stopping the sample fails (F31) — the engine may still be
-  /// talking, which is not something to leave unsaid.
-  String get settingsAudioPreviewStopFailedFeedback;
-
-  /// The resume-reading toggle's row label (F11-T07).
-  String get settingsAudioResumeLabel;
+  String get settingsAudioSpeedLabel;
+  String get settingsSpeedSlower;
+  String get settingsSpeedNormal;
+  String get settingsSpeedFaster;
+  String get settingsSpeedFastest;
 
   /// The settings screen's «الأذونات والتنبيهات» section (F11-T08 onward).
   String get settingsPermissionsSection;

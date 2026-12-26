@@ -16,6 +16,7 @@ import 'package:war2aty/features/explain/domain/usecases/explain_and_save_paper.
 import 'package:war2aty/features/explain/domain/usecases/explain_paper.dart';
 
 import '../../support/fakes.dart';
+import '../../support/voice_fakes.dart';
 
 void main() {
   late FakeExplainRepository explainRepository;
@@ -38,6 +39,8 @@ void main() {
       ),
       SyncDailyUsage(FakeUsageRepository()),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
+      guidanceAfter(explainedPapers: 0),
+      readingPreparedThrough(FakeSpeechScriptSource()),
       _SilentLogger(),
     );
     runner = PaperExplainRunner(explainAndSave);

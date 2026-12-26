@@ -41,7 +41,7 @@ abstract interface class DeviceVoiceReader {
   /// [VoiceReadPositionChanged] as the engine advances, and at most one
   /// [VoiceReadSpansResolved] — T18 derives both from `TtsEvent`'s character
   /// offsets against [VoiceTurnText.offsets], which is what gives the fallback
-  /// tier the same auto-scroll the Live tier has.
+  /// tier the same auto-scroll the narrator has.
   Stream<VoiceReadEvent> get events;
 
   Future<void> setSpeed(double rate);

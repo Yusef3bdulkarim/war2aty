@@ -1,4 +1,6 @@
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/utils/list_equality.dart';
+import 'spoken_card_span.dart';
 
 /// What the app learns while a saved reading is replayed (F37-T19).
 ///
@@ -19,19 +21,29 @@ sealed class VoiceReplayEvent {
 /// a scrubber cannot be drawn without a length. [Duration.zero] means the
 /// player could not determine it — the reading still plays.
 final class VoiceReplayReady extends VoiceReplayEvent {
-  const VoiceReplayReady(this.duration);
+  const VoiceReplayReady(
+    this.duration, {
+    this.position = Duration.zero,
+    this.spans = const [],
+  });
 
   final Duration duration;
+  final Duration position;
+  final List<SpokenCardSpan> spans;
 
   @override
   bool operator ==(Object other) =>
-      other is VoiceReplayReady && other.duration == duration;
+      other is VoiceReplayReady &&
+      other.duration == duration &&
+      other.position == position &&
+      listEquals(other.spans, spans);
 
   @override
-  int get hashCode => duration.hashCode;
+  int get hashCode => Object.hash(duration, position, spans.length);
 
   @override
-  String toString() => 'VoiceReplayReady($duration)';
+  String toString() =>
+      'VoiceReplayReady($position/$duration, ${spans.length} spans)';
 }
 
 /// The replay reached [position], which falls inside [segmentId].

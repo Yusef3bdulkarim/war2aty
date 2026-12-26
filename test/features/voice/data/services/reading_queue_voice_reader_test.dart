@@ -515,7 +515,7 @@ void main() {
       'leaves a shared engine alone when nothing of ours is reading',
       () async {
         // `ReadPaperAloud` stops this tier on every cancel, including one where
-        // Live was the tier that read.
+        // the narrator was the tier that read.
         await reader.stop();
 
         expect(tts.stopCount, 0);

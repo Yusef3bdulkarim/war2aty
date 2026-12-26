@@ -5,8 +5,8 @@ import '../result/result.dart';
 
 /// Encrypts, stores and retrieves voice audio for offline replay (F37-T15).
 ///
-/// The mirror of [DocumentImageStore] for `.m4a` files: the encoder hands over
-/// raw bytes ([store]), and the replay player retrieves them ([load]). The
+/// Holds the readings of papers saved before F42, which the replay player
+/// retrieves ([load]); a newer paper saves no audio. The
 /// store is keyed by a **plain id string** — deliberately not a document id,
 /// so F37 stays clear of F36's schema and could have run in parallel.
 ///

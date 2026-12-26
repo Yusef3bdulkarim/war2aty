@@ -16,6 +16,7 @@ import '../../core/accessibility/usecases/set_text_size.dart';
 import '../../core/audio/audio_reader_cubit.dart';
 import '../../core/audio/default_reading_speed_store.dart';
 import '../../core/audio/default_reading_voice_store.dart';
+import '../../core/audio/reading_speed_cubit.dart';
 import '../../core/audio/resume_reading_enabled_store.dart';
 import '../../core/audio/usecases/get_available_voices.dart';
 import '../../core/audio/usecases/get_default_reading_speed.dart';
@@ -23,11 +24,7 @@ import '../../core/audio/usecases/get_default_reading_voice.dart';
 import '../../core/audio/usecases/get_resume_reading_enabled.dart';
 import '../../core/audio/usecases/next_reading_speed.dart';
 import '../../core/audio/usecases/open_system_tts_settings.dart';
-import '../../core/audio/usecases/preview_default_voice.dart';
 import '../../core/audio/usecases/set_default_reading_speed.dart';
-import '../../core/audio/usecases/set_resume_reading_enabled.dart';
-import '../../core/audio/usecases/stop_voice_preview.dart';
-import '../../core/audio/usecases/watch_voice_preview_events.dart';
 import '../../core/config/local_runtime_config_repository.dart';
 import '../../core/config/runtime_config_repository.dart';
 import '../../core/config/runtime_config_store.dart';
@@ -83,6 +80,7 @@ import '../../core/papers/usecases/delete_paper.dart';
 import '../../core/papers/usecases/load_paper_image.dart';
 import '../../core/papers/usecases/record_paper_reading.dart';
 import '../../core/papers/usecases/save_paper.dart';
+import '../../core/papers/usecases/save_paper_speech_script.dart';
 import '../../core/papers/usecases/watch_paper.dart';
 import '../../core/papers/usecases/watch_papers.dart';
 import '../../core/permissions/notification_permission_repository.dart';
@@ -130,12 +128,20 @@ import '../../core/usage/usage_repository.dart';
 import '../../core/usage/usecases/get_daily_usage.dart';
 import '../../core/usage/usecases/sync_daily_usage.dart';
 import '../../core/usage/usecases/watch_daily_usage.dart';
+import '../../core/voice/drift_explained_papers_store.dart';
+import '../../core/voice/drift_narrator_voice_store.dart';
 import '../../core/voice/encrypted_audio_store.dart';
+import '../../core/voice/explained_papers_store.dart';
 import '../../core/voice/file_encrypted_audio_store.dart';
 import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
+import '../../core/voice/narrator_voice_store.dart';
+import '../../core/voice/usecases/get_narrator_voice.dart';
+import '../../core/voice/usecases/prepare_paper_reading.dart';
 import '../../core/voice/usecases/remind_with_fixed_line.dart';
+import '../../core/voice/usecases/set_narrator_voice.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
+import '../../core/voice/usecases/spoken_guidance.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
 import '../../features/audio_reader/domain/services/reading_queue.dart';
@@ -215,7 +221,6 @@ import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
 import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
-import '../../features/paper/presentation/cubit/paper_speed_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
@@ -226,24 +231,22 @@ import '../../features/saved_papers/presentation/cubit/document_details_cubit.da
 import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
 import '../../features/saved_papers/presentation/cubit/save_document_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
-import '../../features/voice/data/datasources/edge_function_live_token_data_source.dart';
-import '../../features/voice/data/services/gemini_live_voice_session.dart';
+import '../../features/voice/data/datasources/edge_function_speech_script_source.dart';
+import '../../features/voice/data/datasources/shared_speech_script_source.dart';
 import '../../features/voice/data/services/just_audio_encrypted_player.dart';
-import '../../features/voice/data/services/method_channel_live_audio_output.dart';
+import '../../features/voice/data/services/method_channel_pcm_sink.dart';
+import '../../features/voice/data/services/onnx_speech_synthesizer.dart';
 import '../../features/voice/data/services/reading_queue_voice_reader.dart';
-import '../../features/voice/data/services/tokened_live_voice_session.dart';
-import '../../features/voice/data/services/web_socket_connect.dart';
-import '../../features/voice/domain/services/audio_encoder.dart';
 import '../../features/voice/domain/services/device_voice_reader.dart';
-import '../../features/voice/domain/services/live_voice_session.dart';
 import '../../features/voice/domain/services/pcm_audio_sink.dart';
 import '../../features/voice/domain/services/saved_audio_player.dart';
-import '../../features/voice/domain/usecases/align_segments_to_audio.dart';
+import '../../features/voice/domain/services/speech_script_source.dart';
+import '../../features/voice/domain/services/speech_synthesizer.dart';
+import '../../features/voice/domain/usecases/build_exact_card_spans.dart';
 import '../../features/voice/domain/usecases/build_voice_turn_text.dart';
-import '../../features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import '../../features/voice/domain/usecases/read_paper_aloud.dart';
 import '../../features/voice/domain/usecases/replay_saved_audio.dart';
-import '../../features/voice/domain/usecases/verify_verbatim_read.dart';
+import '../../features/voice/domain/usecases/synthesize_page.dart';
 import '../launch_status.dart';
 import '../notifications/reminder_notification_taps.dart';
 import '../router/app_router.dart';
@@ -650,6 +653,7 @@ void _registerCapture() {
         cropImage: getIt(),
         cleanupFiles: getIt(),
         reminder: getIt(),
+        spokenGuidance: getIt(),
       ),
     )
     ..registerFactory<CheckCaptureReadiness>(
@@ -875,6 +879,9 @@ void _registerAudioReader() {
       () => SetDefaultReadingSpeed(getIt()),
     )
     ..registerFactory<NextReadingSpeed>(() => const NextReadingSpeed())
+    ..registerFactory<ReadingSpeedCubit>(
+      () => ReadingSpeedCubit(getIt(), getIt(), getIt()),
+    )
     ..registerLazySingleton<DefaultReadingVoiceStore>(
       () => DriftDefaultReadingVoiceStore(getIt()),
     )
@@ -887,9 +894,6 @@ void _registerAudioReader() {
     ..registerFactory<GetResumeReadingEnabled>(
       () => GetResumeReadingEnabled(getIt()),
     )
-    ..registerFactory<SetResumeReadingEnabled>(
-      () => SetResumeReadingEnabled(getIt()),
-    )
     ..registerFactory<WarmUpReader>(() => WarmUpReader(getIt()))
     // F30-T07. The app's own method channel rather than an intent plugin —
     // one intent is not worth a dependency, the same call `MainActivity`
@@ -901,15 +905,6 @@ void _registerAudioReader() {
       () => OpenSystemTtsSettings(getIt(), getIt()),
     )
     ..registerFactory<GetAvailableVoices>(() => GetAvailableVoices(getIt()))
-    ..registerFactory<PreviewDefaultVoice>(
-      () => PreviewDefaultVoice(getIt(), getIt()),
-    )
-    // F31. The preview's own stop and its own event stream — it speaks
-    // outside `ReadingQueue`, so both stay on that side of the line.
-    ..registerFactory<StopVoicePreview>(() => StopVoicePreview(getIt()))
-    ..registerFactory<WatchVoicePreviewEvents>(
-      () => WatchVoicePreviewEvents(getIt()),
-    )
     // One per result screen visit, like `AnalysisResultCubit` and
     // `SaveDocumentCubit` beside it.
     ..registerFactory<AudioReaderCubit>(
@@ -929,43 +924,9 @@ void _registerAudioReader() {
     );
 }
 
-/// F37-T21. The voice spine: Gemini Live, device TTS under it, the encrypted
-/// replay, and the bundled fixed lines.
-///
-/// Registered beside `_registerAudioReader` rather than inside it, and the
-/// split is the point: that module serves the **published 1.0.2** result
-/// screen, whose five reading modes and mini-player are still shipping until
-/// F40 removes them. This one serves the pivot. The only thing they share is
-/// `ReadingQueue` — the device tier reuses it rather than replacing it, which
-/// is also why `DeviceVoiceReader` resolves to an adapter over that same
-/// singleton instead of a second queue.
-///
-/// **Nothing here is built into a widget tree.** F37 ends at an injectable
-/// spine; F39, F40 and F41 construct `VoicePlaybackCubit` and call
-/// `SpeakFixedLine`.
 void _registerVoice() {
   getIt
-    // T10. The ephemeral token comes from our own Edge Function, over the one
-    // shared Dio — so it carries the anonymous session's access token, and the
-    // Gemini key never reaches the device.
-    ..registerLazySingleton<LiveTokenDataSource>(
-      () => EdgeFunctionLiveTokenDataSource(getIt()),
-    )
-    // T11 + T12 are ONE native object behind two interfaces. It must stay one
-    // instance: the sink and the encoder are two faces of a single
-    // `AudioTrack` + `MediaCodec` pair on the other side of the channel, and a
-    // second instance would open a second track that fights the first for
-    // audio focus. Hence the concrete registration plus two aliases to it,
-    // rather than two `registerLazySingleton` calls that would each build one.
-    ..registerLazySingleton<MethodChannelLiveAudioOutput>(
-      MethodChannelLiveAudioOutput.new,
-    )
-    ..registerLazySingleton<PcmAudioSink>(
-      getIt.call<MethodChannelLiveAudioOutput>,
-    )
-    ..registerLazySingleton<AudioEncoder>(
-      getIt.call<MethodChannelLiveAudioOutput>,
-    )
+    ..registerLazySingleton<PcmAudioSink>(MethodChannelPcmSink.new)
     // T15. The same `FileEncryptor` the document images use (F19-T02), so a
     // paper's photo and its reading are protected by one key, not two.
     ..registerLazySingleton<EncryptedAudioStore>(
@@ -986,46 +947,46 @@ void _registerVoice() {
     // copy read straight from the bundle, and sharing the replay's player
     // would mean a line could tear down a paper the user is listening to.
     ..registerLazySingleton<FixedLinePlayer>(JustAudioFixedLinePlayer.new)
-    // T05, T06, T07 — pure, stateless and total, so factories, the same shape
-    // as `BuildReadingText` above.
-    ..registerFactory<NormaliseArabicForDiff>(NormaliseArabicForDiff.new)
     ..registerFactory<BuildVoiceTurnText>(BuildVoiceTurnText.new)
-    ..registerFactory<VerifyVerbatimRead>(() => VerifyVerbatimRead(getIt()))
-    ..registerFactory<AlignSegmentsToAudio>(() => AlignSegmentsToAudio(getIt()))
-    // T09 + T21. A factory of sessions, not a session: Live sessions are
-    // single-use, so the ladder's retry needs a second one. Each is wrapped by
-    // `TokenedLiveVoiceSession`, which mints that read's own token inside
-    // `start` — the token is `uses=1`, so one cached session would hand the
-    // second read a spent credential.
-    ..registerFactory<LiveVoiceSession>(
-      () => TokenedLiveVoiceSession(
-        tokens: getIt(),
-        build: (endpoint) => GeminiLiveVoiceSession(
-          endpoint: endpoint.wsUrl,
-          model: endpoint.model,
-          connect: connectWebSocket,
-        ),
-      ),
-    )
-    // T17. The tier ladder. A factory: it holds one read's state, and two
-    // screens reading at once is not a thing the app does.
     ..registerFactory<ReadPaperAloud>(
       () => ReadPaperAloud(
-        openSession: getIt.call<LiveVoiceSession>,
+        scriptSource: getIt(),
+        synthesizer: getIt(),
+        getNarratorVoice: getIt(),
         sink: getIt(),
-        encoder: getIt(),
-        audioStore: getIt(),
         deviceReader: getIt(),
-        verify: getIt(),
-        align: getIt(),
+        buildSpans: getIt(),
+        buildTurn: getIt(),
       ),
     )
-    ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
-    ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))
+    ..registerLazySingleton<SpeechScriptSource>(
+      () => SharedSpeechScriptSource(EdgeFunctionSpeechScriptSource(getIt())),
+    )
+    ..registerLazySingleton<SpeechSynthesizer>(OnnxSpeechSynthesizer.new)
+    ..registerFactory<PreparePaperReading>(
+      () => PreparePaperReading(getIt(), getIt(), getIt()),
+    )
+    ..registerLazySingleton<NarratorVoiceStore>(
+      () => DriftNarratorVoiceStore(getIt()),
+    )
+    ..registerFactory<GetNarratorVoice>(() => GetNarratorVoice(getIt()))
+    ..registerFactory<SetNarratorVoice>(() => SetNarratorVoice(getIt()))
+    ..registerLazySingleton<ExplainedPapersStore>(
+      () => DriftExplainedPapersStore(getIt()),
+    )
+    ..registerFactory<SpokenGuidance>(() => SpokenGuidance(getIt()))
+    ..registerFactory<BuildExactCardSpans>(BuildExactCardSpans.new)
+    ..registerFactory<ReplaySavedAudio>(
+      () => ReplaySavedAudio(getIt(), getIt()),
+    )
+    ..registerFactory<SynthesizePage>(
+      () => SynthesizePage(getIt(), getIt(), getIt()),
+    )
+    ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt(), getIt()))
     ..registerFactory<RemindWithFixedLine>(() => RemindWithFixedLine(getIt()))
     // One per screen that plays a paper, like `AudioReaderCubit` above.
     ..registerFactory<VoicePlaybackCubit>(
-      () => VoicePlaybackCubit(getIt(), getIt()),
+      () => VoicePlaybackCubit(getIt(), getIt(), getIt()),
     );
 }
 
@@ -1038,6 +999,9 @@ void _registerPapers() {
     )
     ..registerFactory<SavePaper>(() => SavePaper(getIt(), getIt()))
     ..registerFactory<RecordPaperReading>(() => RecordPaperReading(getIt()))
+    ..registerFactory<SavePaperSpeechScript>(
+      () => SavePaperSpeechScript(getIt()),
+    )
     ..registerFactory<WatchPapers>(() => WatchPapers(getIt()))
     ..registerFactory<WatchPaper>(() => WatchPaper(getIt()))
     ..registerFactory<DeletePaper>(() => DeletePaper(getIt()))
@@ -1058,9 +1022,6 @@ void _registerPapers() {
     ..registerFactory<PhoneDialerCubit>(() => PhoneDialerCubit(getIt()))
     ..registerFactory<PaperVoiceFailureCubit>(
       () => PaperVoiceFailureCubit(getIt(), getIt()),
-    )
-    ..registerFactory<PaperSpeedCubit>(
-      () => PaperSpeedCubit(getIt(), getIt(), getIt()),
     );
 }
 
@@ -1087,6 +1048,8 @@ void _registerExplain(AppEnvironment env) {
         getIt(),
         getIt(),
         getIt(),
+        getIt(),
+        getIt(),
       ),
     )
     ..registerLazySingleton<PaperExplainRunner>(
@@ -1099,6 +1062,7 @@ void _registerExplain(AppEnvironment env) {
     ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
       (photo, _) => PaperWaitingCubit(
         speakFixedLine: getIt(),
+        spokenGuidance: getIt(),
         runner: getIt(),
         photo: photo,
       ),
@@ -1125,9 +1089,6 @@ void _registerLegal() {
 }
 
 void _registerSettings() {
-  // F11-T07. Reuses the store/use cases `_registerAudioReader` already
-  // registered — Settings reads and writes the same audio defaults the
-  // mini-player applies to a fresh reading.
   // F11-T08. Reuses `GetCameraPermission`/`OpenPermissionSettings`
   // `_registerCapture` already registered — Settings reads and re-opens the
   // same camera permission the capture flow gates itself on.
@@ -1153,14 +1114,9 @@ void _registerSettings() {
     ..registerFactory<GetAppVersion>(() => GetAppVersion(getIt()))
     ..registerFactory<SettingsCubit>(
       () => SettingsCubit(
-        getDefaultReadingSpeed: getIt(),
-        setDefaultReadingSpeed: getIt(),
-        getDefaultReadingVoice: getIt(),
-        getResumeReadingEnabled: getIt(),
-        setResumeReadingEnabled: getIt(),
-        previewDefaultVoice: getIt(),
-        stopVoicePreview: getIt(),
-        watchVoicePreviewEvents: getIt(),
+        getNarratorVoice: getIt(),
+        setNarratorVoice: getIt(),
+        speakFixedLine: getIt(),
         getCameraPermission: getIt(),
         openPermissionSettings: getIt(),
         getNotificationPermission: getIt(),

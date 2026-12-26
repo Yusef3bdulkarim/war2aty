@@ -46,6 +46,14 @@ class _PaperVoiceStarterState extends State<PaperVoiceStarter> {
         unawaited(voice.readAloud(segments: segments, audioId: audioId));
       case ReplaySavedReading(:final audioId, :final spans):
         unawaited(voice.replay(audioId: audioId, spans: spans));
+      case ReplaySpeechScript(:final audioId, :final segments, :final script):
+        unawaited(
+          voice.replayScript(
+            audioId: audioId,
+            segments: segments,
+            script: script,
+          ),
+        );
     }
   }
 

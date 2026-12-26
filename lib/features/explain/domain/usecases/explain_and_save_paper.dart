@@ -7,6 +7,8 @@ import '../../../../core/papers/explain_outcome.dart';
 import '../../../../core/papers/usecases/save_paper.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/usage/usecases/sync_daily_usage.dart';
+import '../../../../core/voice/usecases/prepare_paper_reading.dart';
+import '../../../../core/voice/usecases/spoken_guidance.dart';
 import '../../../capture/domain/entities/captured_photo.dart';
 import '../../../capture/domain/usecases/cleanup_capture_files.dart';
 import '../../../capture/domain/usecases/downscale_photo.dart';
@@ -19,6 +21,8 @@ final class ExplainAndSavePaper {
     this._savePaper,
     this._syncDailyUsage,
     this._cleanupCaptureFiles,
+    this._spokenGuidance,
+    this._preparePaperReading,
     this._logger, {
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now;
@@ -28,6 +32,8 @@ final class ExplainAndSavePaper {
   final SavePaper _savePaper;
   final SyncDailyUsage _syncDailyUsage;
   final CleanupCaptureFiles _cleanupCaptureFiles;
+  final SpokenGuidance _spokenGuidance;
+  final PreparePaperReading _preparePaperReading;
   final AppLogger _logger;
   final DateTime Function() _now;
 
@@ -42,6 +48,7 @@ final class ExplainAndSavePaper {
         return Err(failure);
     }
 
+    _preparePaperReading.wakeNarrator().ignore();
     final explained = await _explainPaper(resized);
     final ExplainOutcome outcome;
     switch (explained) {
@@ -51,6 +58,7 @@ final class ExplainAndSavePaper {
         return Err(failure);
     }
 
+    _preparePaperReading.requestScript(outcome.explanation).ignore();
     final saved = await _savePaper(
       outcome: outcome,
       photographedAt: _now(),
@@ -66,6 +74,7 @@ final class ExplainAndSavePaper {
     }
 
     unawaited(_syncDailyUsage());
+    unawaited(_spokenGuidance.paperExplained());
     await _cleanupCaptureFiles({photo.path, resized.path}.toList());
 
     return Ok(paperId);

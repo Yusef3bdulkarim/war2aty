@@ -74,6 +74,12 @@ class PapersDao extends DatabaseAccessor<AppDatabase> with _$PapersDaoMixin {
     });
   }
 
+  Future<void> saveSpeechScript({required String id, required String json}) {
+    return (update(papers)..where((p) => p.id.equals(id))).write(
+      PapersCompanion(speechScript: Value(json)),
+    );
+  }
+
   Stream<List<PaperBundle>> watchPapers() {
     final trigger = customSelect(
       'SELECT 1',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../features/voice/domain/entities/speech_script.dart';
 import '../../features/voice/domain/entities/spoken_card_span.dart';
 import '../../features/voice/domain/entities/voice_read_event.dart';
 import '../../features/voice/domain/entities/voice_replay_event.dart';
@@ -10,6 +11,8 @@ import '../../features/voice/domain/usecases/read_paper_aloud.dart';
 import '../../features/voice/domain/usecases/replay_saved_audio.dart';
 import '../../features/voice/domain/usecases/spoken_span_timeline.dart';
 import '../audio/reading_speed.dart';
+import '../error/app_failure.dart';
+import '../papers/usecases/save_paper_speech_script.dart';
 import 'voice_playback_state.dart';
 
 /// Drives the voice: reading a paper aloud, and replaying a saved one
@@ -38,11 +41,15 @@ import 'voice_playback_state.dart';
 /// paper: segments pass straight through to the use case, and the state is
 /// positions, ids and booleans (CLAUDE.md §7).
 final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
-  VoicePlaybackCubit(this._readPaperAloud, this._replaySavedAudio)
-    : super(const VoicePlaybackIdle());
+  VoicePlaybackCubit(
+    this._readPaperAloud,
+    this._replaySavedAudio,
+    this._savePaperSpeechScript,
+  ) : super(const VoicePlaybackIdle());
 
   final ReadPaperAloud _readPaperAloud;
   final ReplaySavedAudio _replaySavedAudio;
+  final SavePaperSpeechScript _savePaperSpeechScript;
 
   /// The read in flight. Cancelling it is what stops the voice (T17), so this
   /// is also the stop.
@@ -51,26 +58,17 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// The replay in flight. Cancelled the same way, for the same reason.
   StreamSubscription<VoiceReplayEvent>? _replaySubscription;
 
-  /// The key the last read was stored under, so [replay] does not need to be
-  /// told it again — `null` before anything has been read here.
-  String? _audioId;
-
-  /// The spans of the last reading, carried across the phase change: a replay
-  /// cannot measure them, and the read that produced them already did.
-  List<SpokenCardSpan> _spans = const [];
+  String? _paperId;
+  List<VoiceSegment> _segments = const [];
+  SpeechScript? _script;
 
   ReadingSpeed _speed = ReadingSpeed.normal;
 
-  /// Reads [segments] aloud, in page order, and saves the audio under
-  /// [audioId].
+  /// Reads [segments] aloud, in page order.
   ///
   /// Replaces whatever was playing. The tier is chosen under here, not by the
   /// caller: a screen asks for the paper to be read and is told which engine
-  /// answered, because that decides what it may offer — only a Live read
-  /// leaves a file behind.
-  ///
-  /// [audioId] is an opaque key, deliberately not a document id (F37 stays
-  /// clear of F36's schema).
+  /// answered, because that decides what it may offer.
   Future<void> readAloud({
     required List<VoiceSegment> segments,
     required String audioId,
@@ -78,41 +76,65 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     if (isClosed) return;
     await _silence();
     if (isClosed) return;
-    _audioId = audioId;
-    _spans = const [];
+    _paperId = audioId;
+    _segments = segments;
+    _script = null;
     emit(const VoicePlaybackPreparing());
     await _readPaperAloud.setSpeed(_speed);
     if (isClosed) return;
     _readSubscription = _readPaperAloud(
       segments: segments,
-      audioId: audioId,
     ).listen(_onReadEvent, onDone: () => _readSubscription = null);
   }
 
-  /// Replays a reading already saved on this phone — no network, no quota, and
-  /// seekable.
-  ///
-  /// [audioId] defaults to the paper this cubit last read, which is the common
-  /// case: the user heard it, wants the amount again, and taps replay. A saved
-  /// paper opened fresh (F41) passes both its own [audioId] and the [spans]
-  /// that were stored with it, since nothing about a replay can measure them.
-  Future<void> replay({String? audioId, List<SpokenCardSpan>? spans}) async {
+  Future<void> replay({
+    String? audioId,
+    List<SpokenCardSpan> spans = const [],
+  }) async {
     if (isClosed) return;
-    final id = audioId ?? _audioId;
-    // Nothing has been read here and no paper was named: there is nothing to
-    // replay, and inventing a key would only produce a storage failure.
-    if (id == null) return;
+    if (audioId == null) return _replayLastReading();
     await _silence();
     if (isClosed) return;
-    _audioId = id;
-    if (spans != null) _spans = spans;
+    _script = null;
+    await _followReplay(
+      () => _replaySavedAudio(audioId: audioId, spans: spans),
+    );
+  }
+
+  Future<void> replayScript({
+    required String audioId,
+    required List<VoiceSegment> segments,
+    required SpeechScript script,
+  }) async {
+    if (isClosed) return;
+    await _silence();
+    if (isClosed) return;
+    _paperId = audioId;
+    _segments = segments;
+    _script = script;
+    await _followReplay(() => _replaySavedAudio.fromScript(script));
+  }
+
+  Future<void> _replayLastReading() async {
+    final paperId = _paperId;
+    if (paperId == null) return;
+    if (_script case final script?) {
+      await replayScript(audioId: paperId, segments: _segments, script: script);
+    } else {
+      await readAloud(segments: _segments, audioId: paperId);
+    }
+  }
+
+  Future<void> _followReplay(
+    Stream<VoiceReplayEvent> Function() startReplay,
+  ) async {
     emit(const VoicePlaybackPreparing());
     await _replaySavedAudio.setSpeed(_speed.multiplier);
     if (isClosed) return;
-    _replaySubscription = _replaySavedAudio(
-      audioId: id,
-      spans: _spans,
-    ).listen(_onReplayEvent, onDone: () => _replaySubscription = null);
+    _replaySubscription = startReplay().listen(
+      _onReplayEvent,
+      onDone: () => _replaySubscription = null,
+    );
   }
 
   /// Holds the voice where it is.
@@ -170,9 +192,8 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Jumps to [position].
   ///
   /// Only the second phase can: a read that is still arriving has nothing to
-  /// jump to, and the service cannot replay part of a turn (D7). The position
-  /// itself is not emitted — the player reports where it lands, which is the
-  /// only position that is true.
+  /// jump to. The position itself is not emitted — the player reports where it
+  /// lands, which is the only position that is true.
   Future<void> seek(Duration position) async {
     if (isClosed) return;
     if (!state.canSeek) return;
@@ -203,8 +224,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Stops the voice and clears the player.
   ///
   /// This is how a user leaving the screen is not followed by their paper
-  /// being read to them — and, while a Live read is in flight, how the session
-  /// is given back, which is the scarce resource on that service (T17).
+  /// being read to them.
   Future<void> stop() async {
     if (isClosed) return;
     await _silence();
@@ -214,17 +234,19 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
 
   /// Turns the tier ladder's events into the first phase.
   ///
-  /// The envelope is the ladder's: one [VoiceReadStarted] per attempt — a
-  /// retry restarts Live from word one, so the state is rebuilt rather than
-  /// updated — and exactly one terminal event however many tiers were spent.
+  /// The envelope is the ladder's: one [VoiceReadStarted] per tier, which reads
+  /// the page from the start, so the state is rebuilt rather than updated — and
+  /// exactly one terminal event however many tiers were spent.
   void _onReadEvent(VoiceReadEvent event) {
     if (isClosed) return;
     switch (event) {
+      case VoiceReadScriptReady(:final script):
+        _keepScript(script);
+
       case VoiceReadStarted(:final engine):
-        emit(VoicePlaybackStreaming(engine: engine, spans: _spans));
+        emit(VoicePlaybackStreaming(engine: engine));
 
       case VoiceReadSpansResolved(:final spans):
-        _spans = spans;
         if (state case final VoicePlaybackStreaming current) {
           emit(
             current.copyWith(
@@ -246,7 +268,6 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
         }
 
       case VoiceReadCompleted(:final outcome):
-        _spans = outcome.spans;
         emit(VoicePlaybackReadFinished(outcome));
 
       case VoiceReadFailed(:final failure):
@@ -254,12 +275,31 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     }
   }
 
+  void _keepScript(SpeechScript script) {
+    _script = script;
+    if (_paperId case final paperId?) {
+      unawaited(_savePaperSpeechScript(id: paperId, script: script));
+    }
+  }
+
   /// Turns a replay's events into the second phase.
   void _onReplayEvent(VoiceReplayEvent event) {
     if (isClosed) return;
     switch (event) {
-      case VoiceReplayReady(:final duration):
-        emit(VoicePlaybackFile(duration: duration, spans: _spans));
+      case VoiceReplayReady(:final duration, :final position, :final spans):
+        final isPaused = switch (state) {
+          VoicePlaybackFile(:final isPaused) => isPaused,
+          _ => false,
+        };
+        emit(
+          VoicePlaybackFile(
+            duration: duration,
+            position: position,
+            segmentId: segmentAt(spans, position),
+            spans: spans,
+            isPaused: isPaused,
+          ),
+        );
 
       case VoiceReplayPositionChanged(:final position, :final segmentId):
         if (state case final VoicePlaybackFile current) {
@@ -274,14 +314,23 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
         }
 
       case VoiceReplayFailed(:final failure):
-        emit(VoicePlaybackFailed(failure));
+        _onReplayFailed(failure);
     }
+  }
+
+  void _onReplayFailed(AppFailure failure) {
+    final paperId = _paperId;
+    if (paperId == null || _script == null) {
+      emit(VoicePlaybackFailed(failure));
+      return;
+    }
+    unawaited(readAloud(segments: _segments, audioId: paperId));
   }
 
   /// Writes a hold onto the reading **as it is now**, not as it was when the
   /// pause was asked for.
   ///
-  /// A pause is two turns long — ask the tier, then say so — and the Live tier
+  /// A pause is two turns long — ask the tier, then say so — and the narrator
   /// reports a new position about five times a second, so the state almost
   /// always moved while the tier was answering. Re-reading it is what keeps a
   /// voice that has actually stopped from being drawn as still speaking.
@@ -305,8 +354,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// Stops whatever is playing, without emitting anything.
   ///
   /// Cancelling the subscription is the stop in both phases: the ladder
-  /// abandons the session, releases the speaker and discards the partial file
-  /// (T17), and the replay stops the player.
+  /// releases the speaker (T17), and the replay stops the player.
   Future<void> _silence() async {
     final read = _readSubscription;
     final replay = _replaySubscription;
@@ -320,7 +368,7 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   Future<void> close() async {
     // The voice stops with the screen that owned it. Nothing is emitted: a
     // closed cubit has no state anyone is watching, and the thing that matters
-    // is that the speaker and the Live session are let go.
+    // is that the speaker is let go.
     await _silence();
     await super.close();
   }

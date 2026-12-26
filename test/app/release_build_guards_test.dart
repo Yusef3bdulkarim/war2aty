@@ -122,6 +122,27 @@ void main() {
     });
   });
 
+  group('ONNX Runtime can run in a shipped build', () {
+    test('R8 keeps the classes its native library looks up by name', () {
+      final rules = File(
+        'android/app/proguard-rules.pro',
+      ).readAsLinesSync().map((line) => line.trim());
+
+      expect(rules, contains('-keep class ai.onnxruntime.** { *; }'));
+    });
+
+    test('every iOS build configuration targets iOS 16', () {
+      final project = File(
+        'ios/Runner.xcodeproj/project.pbxproj',
+      ).readAsStringSync();
+      final targets = RegExp(
+        r'IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);',
+      ).allMatches(project).map((match) => match.group(1));
+
+      expect(targets, ['16.0', '16.0', '16.0']);
+    });
+  });
+
   test('the build is documented', () {
     // The flags are silent when forgotten, so the script and the document that
     // explains it are part of the deliverable, not decoration.

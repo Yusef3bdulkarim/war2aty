@@ -5398,6 +5398,17 @@ class $PapersTable extends Papers with TableInfo<$PapersTable, PaperRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _speechScriptMeta = const VerificationMeta(
+    'speechScript',
+  );
+  @override
+  late final GeneratedColumn<String> speechScript = GeneratedColumn<String>(
+    'speech_script',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5423,6 +5434,7 @@ class $PapersTable extends Papers with TableInfo<$PapersTable, PaperRow> {
     audioSaved,
     audioVerified,
     audioDurationMs,
+    speechScript,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5617,6 +5629,15 @@ class $PapersTable extends Papers with TableInfo<$PapersTable, PaperRow> {
         ),
       );
     }
+    if (data.containsKey('speech_script')) {
+      context.handle(
+        _speechScriptMeta,
+        speechScript.isAcceptableOrUnknown(
+          data['speech_script']!,
+          _speechScriptMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5720,6 +5741,10 @@ class $PapersTable extends Papers with TableInfo<$PapersTable, PaperRow> {
         DriftSqlType.int,
         data['${effectivePrefix}audio_duration_ms'],
       ),
+      speechScript: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}speech_script'],
+      ),
     );
   }
 
@@ -5756,6 +5781,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
   final bool audioSaved;
   final bool? audioVerified;
   final int? audioDurationMs;
+  final String? speechScript;
   const PaperRow({
     required this.id,
     required this.title,
@@ -5780,6 +5806,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
     required this.audioSaved,
     this.audioVerified,
     this.audioDurationMs,
+    this.speechScript,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5837,6 +5864,9 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
     if (!nullToAbsent || audioDurationMs != null) {
       map['audio_duration_ms'] = Variable<int>(audioDurationMs);
     }
+    if (!nullToAbsent || speechScript != null) {
+      map['speech_script'] = Variable<String>(speechScript);
+    }
     return map;
   }
 
@@ -5891,6 +5921,9 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
       audioDurationMs: audioDurationMs == null && nullToAbsent
           ? const Value.absent()
           : Value(audioDurationMs),
+      speechScript: speechScript == null && nullToAbsent
+          ? const Value.absent()
+          : Value(speechScript),
     );
   }
 
@@ -5929,6 +5962,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
       audioSaved: serializer.fromJson<bool>(json['audioSaved']),
       audioVerified: serializer.fromJson<bool?>(json['audioVerified']),
       audioDurationMs: serializer.fromJson<int?>(json['audioDurationMs']),
+      speechScript: serializer.fromJson<String?>(json['speechScript']),
     );
   }
   @override
@@ -5960,6 +5994,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
       'audioSaved': serializer.toJson<bool>(audioSaved),
       'audioVerified': serializer.toJson<bool?>(audioVerified),
       'audioDurationMs': serializer.toJson<int?>(audioDurationMs),
+      'speechScript': serializer.toJson<String?>(speechScript),
     };
   }
 
@@ -5987,6 +6022,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
     bool? audioSaved,
     Value<bool?> audioVerified = const Value.absent(),
     Value<int?> audioDurationMs = const Value.absent(),
+    Value<String?> speechScript = const Value.absent(),
   }) => PaperRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -6021,6 +6057,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
     audioDurationMs: audioDurationMs.present
         ? audioDurationMs.value
         : this.audioDurationMs,
+    speechScript: speechScript.present ? speechScript.value : this.speechScript,
   );
   PaperRow copyWithCompanion(PapersCompanion data) {
     return PaperRow(
@@ -6073,6 +6110,9 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
       audioDurationMs: data.audioDurationMs.present
           ? data.audioDurationMs.value
           : this.audioDurationMs,
+      speechScript: data.speechScript.present
+          ? data.speechScript.value
+          : this.speechScript,
     );
   }
 
@@ -6101,7 +6141,8 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
           ..write('voiceEngine: $voiceEngine, ')
           ..write('audioSaved: $audioSaved, ')
           ..write('audioVerified: $audioVerified, ')
-          ..write('audioDurationMs: $audioDurationMs')
+          ..write('audioDurationMs: $audioDurationMs, ')
+          ..write('speechScript: $speechScript')
           ..write(')'))
         .toString();
   }
@@ -6131,6 +6172,7 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
     audioSaved,
     audioVerified,
     audioDurationMs,
+    speechScript,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -6158,7 +6200,8 @@ class PaperRow extends DataClass implements Insertable<PaperRow> {
           other.voiceEngine == this.voiceEngine &&
           other.audioSaved == this.audioSaved &&
           other.audioVerified == this.audioVerified &&
-          other.audioDurationMs == this.audioDurationMs);
+          other.audioDurationMs == this.audioDurationMs &&
+          other.speechScript == this.speechScript);
 }
 
 class PapersCompanion extends UpdateCompanion<PaperRow> {
@@ -6185,6 +6228,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
   final Value<bool> audioSaved;
   final Value<bool?> audioVerified;
   final Value<int?> audioDurationMs;
+  final Value<String?> speechScript;
   final Value<int> rowid;
   const PapersCompanion({
     this.id = const Value.absent(),
@@ -6210,6 +6254,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
     this.audioSaved = const Value.absent(),
     this.audioVerified = const Value.absent(),
     this.audioDurationMs = const Value.absent(),
+    this.speechScript = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PapersCompanion.insert({
@@ -6236,6 +6281,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
     this.audioSaved = const Value.absent(),
     this.audioVerified = const Value.absent(),
     this.audioDurationMs = const Value.absent(),
+    this.speechScript = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -6270,6 +6316,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
     Expression<bool>? audioSaved,
     Expression<bool>? audioVerified,
     Expression<int>? audioDurationMs,
+    Expression<String>? speechScript,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6298,6 +6345,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
       if (audioSaved != null) 'audio_saved': audioSaved,
       if (audioVerified != null) 'audio_verified': audioVerified,
       if (audioDurationMs != null) 'audio_duration_ms': audioDurationMs,
+      if (speechScript != null) 'speech_script': speechScript,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6326,6 +6374,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
     Value<bool>? audioSaved,
     Value<bool?>? audioVerified,
     Value<int?>? audioDurationMs,
+    Value<String?>? speechScript,
     Value<int>? rowid,
   }) {
     return PapersCompanion(
@@ -6352,6 +6401,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
       audioSaved: audioSaved ?? this.audioSaved,
       audioVerified: audioVerified ?? this.audioVerified,
       audioDurationMs: audioDurationMs ?? this.audioDurationMs,
+      speechScript: speechScript ?? this.speechScript,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6432,6 +6482,9 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
     if (audioDurationMs.present) {
       map['audio_duration_ms'] = Variable<int>(audioDurationMs.value);
     }
+    if (speechScript.present) {
+      map['speech_script'] = Variable<String>(speechScript.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6464,6 +6517,7 @@ class PapersCompanion extends UpdateCompanion<PaperRow> {
           ..write('audioSaved: $audioSaved, ')
           ..write('audioVerified: $audioVerified, ')
           ..write('audioDurationMs: $audioDurationMs, ')
+          ..write('speechScript: $speechScript, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11538,6 +11592,7 @@ typedef $$PapersTableCreateCompanionBuilder =
       Value<bool> audioSaved,
       Value<bool?> audioVerified,
       Value<int?> audioDurationMs,
+      Value<String?> speechScript,
       Value<int> rowid,
     });
 typedef $$PapersTableUpdateCompanionBuilder =
@@ -11565,6 +11620,7 @@ typedef $$PapersTableUpdateCompanionBuilder =
       Value<bool> audioSaved,
       Value<bool?> audioVerified,
       Value<int?> audioDurationMs,
+      Value<String?> speechScript,
       Value<int> rowid,
     });
 
@@ -11733,6 +11789,11 @@ class $$PapersTableFilterComposer
 
   ColumnFilters<int> get audioDurationMs => $composableBuilder(
     column: $table.audioDurationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get speechScript => $composableBuilder(
+    column: $table.speechScript,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11910,6 +11971,11 @@ class $$PapersTableOrderingComposer
     column: $table.audioDurationMs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get speechScript => $composableBuilder(
+    column: $table.speechScript,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PapersTableAnnotationComposer
@@ -12013,6 +12079,11 @@ class $$PapersTableAnnotationComposer
 
   GeneratedColumn<int> get audioDurationMs => $composableBuilder(
     column: $table.audioDurationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get speechScript => $composableBuilder(
+    column: $table.speechScript,
     builder: (column) => column,
   );
 
@@ -12121,6 +12192,7 @@ class $$PapersTableTableManager
                 Value<bool> audioSaved = const Value.absent(),
                 Value<bool?> audioVerified = const Value.absent(),
                 Value<int?> audioDurationMs = const Value.absent(),
+                Value<String?> speechScript = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PapersCompanion(
                 id: id,
@@ -12146,6 +12218,7 @@ class $$PapersTableTableManager
                 audioSaved: audioSaved,
                 audioVerified: audioVerified,
                 audioDurationMs: audioDurationMs,
+                speechScript: speechScript,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12173,6 +12246,7 @@ class $$PapersTableTableManager
                 Value<bool> audioSaved = const Value.absent(),
                 Value<bool?> audioVerified = const Value.absent(),
                 Value<int?> audioDurationMs = const Value.absent(),
+                Value<String?> speechScript = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PapersCompanion.insert(
                 id: id,
@@ -12198,6 +12272,7 @@ class $$PapersTableTableManager
                 audioSaved: audioSaved,
                 audioVerified: audioVerified,
                 audioDurationMs: audioDurationMs,
+                speechScript: speechScript,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

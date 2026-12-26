@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/features/voice/domain/usecases/spoken_span_timeline.dart';
 
-/// The arithmetic both tiers' spans are built with (F37-T07, F37-T18).
-///
-/// Tested on its own because it is shared: a change made for the device tier
-/// would otherwise silently move where the Live tier highlights, and the
-/// partition invariant below is what F40 relies on to always have exactly one
+/// The arithmetic the device voice's spans are built with (F37-T18), and a
+/// replay's place after a speed change. The partition invariant below is what F40 relies on to always have exactly one
 /// answer to "which card is being read now".
 void main() {
   group('interpolateAt', () {

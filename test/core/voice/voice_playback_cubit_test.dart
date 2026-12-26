@@ -1,31 +1,24 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/usecases/save_paper_speech_script.dart';
 import 'package:war2aty/core/result/result.dart';
-import 'package:war2aty/core/voice/encrypted_audio_store.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
-import 'package:war2aty/features/voice/domain/entities/live_voice_event.dart';
-import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_engine.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_event.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_segment.dart';
-import 'package:war2aty/features/voice/domain/services/audio_encoder.dart';
-import 'package:war2aty/features/voice/domain/services/device_voice_reader.dart';
-import 'package:war2aty/features/voice/domain/services/live_voice_session.dart';
-import 'package:war2aty/features/voice/domain/services/pcm_audio_sink.dart';
-import 'package:war2aty/features/voice/domain/usecases/align_segments_to_audio.dart';
-import 'package:war2aty/features/voice/domain/usecases/build_voice_turn_text.dart';
-import 'package:war2aty/features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import 'package:war2aty/features/voice/domain/usecases/read_paper_aloud.dart';
 import 'package:war2aty/features/voice/domain/usecases/replay_saved_audio.dart';
-import 'package:war2aty/features/voice/domain/usecases/verify_verbatim_read.dart';
+import 'package:war2aty/features/voice/domain/usecases/synthesize_page.dart';
 
 import '../../support/fakes.dart';
+import '../../support/voice_fakes.dart';
 
 /// F37-T19 · the spine's cubit.
 ///
@@ -47,50 +40,41 @@ void main() {
     VoiceSegment(id: 'risk', text: 'لو مدفعتش الكهربا ممكن تتقطع'),
   ];
 
-  const buildTurn = BuildVoiceTurnText();
-  final turn = buildTurn(segments);
-
-  /// One second of audio in the Live format.
-  const oneSecond = 48000;
-
-  late _FakeLiveSession session;
-  late _FakeSink sink;
-  late _FakeEncoder encoder;
-  late _FakeAudioStore store;
-  late _FakeDeviceReader device;
+  late FakeSpeechScriptSource scriptSource;
+  late FakeSpeechSynthesizer synthesizer;
+  late FakePcmSink sink;
+  late FakeDeviceVoiceReader device;
   late FakeSavedAudioPlayer player;
-  late ReadPaperAloud readPaperAloud;
-  late ReplaySavedAudio replaySavedAudio;
+  late FakePapersRepository papers;
   late VoicePlaybackCubit cubit;
 
   setUp(() {
-    session = _FakeLiveSession();
-    sink = _FakeSink();
-    encoder = _FakeEncoder();
-    store = _FakeAudioStore();
-    device = _FakeDeviceReader();
+    scriptSource = FakeSpeechScriptSource();
+    synthesizer = FakeSpeechSynthesizer()..hold = Completer<void>();
+    sink = FakePcmSink();
+    device = FakeDeviceVoiceReader();
     player = FakeSavedAudioPlayer();
-
-    const normalise = NormaliseArabicForDiff();
-    readPaperAloud = ReadPaperAloud(
-      openSession: () => session,
-      sink: sink,
-      encoder: encoder,
-      audioStore: store,
-      deviceReader: device,
-      verify: const VerifyVerbatimRead(normalise),
-      align: const AlignSegmentsToAudio(normalise),
+    papers = FakePapersRepository();
+    final narratorVoice = GetNarratorVoice(FakeNarratorVoiceStore());
+    cubit = VoicePlaybackCubit(
+      ReadPaperAloud(
+        scriptSource: scriptSource,
+        synthesizer: synthesizer,
+        getNarratorVoice: narratorVoice,
+        sink: sink,
+        deviceReader: device,
+      ),
+      ReplaySavedAudio(player, SynthesizePage(synthesizer, narratorVoice)),
+      SavePaperSpeechScript(papers),
     );
-    replaySavedAudio = ReplaySavedAudio(player);
-    cubit = VoicePlaybackCubit(readPaperAloud, replaySavedAudio);
   });
 
   tearDown(() async {
     await cubit.close();
-    session.dispose();
     await sink.dispose();
     await device.dispose();
     await player.dispose();
+    await papers.dispose();
   });
 
   /// Lets the use cases' awaits and the fakes' streams settle.
@@ -106,12 +90,8 @@ void main() {
     await settle();
   }
 
-  /// A whole Live read: audio, the service's transcription of it, and the end
-  /// of the turn.
-  Future<void> finishLiveRead() async {
-    session.emit(LivePcmChunk(Uint8List(oneSecond * 3)));
-    session.emit(LiveTranscriptDelta(turn.text));
-    session.emit(const LiveTurnComplete());
+  Future<void> synthesizeEverything() async {
+    synthesizer.hold!.complete();
     await settle();
   }
 
@@ -136,12 +116,12 @@ void main() {
       expect(cubit.state.isSpeaking, isFalse);
     });
 
-    test('the Live tier announces itself, with no seeking', () async {
+    test('the narrator announces itself, with no seeking', () async {
       await read();
 
       expect(
         cubit.state,
-        const VoicePlaybackStreaming(engine: VoiceEngine.geminiLive),
+        const VoicePlaybackStreaming(engine: VoiceEngine.onDevice),
       );
       expect(cubit.state.canSeek, isFalse);
       expect(cubit.state.canPause, isTrue);
@@ -151,24 +131,18 @@ void main() {
     test('what the speaker has played moves the state', () async {
       await read();
 
-      // Two seconds of audio written, and therefore played.
-      session.emit(LivePcmChunk(Uint8List(oneSecond * 2)));
+      sink.tick(const Duration(seconds: 2));
       await settle();
 
       final state = cubit.state as VoicePlaybackStreaming;
       expect(state.position, const Duration(seconds: 2));
-      expect(state.engine, VoiceEngine.geminiLive);
+      expect(state.engine, VoiceEngine.onDevice);
     });
 
     test('the spans land while the paper is still being spoken', () async {
       await read();
-      // Audio the speaker has not finished playing yet, so the read is not
-      // over when the spans resolve.
-      sink.emitClock = false;
-      session.emit(LivePcmChunk(Uint8List(oneSecond * 4)));
-      session.emit(LiveTranscriptDelta(turn.text));
-      session.emit(const LiveTurnComplete());
-      await settle();
+      sink.playsWhatIsWritten = false;
+      await synthesizeEverything();
 
       final state = cubit.state as VoicePlaybackStreaming;
       expect(state.spans, hasLength(3));
@@ -205,23 +179,44 @@ void main() {
       expect(state.position, const Duration(seconds: 3));
     });
 
-    test('a finished read says the paper can be replayed', () async {
+    test('the speech script is saved as soon as the voice has it', () async {
       await read();
-      await finishLiveRead();
 
-      final state = cubit.state as VoicePlaybackReadFinished;
-      expect(state.canReplay, isTrue);
-      expect(state.outcome.audioSaved, isTrue);
-      expect(state.canPause, isFalse);
-      expect(state.canSeek, isFalse);
+      expect(cubit.state, isA<VoicePlaybackStreaming>());
+      expect(papers.savedScripts['paper-1']?.cards.map((card) => card.id), [
+        'type',
+        'amount',
+        'risk',
+      ]);
     });
 
-    test('a read whose audio was not saved cannot be replayed', () async {
-      encoder.finishResult = const Err(AudioEncodingFailure());
+    test('a finished read is replayed from its script, not asked for '
+        'again', () async {
       await read();
-      await finishLiveRead();
+      await synthesizeEverything();
 
-      expect((cubit.state as VoicePlaybackReadFinished).canReplay, isFalse);
+      final state = cubit.state as VoicePlaybackReadFinished;
+      expect(state.canPause, isFalse);
+      expect(state.canSeek, isFalse);
+
+      await cubit.replay();
+      await settle();
+
+      expect(player.loaded, isEmpty);
+      expect(player.loadedPcm, hasLength(1));
+      expect(scriptSource.fetches, 1);
+      expect(cubit.state, isA<VoicePlaybackFile>());
+    });
+
+    test('a fallback mid-page forgets the narrator spans', () async {
+      synthesizer.failingToken = 2;
+      await read();
+      await synthesizeEverything();
+
+      expect(
+        cubit.state,
+        const VoicePlaybackStreaming(engine: VoiceEngine.deviceTts),
+      );
     });
 
     test('the device tier announces itself and declares no pause', () async {
@@ -259,7 +254,7 @@ void main() {
       );
     });
 
-    test('a device read that finishes leaves no file to replay', () async {
+    test('replaying after a device read reads the page again', () async {
       sink.openResult = const Err(AudioPlaybackFailure());
       await read();
 
@@ -268,7 +263,19 @@ void main() {
 
       final state = cubit.state as VoicePlaybackReadFinished;
       expect(state.outcome.engine, VoiceEngine.deviceTts);
-      expect(state.canReplay, isFalse);
+      sink.openResult = const Ok(null);
+
+      await cubit.replay();
+      await settle();
+
+      expect(
+        cubit.state,
+        isA<VoicePlaybackStreaming>().having(
+          (streaming) => streaming.engine,
+          'engine',
+          VoiceEngine.onDevice,
+        ),
+      );
     });
 
     test('a paper no tier could read ends in the failure, intact', () async {
@@ -287,15 +294,13 @@ void main() {
       await cubit.readAloud(segments: segments, audioId: 'paper-2');
       await settle();
 
-      // The first read was stopped: its session was given back and its
-      // speaker released.
-      expect(session.cancels, greaterThanOrEqualTo(1));
+      expect(sink.stops, 1);
       expect(cubit.state, isA<VoicePlaybackStreaming>());
     });
   });
 
   group('holding the voice', () {
-    test('pausing a Live read holds the speaker', () async {
+    test('pausing a read holds the speaker', () async {
       await read();
 
       await cubit.pause();
@@ -360,7 +365,7 @@ void main() {
       await read();
       // The pause is asked for and the read ends before it is answered.
       final pausing = cubit.pause();
-      await finishLiveRead();
+      await synthesizeEverything();
       await pausing;
 
       expect(cubit.state, isA<VoicePlaybackReadFinished>());
@@ -368,23 +373,8 @@ void main() {
   });
 
   group('replaying a saved paper', () {
-    test('replays the paper that was just read, with its spans', () async {
-      await read();
-      await finishLiveRead();
-
-      await cubit.replay();
-      await settle();
-
-      expect(player.loaded, ['paper-1']);
-      final state = cubit.state as VoicePlaybackFile;
-      expect(state.duration, const Duration(seconds: 30));
-      expect(state.spans, hasLength(3));
-    });
-
     test('the second phase can be seeked and paused', () async {
-      await read();
-      await finishLiveRead();
-      await cubit.replay();
+      await cubit.replay(audioId: 'old-paper');
       await settle();
 
       expect(cubit.state.canSeek, isTrue);
@@ -496,17 +486,22 @@ void main() {
     });
 
     test('a card can be jumped to by id', () async {
-      await read();
-      await finishLiveRead();
-      await cubit.replay();
+      await cubit.replay(
+        audioId: 'old-paper',
+        spans: const [
+          SpokenCardSpan(
+            segmentId: 'risk',
+            start: Duration(seconds: 9),
+            end: Duration(seconds: 12),
+            exact: true,
+          ),
+        ],
+      );
       await settle();
 
-      final spans = (cubit.state as VoicePlaybackFile).spans;
       await cubit.seekToSegment('risk');
 
-      expect(player.seeks, [
-        spans.firstWhere((span) => span.segmentId == 'risk').start,
-      ]);
+      expect(player.seeks, [const Duration(seconds: 9)]);
     });
 
     test('a card nothing placed is not jumped to', () async {
@@ -539,26 +534,91 @@ void main() {
       await cubit.replay(audioId: 'old-paper');
       await settle();
 
-      expect(session.cancels, greaterThanOrEqualTo(1));
+      expect(sink.stops, 1);
       expect(cubit.state, isA<VoicePlaybackFile>());
     });
   });
 
+  group('replaying from a saved script', () {
+    final script = SpeechScript(
+      schemaVersion: '1.0',
+      cards: [
+        SpeechCard(id: 'type', sentences: [fakeSentence(1)]),
+        SpeechCard(id: 'amount', sentences: [fakeSentence(2), fakeSentence(3)]),
+      ],
+    );
+
+    Future<void> replayScript() async {
+      await cubit.replayScript(
+        audioId: 'paper-1',
+        segments: segments,
+        script: script,
+      );
+      await settle();
+    }
+
+    test('prepares, then plays the whole page with no request', () async {
+      await replayScript();
+      expect(cubit.state, const VoicePlaybackPreparing());
+
+      await synthesizeEverything();
+
+      final state = cubit.state as VoicePlaybackFile;
+      expect(state.duration, const Duration(seconds: 3));
+      expect(state.spans.map((span) => span.segmentId), ['type', 'amount']);
+      expect(state.segmentId, 'type');
+      expect(scriptSource.fetches, 0);
+    });
+
+    test('a new speed keeps the place, the card and the pause', () async {
+      synthesizer.hold = null;
+      await replayScript();
+      player.tick(const Duration(milliseconds: 1500));
+      await settle();
+      await cubit.pause();
+      synthesizer.sentenceDuration = const Duration(seconds: 2);
+
+      await cubit.setSpeed(ReadingSpeed.slower);
+      await settle();
+
+      final state = cubit.state as VoicePlaybackFile;
+      expect(state.position, const Duration(seconds: 3));
+      expect(state.duration, const Duration(seconds: 6));
+      expect(state.segmentId, 'amount');
+      expect(state.isPaused, isTrue);
+    });
+
+    test('a script that cannot be synthesized is read from the text', () async {
+      synthesizer
+        ..hold = null
+        ..failingToken = 3;
+
+      await replayScript();
+
+      expect(scriptSource.fetches, 1);
+      expect(player.plays, 0);
+      expect(cubit.state, isNot(isA<VoicePlaybackFailed>()));
+    });
+
+    test('leaving while it is synthesized plays nothing', () async {
+      await replayScript();
+
+      await cubit.stop();
+      await synthesizeEverything();
+
+      expect(cubit.state, const VoicePlaybackIdle());
+      expect(synthesizer.tokens, [1]);
+      expect(player.loadedPcm, isEmpty);
+    });
+  });
+
   group('speed (T39)', () {
-    test('a read starts the Live tier at the stored speed', () async {
+    test('a read is synthesized at the stored speed', () async {
       await cubit.setSpeed(ReadingSpeed.faster);
 
       await read();
 
-      expect(sink.speedCalls, [ReadingSpeed.faster.multiplier]);
-    });
-
-    test('a mid-read change reaches the Live tier right away', () async {
-      await read();
-
-      await cubit.setSpeed(ReadingSpeed.slower);
-
-      expect(sink.speedCalls.last, ReadingSpeed.slower.multiplier);
+      expect(synthesizer.speeds, [ReadingSpeed.faster.multiplier]);
     });
 
     test('a mid-read change reaches the device tier right away', () async {
@@ -578,59 +638,17 @@ void main() {
 
       expect(player.speedCalls.last, ReadingSpeed.fastest.multiplier);
     });
-
-    test('the speed survives the phase change from a read to its replay '
-        '(D14)', () async {
-      await read();
-      await finishLiveRead();
-
-      await cubit.setSpeed(ReadingSpeed.faster);
-      await cubit.replay();
-      await settle();
-
-      expect(player.speedCalls.last, ReadingSpeed.faster.multiplier);
-    });
-
-    test('the speed survives a second paper read by the same cubit', () async {
-      await cubit.setSpeed(ReadingSpeed.slower);
-      await read();
-      await finishLiveRead();
-      sink.speedCalls.clear();
-
-      await read(audioId: 'paper-2');
-
-      expect(sink.speedCalls, [ReadingSpeed.slower.multiplier]);
-    });
-
-    test('at 1.5x a played position still lands on its own card', () async {
-      await read();
-      await cubit.setSpeed(ReadingSpeed.fastest);
-      sink.emitClock = false;
-      session.emit(LivePcmChunk(Uint8List(oneSecond * 4)));
-      session.emit(LiveTranscriptDelta(turn.text));
-      session.emit(const LiveTurnComplete());
-      await settle();
-
-      final amount = (cubit.state as VoicePlaybackStreaming).spans.firstWhere(
-        (span) => span.segmentId == 'amount',
-      );
-      sink.tick(amount.start + (amount.end - amount.start) ~/ 2);
-      await settle();
-
-      expect((cubit.state as VoicePlaybackStreaming).segmentId, 'amount');
-    });
   });
 
   group('stopping', () {
-    test('stop ends the read and gives the session back', () async {
+    test('stop ends the read and releases the speaker', () async {
       await read();
 
       await cubit.stop();
       await settle();
 
       expect(cubit.state, const VoicePlaybackIdle());
-      expect(session.cancels, greaterThanOrEqualTo(1));
-      expect(sink.stops, greaterThanOrEqualTo(1));
+      expect(sink.stops, 1);
     });
 
     test('stop ends a replay', () async {
@@ -656,7 +674,7 @@ void main() {
       await cubit.close();
       await settle();
 
-      expect(session.cancels, greaterThanOrEqualTo(1));
+      expect(sink.stops, 1);
       expect(device.stops, greaterThanOrEqualTo(1));
     });
 
@@ -664,7 +682,7 @@ void main() {
       await read();
       await cubit.close();
 
-      await finishLiveRead();
+      await synthesizeEverything();
 
       expect(cubit.state, isA<VoicePlaybackStreaming>());
     });
@@ -676,8 +694,8 @@ void main() {
       final sub = cubit.stream.listen(states.add);
 
       await read();
-      await finishLiveRead();
-      await cubit.replay();
+      await synthesizeEverything();
+      await cubit.replay(audioId: 'paper-1');
       await settle();
       player.tick(const Duration(seconds: 5));
       await settle();
@@ -691,180 +709,4 @@ void main() {
       await sub.cancel();
     });
   });
-}
-
-/// A Live session fed by the test.
-final class _FakeLiveSession implements LiveVoiceSession {
-  final _events = StreamController<LiveVoiceEvent>();
-
-  var starts = 0;
-  var cancels = 0;
-
-  @override
-  PcmFormat get format => PcmFormat.geminiLive;
-
-  @override
-  Stream<LiveVoiceEvent> get events => _events.stream;
-
-  @override
-  Future<Result<void, AppFailure>> start(String turnText) async {
-    starts++;
-    return const Ok(null);
-  }
-
-  @override
-  Future<void> cancel() async {
-    cancels++;
-    if (!_events.isClosed) unawaited(_events.close());
-  }
-
-  void emit(LiveVoiceEvent event) {
-    if (!_events.isClosed) _events.add(event);
-  }
-
-  void dispose() {
-    if (!_events.isClosed) unawaited(_events.close());
-  }
-}
-
-/// The speaker, and the playback clock behind it.
-final class _FakeSink implements PcmAudioSink {
-  final _positions = StreamController<Duration>.broadcast(sync: true);
-
-  Result<void, AppFailure> openResult = const Ok(null);
-
-  /// Whether a write advances the clock, as a real speaker would.
-  bool emitClock = true;
-
-  /// A position landing while the pause is still being asked for — the
-  /// 200 ms poll (T13) is not going to wait politely.
-  Duration? tickOnPause;
-
-  var pauses = 0;
-  var resumes = 0;
-  var stops = 0;
-  var written = 0;
-  var played = Duration.zero;
-  final speedCalls = <double>[];
-
-  @override
-  Future<Result<void, AppFailure>> open(PcmFormat format) async => openResult;
-
-  @override
-  Future<void> write(Uint8List chunk) async {
-    written += chunk.length;
-    if (emitClock) tick(PcmFormat.geminiLive.durationOfBytes(written));
-  }
-
-  @override
-  Future<void> pause() async {
-    pauses++;
-    final position = tickOnPause;
-    if (position != null) tick(position);
-  }
-
-  @override
-  Future<void> resume() async => resumes++;
-
-  @override
-  Future<void> setSpeed(double multiplier) async => speedCalls.add(multiplier);
-
-  @override
-  Future<Duration> stop() async {
-    stops++;
-    return played;
-  }
-
-  @override
-  Stream<Duration> get position => _positions.stream;
-
-  void tick(Duration position) {
-    played = position;
-    _positions.add(position);
-  }
-
-  Future<void> dispose() => _positions.close();
-}
-
-final class _FakeEncoder implements AudioEncoder {
-  Result<void, AppFailure> beginResult = const Ok(null);
-  Result<Uint8List, AppFailure> finishResult = Ok(Uint8List(0));
-
-  @override
-  Future<Result<void, AppFailure>> begin(PcmFormat format) async => beginResult;
-
-  @override
-  Future<void> feed(Uint8List chunk) async {}
-
-  @override
-  Future<Result<Uint8List, AppFailure>> finish() async =>
-      finishResult.isOk ? Ok(Uint8List.fromList([1, 2, 3])) : finishResult;
-
-  @override
-  Future<void> abort() async {}
-}
-
-final class _FakeAudioStore implements EncryptedAudioStore {
-  final List<String> stored = [];
-
-  @override
-  Future<Result<String, AppFailure>> store({
-    required String id,
-    required Uint8List audioBytes,
-  }) async {
-    stored.add(id);
-    return Ok('voice_audio/$id');
-  }
-
-  @override
-  Future<Result<Uint8List, AppFailure>> load(String id) async =>
-      const Err(FileStorageFailure());
-
-  @override
-  Future<void> delete(String id) async {}
-
-  @override
-  Future<void> deleteAll() async {}
-
-  @override
-  Future<bool> exists(String id) async => stored.contains(id);
-}
-
-/// The fallback tier, answering whatever the test needs.
-final class _FakeDeviceReader implements DeviceVoiceReader {
-  final _events = StreamController<VoiceReadEvent>.broadcast(sync: true);
-  Completer<Result<Duration, AppFailure>>? _reading;
-
-  var stops = 0;
-  final speedCalls = <double>[];
-
-  @override
-  Stream<VoiceReadEvent> get events => _events.stream;
-
-  @override
-  Future<Result<Duration, AppFailure>> read(VoiceTurnText turn) {
-    final reading = _reading = Completer<Result<Duration, AppFailure>>();
-    return reading.future;
-  }
-
-  @override
-  Future<void> setSpeed(double rate) async => speedCalls.add(rate);
-
-  @override
-  Future<void> stop() async {
-    stops++;
-    finish(const Ok(Duration(seconds: 1)));
-  }
-
-  void emit(VoiceReadEvent event) {
-    if (!_events.isClosed) _events.add(event);
-  }
-
-  void finish(Result<Duration, AppFailure> outcome) {
-    final reading = _reading;
-    if (reading == null || reading.isCompleted) return;
-    reading.complete(outcome);
-  }
-
-  Future<void> dispose() => _events.close();
 }

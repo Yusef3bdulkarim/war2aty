@@ -74,7 +74,7 @@ flutter test
 If you touched `supabase/`, the backend half too — CI runs it either way:
 
 ```bash
-deno test --allow-env --allow-net supabase/tests
+deno test --allow-env --allow-net --allow-read supabase/tests
 ```
 
 The integration tests skip themselves without a running stack. To actually run

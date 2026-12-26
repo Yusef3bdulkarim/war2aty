@@ -22,6 +22,8 @@ sealed class ImagePreviewState {
   /// retries after a failure, which would silently discard their crop.
   UnitRect get cropRect => UnitRect.full;
 
+  bool get speaksGuidance => false;
+
   @override
   bool operator ==(Object other) =>
       other.runtimeType == runtimeType &&
@@ -39,7 +41,11 @@ sealed class ImagePreviewState {
 /// Starts at [UnitRect.full] (the whole image); resets to full on rotate
 /// (F15 locked decision #7).
 final class ImagePreviewReady extends ImagePreviewState {
-  const ImagePreviewReady(this.quarterTurns, {this.cropRect = UnitRect.full});
+  const ImagePreviewReady(
+    this.quarterTurns, {
+    this.cropRect = UnitRect.full,
+    this.speaksGuidance = false,
+  });
 
   @override
   final int quarterTurns;
@@ -50,13 +56,18 @@ final class ImagePreviewReady extends ImagePreviewState {
   final UnitRect cropRect;
 
   @override
+  final bool speaksGuidance;
+
+  @override
   bool operator ==(Object other) =>
       other is ImagePreviewReady &&
       other.quarterTurns == quarterTurns &&
-      other.cropRect == cropRect;
+      other.cropRect == cropRect &&
+      other.speaksGuidance == speaksGuidance;
 
   @override
-  int get hashCode => Object.hash(runtimeType, quarterTurns, cropRect);
+  int get hashCode =>
+      Object.hash(runtimeType, quarterTurns, cropRect, speaksGuidance);
 }
 
 /// Baking the rotation into a file after confirm. Controls are disabled so the

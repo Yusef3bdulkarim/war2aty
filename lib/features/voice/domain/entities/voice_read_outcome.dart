@@ -19,20 +19,8 @@ final class VoiceReadOutcome {
   final VoiceEngine engine;
   final Duration duration;
 
-  /// Whether there is reason to believe the audio says what the page says.
-  ///
-  /// `true` by construction for [VoiceEngine.deviceTts]: the device speaks the
-  /// exact string it was handed and has no capacity to reword it. For
-  /// [VoiceEngine.geminiLive] it is `true` when the service's transcription of
-  /// its own speech matched the source, and `false` in the one case worth
-  /// tolerating — a divergence found so late that the user has already heard
-  /// the paper, where re-reading costs another 75 seconds and un-hears nothing.
   final bool verified;
 
-  /// Whether an encrypted `.m4a` was written and offline replay will work.
-  ///
-  /// Not derivable from [engine]: a Live read whose encoder failed also leaves
-  /// no file, and the user still heard their paper.
   final bool audioSaved;
 
   /// Where each segment fell on the audio's timeline, in page order.

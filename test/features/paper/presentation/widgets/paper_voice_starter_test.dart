@@ -6,14 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/papers/build_paper_voice_segments.dart';
 import 'package:war2aty/core/papers/paper_explanation.dart';
 import 'package:war2aty/core/papers/paper_status.dart';
 import 'package:war2aty/core/papers/paper_todo.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
@@ -21,11 +19,13 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dar
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_state.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/widgets/paper_voice_starter.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
-import 'package:war2aty/features/voice/domain/entities/voice_segment.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
+import '../../../../support/voice_fakes.dart';
 import '../../../../support/voice_playback_rig.dart';
 
 const _ar = ArStrings();
@@ -49,7 +49,7 @@ void main() {
     WatchPaper(papers),
     LoadPaperImage(FakePaperImageStore()),
     RecordPaperReading(papers),
-    SpeakFixedLine(screenLinePlayer),
+    speakerThrough(screenLinePlayer),
     paperId: 'p1',
     fresh: fresh,
   );
@@ -86,11 +86,8 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> finishRead(
-    WidgetTester tester,
-    List<VoiceSegment> segments,
-  ) async {
-    rig.emitWholeLiveRead(segments: segments);
+  Future<void> finishRead(WidgetTester tester) async {
+    rig.finishRead();
     for (var i = 0; i < 12; i++) {
       await tester.pump();
       await tester.runAsync(rig.settle);
@@ -102,7 +99,7 @@ void main() {
     await settle(tester);
 
     expect(rig.cubit.state, const VoicePlaybackIdle());
-    expect(rig.liveReadsStarted, 0);
+    expect(rig.readsStarted, 0);
   });
 
   testWidgets('says nothing for a paper that was not found', (tester) async {
@@ -112,7 +109,7 @@ void main() {
     await settle(tester);
 
     expect(rig.cubit.state, const VoicePlaybackIdle());
-    expect(rig.liveReadsStarted, 0);
+    expect(rig.readsStarted, 0);
   });
 
   testWidgets('says nothing when the paper failed to load', (tester) async {
@@ -122,7 +119,7 @@ void main() {
     await settle(tester);
 
     expect(rig.cubit.state, const VoicePlaybackIdle());
-    expect(rig.liveReadsStarted, 0);
+    expect(rig.readsStarted, 0);
   });
 
   testWidgets('a fresh paper is read aloud once it loads', (tester) async {
@@ -131,7 +128,7 @@ void main() {
     papers.emitPaper(savedPaperWith());
     await settle(tester);
 
-    expect(rig.liveReadsStarted, 1);
+    expect(rig.readsStarted, 1);
     expect(rig.replaysLoaded, isEmpty);
     expect(rig.cubit.state, isA<VoicePlaybackStreaming>());
   });
@@ -146,7 +143,7 @@ void main() {
     await pumpStarter(tester, fresh: true);
     await settle(tester);
 
-    expect(rig.liveReadsStarted, 1);
+    expect(rig.readsStarted, 1);
   });
 
   testWidgets('an opened paper with a saved reading replays it with its '
@@ -157,9 +154,31 @@ void main() {
     await settle(tester);
 
     expect(rig.replaysLoaded, ['p1']);
-    expect(rig.liveReadsStarted, 0);
+    expect(rig.readsStarted, 0);
     final state = rig.cubit.state as VoicePlaybackFile;
     expect(state.spans, spans);
+  });
+
+  testWidgets('an opened paper with a speech script replays it, asking for '
+      'nothing', (tester) async {
+    await pumpStarter(tester, fresh: false);
+    screenCubit.start();
+    papers.emitPaper(
+      savedPaperWith(
+        speechScript: SpeechScript(
+          schemaVersion: '1.0',
+          cards: [
+            SpeechCard(id: 'explain', sentences: [fakeSentence(1)]),
+          ],
+        ),
+      ),
+    );
+    await settle(tester);
+    await finishRead(tester);
+
+    expect(rig.readsStarted, 0);
+    expect(rig.replaysLoaded, isEmpty);
+    expect(rig.cubit.state, isA<VoicePlaybackFile>());
   });
 
   testWidgets('an opened paper without a saved reading is read again', (
@@ -170,13 +189,12 @@ void main() {
     papers.emitPaper(savedPaperWith());
     await settle(tester);
 
-    expect(rig.liveReadsStarted, 1);
+    expect(rig.readsStarted, 1);
     expect(rig.replaysLoaded, isEmpty);
   });
 
   group('recording the reading', () {
     final paper = savedPaperWith();
-    final segments = const BuildPaperVoiceSegments()(paper.explanation);
 
     testWidgets('nothing is recorded while the paper is still being read', (
       tester,
@@ -198,7 +216,7 @@ void main() {
       papers.emitPaper(paper);
       await settle(tester);
 
-      await finishRead(tester, segments);
+      await finishRead(tester);
 
       final finished = rig.cubit.state as VoicePlaybackReadFinished;
       expect(papers.lastRecordedId, 'p1');
@@ -213,7 +231,7 @@ void main() {
       papers.emitPaper(paper);
       await settle(tester);
 
-      await finishRead(tester, segments);
+      await finishRead(tester);
 
       final finished = rig.cubit.state as VoicePlaybackReadFinished;
       expect(papers.lastRecordedId, 'p1');
@@ -240,12 +258,6 @@ void main() {
         todo: const PaperTodo(required: true, text: 'روح لأقرب فرع'),
       ),
     );
-    final partialSegments = const BuildPaperVoiceSegments()(
-      partialPaper.explanation,
-    );
-    final successSegments = const BuildPaperVoiceSegments()(
-      savedPaperWith().explanation,
-    );
 
     testWidgets('plays once after a fresh partial paper finishes reading', (
       tester,
@@ -257,9 +269,11 @@ void main() {
 
       expect(screenLinePlayer.played, isEmpty);
 
-      await finishRead(tester, partialSegments);
+      await finishRead(tester);
 
-      expect(screenLinePlayer.played, [VoiceLine.explainPartial.assetPath]);
+      expect(screenLinePlayer.played, [
+        VoiceLine.explainPartial.assetPathIn(NarratorVoice.female),
+      ]);
     });
 
     testWidgets('stays silent for a fresh success paper', (tester) async {
@@ -268,7 +282,7 @@ void main() {
       papers.emitPaper(savedPaperWith());
       await settle(tester);
 
-      await finishRead(tester, successSegments);
+      await finishRead(tester);
 
       expect(screenLinePlayer.played, isEmpty);
     });
@@ -305,7 +319,7 @@ void main() {
     papers.emitPaper(savedPaperWith(audioSaved: true, spans: spans));
     await settle(tester);
 
-    expect(rig.liveReadsStarted, 1);
+    expect(rig.readsStarted, 1);
     expect(rig.replaysLoaded, isEmpty);
   });
 
@@ -320,7 +334,7 @@ void main() {
       ttsSettings = FakeSystemTtsSettings();
       tts = FakeTextToSpeechService();
       failureCubit = PaperVoiceFailureCubit(
-        SpeakFixedLine(linePlayer),
+        speakerThrough(linePlayer),
         OpenSystemTtsSettings(ttsSettings, tts),
       );
     });
@@ -350,7 +364,9 @@ void main() {
       papers.emitPaper(savedPaperWith());
       await settle(tester);
 
-      expect(linePlayer.played, [VoiceLine.voiceFailed.assetPath]);
+      expect(linePlayer.played, [
+        VoiceLine.voiceFailed.assetPathIn(NarratorVoice.female),
+      ]);
     });
 
     testWidgets(
@@ -364,7 +380,9 @@ void main() {
         await settle(tester);
         await tester.pumpAndSettle();
 
-        expect(linePlayer.played, [VoiceLine.noArabicVoice.assetPath]);
+        expect(linePlayer.played, [
+          VoiceLine.noArabicVoice.assetPathIn(NarratorVoice.female),
+        ]);
         expect(find.text(_ar.audioReaderNoArabicVoiceTitle), findsOneWidget);
         expect(find.text(_ar.audioReaderNoArabicVoiceAction), findsOneWidget);
 

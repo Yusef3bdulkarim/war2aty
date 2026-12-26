@@ -1,7 +1,6 @@
-import '../../../../core/audio/reading_speed.dart';
-import '../../../../core/audio/tts_voice.dart';
 import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/usage/daily_usage.dart';
+import '../../../voice/domain/entities/narrator_voice.dart';
 
 /// States of the settings screen (F11-T02 onward).
 sealed class SettingsState {
@@ -23,30 +22,18 @@ final class SettingsLoading extends SettingsState {
 /// previous value).
 final class SettingsReady extends SettingsState {
   const SettingsReady({
-    required this.defaultReadingSpeed,
-    required this.defaultReadingVoice,
-    required this.resumeReadingEnabled,
+    required this.narratorVoice,
     required this.cameraPermission,
     required this.notificationPermission,
     required this.hideSensitiveNotificationDetails,
     required this.dailyUsage,
     required this.appVersion,
-    this.voicePreviewPlaying = false,
+    this.previewingVoice,
   });
 
-  /// «سرعة القراءة الافتراضية» (F11-T07).
-  final ReadingSpeed defaultReadingSpeed;
+  final NarratorVoice narratorVoice;
 
-  /// «صوت القراءة» (F11-T07) — `null` is «الصوت الافتراضي», the automatic
-  /// script match `SelectVoiceForReading` picks with nothing overriding it.
-  ///
-  /// The voice picker was removed from the Settings UI (most device voices
-  /// are unsuitable for Arabic) but the stored preference is still loaded and
-  /// used by the audio reader and the preview button.
-  final TtsVoice? defaultReadingVoice;
-
-  /// «استكمال القراءة من آخر مكان» (F11-T07).
-  final bool resumeReadingEnabled;
+  final NarratorVoice? previewingVoice;
 
   /// «إذن الكاميرا» (F11-T08).
   final PermissionOutcome cameraPermission;
@@ -64,32 +51,20 @@ final class SettingsReady extends SettingsState {
   /// «الإصدار» line (F11-T12), read from the platform bundle at launch.
   final String appVersion;
 
-  /// Whether «تجربة الصوت» is speaking right now, so the row can offer to
-  /// stop it (F31).
-  ///
-  /// The sample is longer than it used to be — it says what the app does —
-  /// and the preview goes straight to the engine, so without this the user
-  /// had no way to cut it short and leaving the screen did not either.
-  final bool voicePreviewPlaying;
-
   SettingsReady copyWith({
-    ReadingSpeed? defaultReadingSpeed,
-    TtsVoice? defaultReadingVoice,
-    bool clearDefaultReadingVoice = false,
-    bool? resumeReadingEnabled,
+    NarratorVoice? narratorVoice,
+    NarratorVoice? Function()? previewingVoice,
     PermissionOutcome? cameraPermission,
     PermissionOutcome? notificationPermission,
     bool? hideSensitiveNotificationDetails,
     DailyUsage? dailyUsage,
     bool clearDailyUsage = false,
     String? appVersion,
-    bool? voicePreviewPlaying,
   }) => SettingsReady(
-    defaultReadingSpeed: defaultReadingSpeed ?? this.defaultReadingSpeed,
-    defaultReadingVoice: clearDefaultReadingVoice
-        ? null
-        : defaultReadingVoice ?? this.defaultReadingVoice,
-    resumeReadingEnabled: resumeReadingEnabled ?? this.resumeReadingEnabled,
+    narratorVoice: narratorVoice ?? this.narratorVoice,
+    previewingVoice: previewingVoice == null
+        ? this.previewingVoice
+        : previewingVoice(),
     cameraPermission: cameraPermission ?? this.cameraPermission,
     notificationPermission:
         notificationPermission ?? this.notificationPermission,
@@ -98,34 +73,29 @@ final class SettingsReady extends SettingsState {
         this.hideSensitiveNotificationDetails,
     dailyUsage: clearDailyUsage ? null : dailyUsage ?? this.dailyUsage,
     appVersion: appVersion ?? this.appVersion,
-    voicePreviewPlaying: voicePreviewPlaying ?? this.voicePreviewPlaying,
   );
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SettingsReady &&
-          other.defaultReadingSpeed == defaultReadingSpeed &&
-          other.defaultReadingVoice == defaultReadingVoice &&
-          other.resumeReadingEnabled == resumeReadingEnabled &&
+          other.narratorVoice == narratorVoice &&
+          other.previewingVoice == previewingVoice &&
           other.cameraPermission == cameraPermission &&
           other.notificationPermission == notificationPermission &&
           other.hideSensitiveNotificationDetails ==
               hideSensitiveNotificationDetails &&
           other.dailyUsage == dailyUsage &&
-          other.appVersion == appVersion &&
-          other.voicePreviewPlaying == voicePreviewPlaying;
+          other.appVersion == appVersion;
 
   @override
   int get hashCode => Object.hash(
-    defaultReadingSpeed,
-    defaultReadingVoice,
-    resumeReadingEnabled,
+    narratorVoice,
+    previewingVoice,
     cameraPermission,
     notificationPermission,
     hideSensitiveNotificationDetails,
     dailyUsage,
     appVersion,
-    voicePreviewPlaying,
   );
 }

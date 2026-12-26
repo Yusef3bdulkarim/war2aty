@@ -43,6 +43,7 @@ dependencies:
   flutter_local_notifications: ^22.3.0
   flutter_localizations:
     sdk: flutter
+  flutter_onnxruntime: ^1.10.0
   flutter_secure_storage: ^10.3.1
   flutter_tts: ^4.2.5
   get_it: ^9.2.1
@@ -60,7 +61,6 @@ dependencies:
   # mailto, from the settings screen. flutter.dev first-party plugin.
   url_launcher: ^6.3.3
   uuid: ^4.6.0
-  web_socket_channel: ^3.0.0
 
 dev_dependencies:
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -101,12 +101,14 @@ flutter:
     # Splash brand mark (F27-P01); the 2.0x/ and 3.0x/ variants are picked up
     # automatically.
     - assets/images/brand_mark.png
-    # The fixed spoken UI lines (F37-T20), ~217 KB. Bundled rather than spoken
+    # The fixed spoken UI lines (F37-T20). Bundled rather than spoken
     # on demand because each one is needed in the state that makes speaking it
     # impossible: the offline line with no connection, the no-Arabic-voice line
-    # with no voice installed. `voice_line_test` holds this directory and
+    # with no voice installed. `voice_line_test` holds these directories and
     # `VoiceLine` to parity in both directions.
-    - assets/voice_lines/
+    - assets/voice_lines/female/
+    - assets/voice_lines/male/
+    - assets/voice_model/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

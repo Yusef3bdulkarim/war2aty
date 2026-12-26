@@ -121,7 +121,7 @@ supabase stop                                     # stop (keeps data)
 supabase stop --no-backup                         # stop + wipe local data
 supabase db reset                                 # re-apply every migration
 supabase functions serve --env-file supabase/.env # hot-reload functions
-deno test --allow-env --allow-net supabase/tests  # backend tests
+deno test --allow-env --allow-net --allow-read supabase/tests  # backend tests
 deno fmt supabase/functions supabase/tests        # format
 deno lint supabase/functions supabase/tests       # lint
 ```
@@ -166,6 +166,7 @@ model's wording is not a contract and must never be asserted.
 | `analyze-document` | POST | anon JWT | request §29, response §30, errors §31 |
 | `ocr-document` | POST | anon JWT | request §29 (image shape), errors §31 |
 | `get-usage` | GET | anon JWT | §32 |
+| `speech-tokens` | POST | anon JWT | §35; on staging only (F42) |
 | `report-error` | POST | anon JWT | F27-T12; answers 202, no body |
 | `health` | GET | none | §32 |
 
@@ -469,6 +470,7 @@ supabase/
 │   ├── analyze-document/
 │   ├── ocr-document/
 │   ├── get-usage/
+│   ├── speech-tokens/
 │   ├── report-error/
 │   └── health/
 ├── migrations/          # F06-T02

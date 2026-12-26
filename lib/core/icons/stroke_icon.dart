@@ -150,21 +150,12 @@ enum StrokeGlyph {
   /// A circle, half solid — «تباين عالي» in Settings (F11-T06).
   contrast,
 
-  /// A speaker with sound waves — «صوت القراءة» in Settings (F11-T07).
+  /// A speaker with sound waves.
   speaker,
 
-  /// A play triangle — «تجربة الصوت» in Settings (F11-T07).
-  ///
-  /// A dedicated glyph rather than reusing [StrokeIcon] with Material's own
-  /// `Icons.play_arrow_rounded` (what `AudioOptionsSheet`/`AudioMiniPlayerBar`
-  /// use for the same shape): every row in a `SettingsSection` draws its
-  /// leading icon as a [StrokeGlyph], and this is the design's own play glyph
-  /// from the same «الصوت والقراءة» card.
   play,
 
-  /// A circular arrow with its tail — «استكمال القراءة من آخر مكان» in
-  /// Settings (F11-T07).
-  resume,
+  stop,
 
   /// A padlock — «إخفاء التفاصيل الحساسة من شاشة القفل» in Settings
   /// (F11-T10).
@@ -297,7 +288,7 @@ final Map<StrokeGlyph, String> _glyphPaths = {
   StrokeGlyph.speaker:
       'M11 5 6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14',
   StrokeGlyph.play: 'M8 5v14l11-7z',
-  StrokeGlyph.resume: 'M3 12a9 9 0 1 0 9-9 M3 3v5h5',
+  StrokeGlyph.stop: _roundedRect(6, 6, 12, 12, 2),
   // `<rect x=3 y=11 width=18 height=10 rx=2/>` plus the shackle arc.
   StrokeGlyph.lock:
       '${_roundedRect(3, 11, 18, 10, 2)} M7 11V8a5 5 0 0 1 10 0v3',

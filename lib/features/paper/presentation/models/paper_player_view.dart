@@ -46,13 +46,12 @@ final class PaperPlayerView {
         elapsed: position,
         duration: duration,
       ),
-    VoicePlaybackReadFinished(:final outcome, :final canReplay) =>
-      PaperPlayerView(
-        action: PaperPlayerAction.replay,
-        enabled: canReplay,
-        fill: 1,
-        elapsed: outcome.duration,
-      ),
+    VoicePlaybackReadFinished(:final outcome) => PaperPlayerView(
+      action: PaperPlayerAction.replay,
+      enabled: true,
+      fill: 1,
+      elapsed: outcome.duration,
+    ),
   };
 
   final PaperPlayerAction action;

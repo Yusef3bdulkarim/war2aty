@@ -1,15 +1,7 @@
-/// The two final steps both tiers' spans are built with (F37-T07, F37-T18).
+/// The two final steps the device voice's spans are built with (F37-T18).
 ///
-/// Extracted when T18 needed the second of them. The two tiers place a segment
-/// on the timeline from entirely different evidence — Gemini Live matches the
-/// service's own transcription against a byte count, device TTS reads the
-/// engine's word-boundary offsets against a clock — but both then interpolate
-/// what they could not measure, and both have to hand F40 a **partition**.
-///
-/// That invariant is why this is one implementation rather than a copy in each
-/// tier: F40 relies on there being exactly one answer to "which card is being
-/// read now", and two copies of the rule could drift into the fallback tier
-/// highlighting differently from the primary one.
+/// F40 relies on there being exactly one answer to "which card is being read
+/// now", so spans are handed over as a **partition**.
 ///
 /// Pure arithmetic over integers and ids. Nothing here knows about an engine,
 /// an audio format or a page.

@@ -127,7 +127,7 @@ final class EnStrings implements AppStrings {
   @override
   String get privacyPointTextOnly =>
       'We send your paper\'s text encrypted to outside services so we can '
-      'understand it and read it aloud to you, and we do not keep the text. '
+      'understand it, and we do not keep the text. '
       'Staff at those services may review it to improve their service.';
 
   @override
@@ -539,37 +539,35 @@ final class EnStrings implements AppStrings {
   String get settingsAudioSection => 'Audio & reading';
 
   @override
-  String get settingsAudioSpeedLabel => 'Default reading speed';
+  String get settingsVoiceFemale => 'Female voice';
 
   @override
-  String get settingsAudioVoiceLabel => 'Reading voice';
+  String get settingsVoiceMale => 'Male voice';
 
   @override
-  String get settingsAudioVoiceDescription =>
-      'Available voices depend on your phone\'s own settings.';
+  String get settingsVoiceListen => 'Listen';
 
   @override
-  String get settingsAudioVoiceDefault => 'Default voice';
-
-  @override
-  String get settingsAudioPreviewLabel => 'Preview voice';
-
-  @override
-  String get settingsAudioPreviewSample => 'Welcome to the Waraqti app.';
+  String get settingsVoiceStop => 'Stop';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
       'Could not play the voice sample right now.';
 
   @override
-  String get settingsAudioPreviewStopLabel => 'Stop the preview';
+  String get settingsAudioSpeedLabel => 'Reading speed';
 
   @override
-  String get settingsAudioPreviewStopFailedFeedback =>
-      'Could not stop the voice sample right now.';
+  String get settingsSpeedSlower => 'Slow';
 
   @override
-  String get settingsAudioResumeLabel => 'Resume reading from last position';
+  String get settingsSpeedNormal => 'Normal';
+
+  @override
+  String get settingsSpeedFaster => 'Faster';
+
+  @override
+  String get settingsSpeedFastest => 'Fast';
 
   // Permissions (F11-T08)
   @override

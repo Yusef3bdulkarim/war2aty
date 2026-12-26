@@ -29,7 +29,6 @@ String _describe(AppFailure failure) => switch (failure) {
   NoArabicVoiceFailure() => 'tts-no-arabic-voice',
   ExternalLinkFailure() => 'external-link',
   AudioPlaybackFailure() => 'audio-playback',
-  AudioEncodingFailure() => 'audio-encoding',
   // Network
   NoInternetFailure() => 'no-internet',
   RequestTimeoutFailure() => 'timeout',
@@ -43,13 +42,11 @@ String _describe(AppFailure failure) => switch (failure) {
   InvalidAnalysisResponseFailure() => 'invalid-response',
   AiProviderRateLimitFailure() => 'ai-provider-rate-limit',
   VoiceServiceFailure() => 'voice-service',
-  VoiceStreamInterruptedFailure() => 'voice-stream-interrupted',
   // Business
   UnsupportedDocumentFailure() => 'unsupported-document',
   PartialAnalysisFailure() => 'partial-analysis',
   AmbiguousDateFailure() => 'ambiguous-date',
   MissingReminderTimeFailure() => 'missing-reminder-time',
-  VoiceReadNotVerbatimFailure() => 'voice-read-not-verbatim',
 };
 
 void main() {
@@ -68,7 +65,6 @@ void main() {
     const NoArabicVoiceFailure(),
     const ExternalLinkFailure(),
     const AudioPlaybackFailure(),
-    const AudioEncodingFailure(),
   ];
   final networkLeaves = <AppFailure>[
     const NoInternetFailure(),
@@ -83,21 +79,19 @@ void main() {
     const InvalidAnalysisResponseFailure(),
     const AiProviderRateLimitFailure(),
     const VoiceServiceFailure(),
-    const VoiceStreamInterruptedFailure(Duration(seconds: 1)),
   ];
   final businessLeaves = <AppFailure>[
     const UnsupportedDocumentFailure(),
     PartialAnalysisFailure(['amount']),
     const AmbiguousDateFailure(),
     const MissingReminderTimeFailure(),
-    const VoiceReadNotVerbatimFailure(0.4),
   ];
 
   group('taxonomy shape', () {
-    test('has 15 local + 13 network + 5 business leaves', () {
-      expect(localLeaves, hasLength(15));
-      expect(networkLeaves, hasLength(13));
-      expect(businessLeaves, hasLength(5));
+    test('has 14 local + 12 network + 4 business leaves', () {
+      expect(localLeaves, hasLength(14));
+      expect(networkLeaves, hasLength(12));
+      expect(businessLeaves, hasLength(4));
     });
   });
 
@@ -122,10 +116,10 @@ void main() {
   });
 
   group('leaf-level exhaustiveness', () {
-    test('all 37 leaves describe to distinct labels', () {
+    test('all 30 leaves describe to distinct labels', () {
       final all = [...localLeaves, ...networkLeaves, ...businessLeaves];
       final labels = all.map(_describe).toSet();
-      expect(labels, hasLength(33));
+      expect(labels, hasLength(30));
     });
   });
 

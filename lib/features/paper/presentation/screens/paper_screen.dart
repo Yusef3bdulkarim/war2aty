@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/audio/reading_speed.dart';
+import '../../../../core/audio/reading_speed_cubit.dart';
 import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/papers/paper_explanation.dart';
@@ -17,7 +18,6 @@ import '../../../../core/widgets/service_state_view.dart';
 import '../../../../core/widgets/top_bar_icon_button.dart';
 import '../cubit/paper_screen_cubit.dart';
 import '../cubit/paper_screen_state.dart';
-import '../cubit/paper_speed_cubit.dart';
 import '../cubit/phone_dialer_cubit.dart';
 import '../cubit/phone_dialer_state.dart';
 import '../models/paper_player_view.dart';
@@ -71,7 +71,7 @@ class PaperScreen extends StatelessWidget {
               );
           },
         ),
-        BlocListener<PaperSpeedCubit, ReadingSpeed>(
+        BlocListener<ReadingSpeedCubit, ReadingSpeed>(
           listener: (context, speed) =>
               unawaited(context.read<VoicePlaybackCubit>().setSpeed(speed)),
         ),
@@ -273,9 +273,9 @@ class _Player extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final voice = context.read<VoicePlaybackCubit>();
-    final speedCubit = context.read<PaperSpeedCubit>();
+    final speedCubit = context.read<ReadingSpeedCubit>();
 
-    return BlocBuilder<PaperSpeedCubit, ReadingSpeed>(
+    return BlocBuilder<ReadingSpeedCubit, ReadingSpeed>(
       builder: (context, speed) =>
           BlocSelector<VoicePlaybackCubit, VoicePlaybackState, PaperPlayerView>(
             selector: PaperPlayerView.of,
@@ -298,11 +298,25 @@ class _Player extends StatelessWidget {
   }
 }
 
-class _SegmentsBar extends StatelessWidget {
+class _SegmentsBar extends StatefulWidget {
   const _SegmentsBar({required this.cardIds, required this.onSegmentTap});
 
   final List<String> cardIds;
   final ValueChanged<String> onSegmentTap;
+
+  @override
+  State<_SegmentsBar> createState() => _SegmentsBarState();
+}
+
+class _SegmentsBarState extends State<_SegmentsBar> {
+  late var _progress = PaperVoiceProgress.of(
+    context.read<VoicePlaybackCubit>().state,
+  );
+
+  void _follow(VoicePlaybackState state) {
+    final next = PaperVoiceProgress.following(_progress, state);
+    if (next != _progress) setState(() => _progress = next);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -310,20 +324,15 @@ class _SegmentsBar extends StatelessWidget {
       color: AppColors.of(context).card,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: _headerPaddingH),
-        child:
-            BlocSelector<
-              VoicePlaybackCubit,
-              VoicePlaybackState,
-              PaperVoiceProgress
-            >(
-              selector: PaperVoiceProgress.of,
-              builder: (context, progress) => PaperStatusSegments(
-                cardIds: cardIds,
-                activeId: progress.activeId,
-                fillFraction: progress.fillFraction,
-                onSegmentTap: onSegmentTap,
-              ),
-            ),
+        child: BlocListener<VoicePlaybackCubit, VoicePlaybackState>(
+          listener: (_, state) => _follow(state),
+          child: PaperStatusSegments(
+            cardIds: widget.cardIds,
+            activeId: _progress.activeId,
+            fillFraction: _progress.fillFraction,
+            onSegmentTap: widget.onSegmentTap,
+          ),
+        ),
       ),
     );
   }

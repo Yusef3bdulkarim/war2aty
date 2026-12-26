@@ -1,0 +1,3 @@
+# Egyptian paradigm lexicon: license notice
+
+`arz-lexicon.tsv.br` is printed from the `tools-arz` lexicon of the espeak-ng fork described in `NOTICE.md` (its readings, ambiguous spellings, tags and word sets, as `arz_frontend.lexicon` loads them) by `supabase/tools/speech_golden/export_lexicon.py`, then compressed by `supabase/tools/speech_golden/compress_lexicon.ts`. It is data of the fork and carries the same license, the **GNU General Public License, version 3 or later** (`COPYING`). It is read only on our server, inside the `speech-tokens` Edge Function. Rebuild: see the F42 task file, T08a.

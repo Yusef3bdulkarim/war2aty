@@ -9,8 +9,8 @@ import '../utils/list_equality.dart';
 /// The spine has **two phases**, and they are not the same player with a
 /// different flag on it:
 ///
-/// * [VoicePlaybackStreaming] — the paper is being spoken as it arrives. There
-///   is no file and no known length, so there is nothing to seek *to*: the
+/// * [VoicePlaybackStreaming] — the paper is being spoken as it is synthesized.
+///   There is no file and no known length, so there is nothing to seek *to*: the
 ///   user hears it from the top (D7). Whether it can even be held is the
 ///   tier's answer, not the screen's — see [VoiceEngine.canPauseMidRead].
 /// * [VoicePlaybackFile] — the saved `.m4a` is being replayed. The whole
@@ -52,9 +52,8 @@ final class VoicePlaybackIdle extends VoicePlaybackState {
 /// Its own state rather than an early [VoicePlaybackStreaming]: the tier is
 /// not known yet, which means neither is whether a pause can be offered, and a
 /// screen that showed a pause button here would have to take it away again.
-/// Reaching the first word takes about a second on Live (F36) and the device
-/// engine's own start-up on the fallback tier — long enough that saying
-/// nothing would look like nothing happened.
+/// Reaching the first word takes long enough that saying nothing would look
+/// like nothing happened.
 final class VoicePlaybackPreparing extends VoicePlaybackState {
   const VoicePlaybackPreparing();
 
@@ -85,15 +84,15 @@ final class VoicePlaybackStreaming extends VoicePlaybackState {
   final Duration position;
   final String? segmentId;
 
-  /// Where each card falls on the reading's timeline — empty until they
-  /// resolve, which on the Live tier is about halfway through what the user
-  /// hears, and on the device tier at the very end (T07, T18).
+  /// Where each card falls on the reading's timeline — growing with every
+  /// sentence the narrator synthesizes, and empty until the very end on the
+  /// device tier (T18).
   final List<SpokenCardSpan> spans;
 
   final bool isPaused;
 
-  /// Never, in this phase. The audio is still arriving and the service cannot
-  /// replay a partial turn, so there is no position to jump to (D7).
+  /// Never, in this phase. The audio is still being synthesized, so there is no
+  /// position to jump to.
   @override
   bool get canSeek => false;
 
@@ -136,22 +135,10 @@ final class VoicePlaybackStreaming extends VoicePlaybackState {
 }
 
 /// The read is over and the paper was heard to the end.
-///
-/// Not [VoicePlaybackIdle], because what is left behind decides what the
-/// screen may offer next: [canReplay] is the difference between a paper that
-/// plays again for free, offline, and one that would cost the service another
-/// reading.
 final class VoicePlaybackReadFinished extends VoicePlaybackState {
   const VoicePlaybackReadFinished(this.outcome);
 
   final VoiceReadOutcome outcome;
-
-  /// Whether the reading can be replayed from the phone.
-  ///
-  /// False for a device-TTS read, which saves nothing, and false for a Live
-  /// read whose encoder or store failed — the user heard their paper either
-  /// way, which is why this is not derivable from the engine alone.
-  bool get canReplay => outcome.audioSaved;
 
   @override
   bool operator ==(Object other) =>

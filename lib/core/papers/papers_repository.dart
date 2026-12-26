@@ -1,3 +1,4 @@
+import '../../features/voice/domain/entities/speech_script.dart';
 import '../../features/voice/domain/entities/voice_read_outcome.dart';
 import '../error/app_failure.dart';
 import '../result/result.dart';
@@ -19,6 +20,11 @@ abstract interface class PapersRepository {
   Future<Result<void, AppFailure>> recordReading({
     required String id,
     required VoiceReadOutcome outcome,
+  });
+
+  Future<Result<void, AppFailure>> saveSpeechScript({
+    required String id,
+    required SpeechScript script,
   });
 
   Future<Result<void, AppFailure>> deletePaper(String id);

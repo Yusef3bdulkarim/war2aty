@@ -4,10 +4,11 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
-import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../support/fakes.dart';
+import '../../../support/voice_fakes.dart';
 
 void main() {
   const line = VoiceLine.cropContinue;
@@ -16,10 +17,12 @@ void main() {
 
   setUp(() {
     player = FakeFixedLinePlayer();
-    reminder = RemindWithFixedLine(SpeakFixedLine(player));
+    reminder = RemindWithFixedLine(speakerThrough(player));
   });
 
-  int timesSpoken() => player.played.where((p) => p == line.assetPath).length;
+  int timesSpoken() => player.played
+      .where((p) => p == line.assetPathIn(NarratorVoice.female))
+      .length;
 
   test('speaks the line once on start', () {
     fakeAsync((async) {

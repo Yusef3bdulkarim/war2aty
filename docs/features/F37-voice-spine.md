@@ -1,5 +1,6 @@
 # F37 · Voice spine — Gemini Live
 
+- **Status:** superseded by [F42](F42-on-device-egyptian-voice.md). The Live read path, the AAC encoder and `live-token` left the code in F42-T28/T29; the PCM sink, the encrypted replay, the device-voice fallback and the fixed lines are still used. The rest of this file is history.
 - **Branch:** `feature/voice-spine`, cut from `develop` at `1a4974a` (the PR #41 merge, so the tree carries **both** F35 and F36)
 - **Milestone:** post-F36, the third feature of the F34 pivot
 - **Depends on:** F35 (closed 2026-11-09). F36 is *in* the branch but F37 does not depend on its schema — see the scope fence.

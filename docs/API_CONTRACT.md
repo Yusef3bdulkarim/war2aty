@@ -32,6 +32,10 @@ starting at `"1.0"`) and shares no request or response shape with v2. Everything
 above §33 describes the v2 endpoints, which are **frozen** while published 1.0.x
 builds depend on them. See `docs/features/F36-server-explain-document.md`.
 
+**F42 addition.** §35 defines `speech-tokens`: the text of the cards in, the
+input of the on-device voice model out. It is versioned on its own key too
+(`speech_schema_version`, starting at `"1.0"`). It replaced `live-token` (§34).
+
 ---
 
 ## §29 · Analysis Request — Text shape (JSON Schema v2)
@@ -1363,167 +1367,198 @@ The app does not interpret medicine; it tells the user who can.
 
 ---
 
-## §34 · `live-token` — the voice transport (Path A, ephemeral token)
+## §34 · `live-token` — removed in F42
 
-**APPROVED by the owner 2026-11-13 (F37-T02).** Nothing here is new
-behaviour: `live-token` was built in F37-T10 and T01 settled the transport it
-serves. This section writes that contract down so the client side of F37 (T17
-onward) and every later voice feature (F38–F41) build against a fixed shape.
+`live-token` handed the phone a short-lived credential for the live voice of
+F37. F42 replaced it with the voice on the phone (§35), and F42-T29 removed the
+function. No published build ever called it. The old contract is in git, before
+that task. The number is kept so that §35 does not move.
 
-`POST /functions/v1/live-token` hands the phone a **short-lived credential of
-its own** so it can open a Gemini Live session **directly to Google**. The
-audio never passes through our project: that is the whole point of the choice,
-and it is what keeps the free tier viable — every alternative transport ships
-~3.6 MB of audio per paper through Supabase, a ceiling of roughly 1,400 papers
-a month on the free 5 GB.
+---
 
-The API key stays in Supabase Secrets and never reaches the device.
+## §35 · `speech-tokens` — what the voice on the phone reads (v1.0)
 
-**T01 proved this works on the free tier** (2026-11-13): tokens mint, the
-constrained Live endpoint accepts them, and a full read came back verbatim at
-0.0 % WER. The relay fallback (B1) is not needed and is not specified here; if
-it is ever reached, it gets its own subsection and the client does not change
-shape — see §34.5.
+**APPROVED by the owner 2026-12-17 (F42-T12).** The endpoint is written (F42-T13) and on staging only; the client is
+F42-T15 onward. See `docs/features/F42-on-device-egyptian-voice.md` (D3, D5, D7).
+
+`POST /functions/v1/speech-tokens` turns the text of the cards into the numbers
+the voice model on the phone takes as input. The app calls it after
+`explain-document` has answered, with the text it is about to read.
+`explain-document` is unchanged and does not carry any of this (D5).
+
+The answer is the same for both voices and for every reading speed: the phone
+gives those to the model itself. One answer therefore serves every replay of the
+paper, and the app saves it with the paper (D7).
+
+### Versioned on its own key
+
+`speech_schema_version` is `"1.0"`, exact-matched in both directions, and
+independent of `schema_version` and `explain_schema_version`.
+
+It names **two** things at once: the JSON shape below, and the **symbol table**
+the token ids point into (84 symbols, ids `0`–`83`; `SYMBOLS` in
+`supabase/functions/_shared/speech/tokens.ts`, model revision `608ae27`). An id
+means nothing without its table, so a model with another table is a new version
+even if the JSON does not move. A better pronunciation on the same table is not.
+
+The version lives **in the code, not in `app_runtime_config`**: the table is
+deployed with the function, and a row an operator can move would let the two
+disagree.
 
 ### Request
 
 **Auth header:** `Authorization: Bearer <supabase-anon-jwt>` (required).
 
-**There is no request body.** The server needs nothing from the caller: the
-model and API version are server configuration, and the token is not scoped to
-a particular paper. A body, if sent, is ignored.
+```jsonc
+{
+  "speech_schema_version": "1.0",
+  "cards": [                              // 1-6, in the order the page is read
+    { "id": "explain", "text": "جواب من مدرسة النور. دي ورقة من مدرسة النور لولي أمر الطالب أحمد محمود في الصف الرابع. …" },
+    { "id": "todo",    "text": "روح الاجتماع بنفسك، وخد معاك بطاقتك الشخصية وكراسة الواجب بتاعة أحمد." },
+    { "id": "date",    "text": "اجتماع أولياء الأمور" },
+    { "id": "caution", "text": "لو مش هتقدر تروح، لازم تبلّغ المدرسة قبل الميعاد." },
+    { "id": "contact", "text": "مدرسة النور" },
+    { "id": "place",   "text": "مدرسة النور، شارع الجمهورية، دمنهور" }
+  ]
+}
+```
 
-`GET` is refused `400 INVALID_REQUEST` — this endpoint is POST only.
+| Field | Rule |
+|---|---|
+| `cards[].id` | one of `explain`, `todo`, `date`, `caution`, `contact`, `place` (the cards of §33), each **at most once** |
+| `cards[].text` | a string that is not blank. A card with nothing to say is left out of the request |
+| all `text` together | **≤ 2,000 characters** (UTF-16 units, as Dart and TypeScript both count them) |
+| anything else | `additionalProperties: false`, on the body and on each card |
+
+Breaking any of these is `400 INVALID_REQUEST`.
+
+**The app decides what a card says**, so `text` is the spoken string and not a
+field of §33: `explain` is the title and the paragraphs joined, `contact` is the
+name without the number. Digits may be Arabic-Indic or ASCII.
+
+**Why 2,000 and not §33.3's 850.** `explain-document` aims at 850 but still
+answers a page it could not trim that far (it logs `fits_page: false`), and the
+app adds a few characters when it joins the title and the paragraphs. A limit of
+850 here would refuse the voice to a paper the user already has on the screen.
+2,000 only bounds the work one request can ask for.
+
+There is no `session_id`, `installation_id` or `app_version`: nothing here is
+charged, stored, or tied to a paper.
 
 ### Gated twice, charged never
 
 `analysis_enabled` (the service-wide kill switch) and `explain_enabled` (the
-explain flow's opt-in flag) must **both** be on. Either one off answers
-`503 ANALYSIS_DISABLED`.
+explain flow's flag) must **both** be on, or the answer is
+`503 ANALYSIS_DISABLED`. **No usage slot is reserved and no daily limit is
+checked.** The text being read was already charged when `explain-document`
+produced it (§33): reading is free, explaining is what costs.
 
-**No usage slot is reserved and no daily limit is checked.** The token reads an
-explanation that `explain-document` has already produced and already charged
-against the daily limit (§33). Charging again would mean a user who replays a
-paper they already paid for is refused the voice — the paper is explained, the
-words are on screen, and the one thing a non-reader needs is the one thing they
-would lose. Reading is free; explaining is what costs.
-
-A consequence worth stating plainly: **a caller who is out of daily analyses can
-still mint tokens.** That is deliberate. The abuse ceiling is Google's own Live
-quota, not ours.
+The call keeps no state, so repeating it is safe.
 
 ### Success response (`200 OK`)
 
+Real output, for the last two cards of the request above:
+
 ```jsonc
 {
-  "ws_url":     "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=…",
-  "model":      "models/gemini-2.5-flash-native-audio-latest",  // prefixed; goes in the setup frame
-  "expires_at": "2026-11-13T10:30:00.000Z"                      // ISO-8601, UTC
+  "speech_schema_version": "1.0",
+  "cards": [
+    // … one entry per card of the request, same ids, same order …
+    {
+      "id": "contact",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,5,24,45,34,50,29,3,46,33,16,48,31,30,48,34,46,36,36,44,5,14,44,31,44,32,30,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    }
+  ]
 }
 ```
 
-**`ws_url` is a credential.** The token is embedded in it. It must never be
-logged, never written to disk, never put in an error report, and never shown in
-a debug overlay. The app's own datasource does not log it and neither may
-anything downstream.
+| Field | Rule |
+|---|---|
+| `cards` | the cards of the request, all of them, in the same order |
+| `sentences` | in reading order. **May be empty**: the card has nothing this voice can pronounce (symbols only, another script) |
+| `tokens` | 3–500 whole numbers, each `0`–`83`; the first is `1` (start) and the last is `2` (end) |
+| `stress` | the **same length** as `tokens`; each `0` (none), `1` (primary) or `2` (secondary) |
 
-### §34.1 · Token lifetime — three separate clocks
+Each entry of `sentences` is **one call of the model**. It is usually a written
+sentence; one that needs more than 500 tokens is already cut into several.
 
-| Field | Value | What it bounds |
+- **No text comes back**, and no phonemes as text. The app has the text.
+- **No pauses and no times.** The space a sentence ends on is inside its own
+  audio, and the times come from the model on the phone (F42-T16/T18).
+- **The addressee stops at the card.** A word that says the paper speaks to a
+  woman or a man sets the reading of the sentences around it in the same card
+  only.
+
+The page above is 424 characters, 9 sentences, 554 tokens and 3.1 KB. A page of
+1,945 characters is 13 KB.
+
+### §35.1 · All or nothing
+
+Either every card of the request is in the answer, or the request fails. If one
+card cannot be turned into tokens the answer is `500 INTERNAL_ERROR`, never a 200
+with that card missing or marked: the app would have to skip it silently or read
+one page in two voices, and D8 already says what happens instead (the device's
+own voice reads **the page**, with the announcement).
+
+Two errors can cause it, `WordTooLongError` (more than 500 tokens with no space
+to cut at) and `UnspeakablePhonesError`. Neither has come from a real sentence of
+the golden corpus, and neither message holds any of the text.
+
+### §35.2 · Error codes
+
+All errors follow §31's envelope. `speech-tokens` raises a subset:
+
+| HTTP | Code | When |
 |---|---|---|
-| `uses` | `1` | The token opens **one** session. A second connection with the same token is refused. |
-| `expireTime` | **30 minutes** | After this the token is dead outright. Echoed to the client as `expires_at`. |
-| `newSessionExpireTime` | **2 minutes** | A session must be *started* within two minutes of minting. |
+| 400 | `INVALID_REQUEST` | a method other than POST, malformed JSON, or any rule of the request table |
+| 400 | `UNSUPPORTED_SCHEMA` | `speech_schema_version` is a string other than `"1.0"`. Checked before `cards` |
+| 401 | `UNAUTHORIZED` | missing, invalid or expired JWT |
+| 500 | `INTERNAL_ERROR` | a card could not be turned into tokens (§35.1), or our own fault |
+| 503 | `ANALYSIS_DISABLED` | `analysis_enabled` or `explain_enabled` is off |
 
-The two-minute window is the one that bites, and it is not visible in the
-response. **Mint immediately before connecting, never ahead of time.** A token
-fetched when the result screen opens and used when the user presses play is
-already a bug if they hesitated. `expires_at` tells the client when the token is
-dead but says nothing about the shorter window to open with it — treat
-`expires_at` as a backstop, not a budget.
+There is no `TIMEOUT` and no `AI_RATE_LIMITED`: no outside service is called. A
+request over the platform's own CPU or memory limit is stopped by the platform
+and answers **without** our envelope; §31 client rule 4 applies.
 
-A refused or expired token is **not** recoverable by retry on the same token:
-fetch a new one.
+### §35.3 · Privacy
 
-### §34.2 · The endpoint name is load-bearing
+The text goes to **our own server only**. No provider sees it, and neither the
+text, the tokens nor the stress is stored or logged — tokens are the words, since
+the table is public. Logs may hold the request id, the result code, the time
+taken, and the number of cards, sentences and tokens. Not which cards: whether a
+paper carries a warning is already something about the paper.
 
-Google runs **two** Live WebSocket services and each rejects the other's
-credential:
+### §35.4 · Client rules
 
-| | `…GenerativeService.BidiGenerateContent` | `…GenerativeService.BidiGenerateContentConstrained` |
-|---|---|---|
-| API key (`?key=`) | works | closes `1007` — "Missing or malformed auth token" |
-| ephemeral token (`?access_token=`) | closes `1008` — "Permission denied on the service" | **works** |
-
-Verified both directions, on `v1alpha` and `v1beta` (T01). The server builds the
-constrained URL; the client connects to whatever `ws_url` says and must not
-reconstruct it. This is recorded because getting it wrong is **silent until
-runtime and expensive**: the token is single-use, so a wrong URL spends it and
-the retry needs a fresh mint. It was wrong in shipped code until T01 caught it.
-
-### §34.3 · The session the phone then opens
-
-Under Path A the phone speaks Google's protocol directly, so these are part of
-the transport contract even though our server is no longer in the path.
-
-**Setup frame** — send `model` exactly as returned, `responseModalities:
-["AUDIO"]`, and `outputAudioTranscription: {}` to receive the transcript the
-verbatim check needs.
-
-**The transcript arrives under a different name than it was requested.** The
-setup key is `outputAudioTranscription`; the server frames carry the text at
-**`serverContent.outputTranscription.text`**. Reading the setup spelling off the
-server frame yields an empty transcript, which makes every read look
-non-verbatim and silently drops every user to device TTS. The whole voice spine
-fails open and quiet if this is wrong.
-
-**No `speechConfig`.** It is rejected `1007 … Unknown name "speechConfig" at
-'setup'` on every endpoint and both API versions, with a `languageCode` alone
-and with a named voice. **The app takes the service's default voice and cannot
-pin it.** It reads Egyptian Arabic correctly today without being asked to, so
-this costs nothing now — but the voice is Google's to change, and there is no
-setting, no fallback and no warning if they do. **Any F38–F41 feature that
-assumes a choosable or stable voice has to be re-planned.** Re-probe before
-building on one.
-
-**Session length is the generation, not the playback.** The socket closes when
-Gemini finishes generating (~12–29 s observed); the phone plays from its buffer
-for ~75 s afterwards. Concurrency budgets must count generations, not listeners.
-
-### §34.4 · Error codes
-
-All errors follow §31's envelope. `live-token` raises a subset:
-
-| HTTP | Code | AppFailure | Description |
-|---|---|---|---|
-| 400 | `INVALID_REQUEST` | `InvalidRequestFailure` | Method other than POST |
-| 401 | `UNAUTHORIZED` | `UnauthorizedFailure` | Missing/invalid/expired JWT |
-| 429 | `AI_RATE_LIMITED` | `AiProviderRateLimitFailure` | Google rate-limited the mint |
-| 500 | `INTERNAL_ERROR` | `AnalysisServiceFailure` | Mint failed for any other reason — upstream refusal, a bad key, a malformed answer |
-| 503 | `ANALYSIS_DISABLED` | `AnalysisDisabledFailure` | `analysis_enabled` or `explain_enabled` is off |
-
-**There is no code that means "the voice is unavailable but the paper is
-fine".** `INTERNAL_ERROR` covers a Google-side refusal as well as our own fault,
-because the client's response is the same either way: fall to the device-TTS
-tier. The distinction matters for our logs, not for the user, and
-`live-token.mint_failed` carries the reason server-side.
-
-### §34.5 · Client rules
-
-1. **A voice failure is never a paper failure.** Transport problems map to
-   `VoiceServiceFailure`, not `AnalysisServiceFailure` — the explanation is
-   already on screen and must keep being readable. Only connectivity maps
-   across (`NoInternetFailure`, `RequestTimeoutFailure`).
-2. **A malformed 200 is a failure.** A missing or non-string `ws_url`, `model`
-   or `expires_at`, or a `ws_url` that will not parse as a URI, is
-   `VoiceServiceFailure`. Never connect to a partially-parsed endpoint.
-3. **Never log `ws_url`** — see above. `model` and `expires_at` are safe.
-4. **Do not retry a spent token.** Re-fetch.
-5. **Every failure here falls to the next tier** (device TTS), never to a dead
-   play button — the tier ladder is T17's job and this endpoint is only its
-   first rung.
-6. **The transport is injected.** The client depends on `LiveSessionEndpoint`,
-   not on Google. If the transport ever changes, `ws_url` points somewhere else
-   and auth becomes the Supabase JWT; **the response shape does not change** and
-   neither does anything above the datasource. That is the property this section
-   is protecting, and the reason the relay needs no separate client contract.
+1. **A voice failure is never a paper failure.** Everything maps to
+   `VoiceServiceFailure`, never to `AnalysisServiceFailure`, except connectivity
+   (`NoInternetFailure`, `RequestTimeoutFailure`), and the cards stay on the
+   screen.
+2. **Every failure here falls to the device's voice** with its announcement (D8),
+   never to a dead play button.
+3. **A malformed 200 is a failure**, whole: any rule of the response table
+   broken, another version, or cards that are not the ones asked for, in order.
+   Never hand the model a list that was not checked.
+4. **An empty `sentences` on one card is not a failure**: go to the next card. If
+   **every** card is empty there is nothing to read, and rule 2 applies.
+5. **Save the version beside the tokens.** A paper whose saved version is not the
+   one this build's model reads is asked for again from its saved text, never fed
+   to the model.
+6. **Never log** `text`, `tokens` or `stress`, and keep them out of error reports.
+7. **Wake the function when a paper starts being explained**, with a page of one word. A function that has been idle
+   needs about 3 s for its first answer and can answer in about 1.1 s after that (staging, 2026-12-26), though the
+   next request may still reach another idle machine. Its answer is thrown away and its failure ignored.

@@ -84,6 +84,8 @@ import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
 import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
 import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
 import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
@@ -1673,6 +1675,8 @@ final class FakeSavedAudioPlayer implements SavedAudioPlayer {
   final _completions = StreamController<void>.broadcast(sync: true);
 
   final List<String> loaded = [];
+  final List<({int bytes, Duration startAt})> loadedPcm = [];
+  Completer<void>? holdPlay;
   var plays = 0;
   var pauses = 0;
   var stops = 0;
@@ -1689,9 +1693,21 @@ final class FakeSavedAudioPlayer implements SavedAudioPlayer {
   }
 
   @override
+  Future<Result<void, AppFailure>> loadPcm(
+    Uint8List pcm,
+    PcmFormat format, {
+    Duration startAt = Duration.zero,
+  }) async {
+    loadedPcm.add((bytes: pcm.length, startAt: startAt));
+    final failure = this.failure;
+    return failure == null ? const Ok(null) : Err(failure);
+  }
+
+  @override
   Future<void> play() async {
     if (throwOnPlay) throw const _NoAudioPlayer();
     plays++;
+    await holdPlay?.future;
   }
 
   @override
@@ -1849,6 +1865,17 @@ final class FakePapersRepository implements PapersRepository {
     return recordReadingOutcome;
   }
 
+  final savedScripts = <String, SpeechScript>{};
+
+  @override
+  Future<Result<void, AppFailure>> saveSpeechScript({
+    required String id,
+    required SpeechScript script,
+  }) async {
+    savedScripts[id] = script;
+    return const Ok(null);
+  }
+
   Result<void, AppFailure> deleteOutcome = const Ok(null);
   String? lastDeletedId;
 
@@ -1881,6 +1908,7 @@ SavedPaper savedPaperWith({
   String? encryptedImagePath,
   bool audioSaved = false,
   List<SpokenCardSpan> spans = const [],
+  SpeechScript? speechScript,
 }) {
   return SavedPaper(
     id: id,
@@ -1899,6 +1927,7 @@ SavedPaper savedPaperWith({
     encryptedImagePath: encryptedImagePath,
     audioSaved: audioSaved,
     spans: spans,
+    speechScript: speechScript,
   );
 }
 

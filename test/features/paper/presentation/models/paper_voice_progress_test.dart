@@ -20,7 +20,62 @@ const _spans = [
   ),
 ];
 
+VoicePlaybackStreaming _firstCardReaching({
+  required int endSeconds,
+  required int positionSeconds,
+}) => VoicePlaybackStreaming(
+  engine: VoiceEngine.onDevice,
+  segmentId: 'explain',
+  position: Duration(seconds: positionSeconds),
+  spans: [
+    SpokenCardSpan(
+      segmentId: 'explain',
+      start: Duration.zero,
+      end: Duration(seconds: endSeconds),
+      exact: true,
+    ),
+  ],
+);
+
 void main() {
+  group('PaperVoiceProgress following a first read', () {
+    final halfway = PaperVoiceProgress.of(
+      _firstCardReaching(endSeconds: 10, positionSeconds: 5),
+    );
+
+    test('holds the fill when the card grows under it', () {
+      final grown = PaperVoiceProgress.following(
+        halfway,
+        _firstCardReaching(endSeconds: 20, positionSeconds: 6),
+      );
+
+      expect(grown.fillFraction, 0.5);
+    });
+
+    test('moves on once the reading passes the held fill', () {
+      final later = PaperVoiceProgress.following(
+        halfway,
+        _firstCardReaching(endSeconds: 20, positionSeconds: 15),
+      );
+
+      expect(later.fillFraction, 0.75);
+    });
+
+    test('a replay may go back, because the user can seek', () {
+      final sought = PaperVoiceProgress.following(
+        halfway,
+        const VoicePlaybackFile(
+          duration: Duration(seconds: 20),
+          position: Duration(seconds: 1),
+          segmentId: 'explain',
+          spans: _spans,
+        ),
+      );
+
+      expect(sought.fillFraction, 0.1);
+    });
+  });
+
   group('PaperVoiceProgress', () {
     test('is empty while nothing is playing', () {
       expect(
