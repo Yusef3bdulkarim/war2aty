@@ -70,6 +70,24 @@ void main() {
     return pumpHome(tester, locale: locale, textScaler: scaler);
   });
 
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('the gallery circle leaves the scan label clear at ×$scale', (
+      tester,
+    ) async {
+      await loadAppFont(tester);
+      setAuditSurface(tester);
+      await pumpHome(tester, textScaler: TextScaler.linear(scale));
+
+      final label = tester.getRect(find.text(ar.homeScanTitle));
+      final gallery = tester.getRect(find.bySemanticsLabel(ar.homePickImage));
+
+      expect(
+        (label.bottomLeft - gallery.center).distance,
+        greaterThan(gallery.width / 2),
+      );
+    });
+  }
+
   testWidgets('the title fits one line on a small phone', (tester) async {
     setAuditSurface(tester, kAuditPhoneSize);
     await pumpHome(tester);

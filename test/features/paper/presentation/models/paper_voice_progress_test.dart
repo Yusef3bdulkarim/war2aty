@@ -38,6 +38,34 @@ VoicePlaybackStreaming _firstCardReaching({
 );
 
 void main() {
+  test('no card is speaking once a replay reaches its end', () {
+    final progress = PaperVoiceProgress.of(
+      const VoicePlaybackFile(
+        duration: Duration(seconds: 20),
+        position: Duration(seconds: 20),
+        segmentId: 'todo',
+        spans: _spans,
+        isPaused: true,
+      ),
+    );
+
+    expect(progress, const PaperVoiceProgress());
+  });
+
+  test('the card stays marked while a replay is paused midway', () {
+    final progress = PaperVoiceProgress.of(
+      const VoicePlaybackFile(
+        duration: Duration(seconds: 20),
+        position: Duration(seconds: 15),
+        segmentId: 'todo',
+        spans: _spans,
+        isPaused: true,
+      ),
+    );
+
+    expect(progress.activeId, 'todo');
+  });
+
   group('PaperVoiceProgress following a first read', () {
     final halfway = PaperVoiceProgress.of(
       _firstCardReaching(endSeconds: 10, positionSeconds: 5),

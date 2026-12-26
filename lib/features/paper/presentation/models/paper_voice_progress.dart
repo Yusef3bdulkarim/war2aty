@@ -7,6 +7,9 @@ final class PaperVoiceProgress {
   factory PaperVoiceProgress.of(VoicePlaybackState state) => switch (state) {
     VoicePlaybackStreaming(:final segmentId, :final spans, :final position) =>
       PaperVoiceProgress._within(segmentId, spans, position),
+    VoicePlaybackFile(isPaused: true, :final duration, :final position)
+        when duration > Duration.zero && position >= duration =>
+      const PaperVoiceProgress(),
     VoicePlaybackFile(:final segmentId, :final spans, :final position) =>
       PaperVoiceProgress._within(segmentId, spans, position),
     _ => const PaperVoiceProgress(),

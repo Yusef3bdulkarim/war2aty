@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +70,7 @@ import 'package:war2aty/features/settings/presentation/screens/settings_screen.d
 
 import '../support/fakes.dart';
 import '../support/pump_app.dart';
+import '../support/ui_audit.dart';
 import '../support/voice_fakes.dart';
 
 void main() {
@@ -284,6 +286,31 @@ void main() {
       expect(effectiveScale(tester), closeTo(1, 0.0001));
     });
   });
+
+  for (final language in ['ar', 'en']) {
+    testWidgets('the tab names are whole at the largest text — $language', (
+      tester,
+    ) async {
+      await loadAppFont(tester);
+      setAuditSurface(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpShell(tester, persisted: language);
+
+      final strings = language == 'ar' ? const ArStrings() : const EnStrings();
+      for (final name in [
+        strings.navHome,
+        strings.navDocuments,
+        strings.navReminders,
+        strings.navSettings,
+      ]) {
+        final label = tester.renderObject<RenderParagraph>(
+          find.text(name).last,
+        );
+        expect(label.didExceedMaxLines, isFalse, reason: name);
+      }
+    });
+  }
 
   testWidgets('boots to a 4-tab shell in Arabic (RTL)', (tester) async {
     await pumpShell(tester);

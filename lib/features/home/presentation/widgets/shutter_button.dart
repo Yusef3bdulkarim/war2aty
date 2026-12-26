@@ -11,7 +11,7 @@ const double shutterSize = 200;
 const double _rimWidth = 8;
 const double _rimGap = 10;
 const double _iconSize = 60;
-const double _labelWidth = 130;
+const double _labelWidth = 92;
 const double _pulseWidth = 3;
 const double _pulseGrowth = 0.4;
 const double _pulseOpacity = 0.6;
@@ -68,11 +68,19 @@ class ShutterButton extends StatelessWidget {
                           width: _labelWidth,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              style: AppTypography.labelCard.copyWith(
-                                fontSize: 15,
-                                color: colors.onBrand,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.textScalerOf(
+                                  context,
+                                ).scale(_labelWidth),
+                              ),
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.labelCard.copyWith(
+                                  fontSize: 15,
+                                  color: colors.onBrand,
+                                ),
                               ),
                             ),
                           ),

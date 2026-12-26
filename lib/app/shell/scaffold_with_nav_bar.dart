@@ -150,7 +150,7 @@ class _Destination extends StatelessWidget {
         onTap: onTap,
         radius: 40,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -161,23 +161,25 @@ class _Destination extends StatelessWidget {
                 strokeWidth: 1.9,
               ),
               const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                // Four tabs cannot hold a fully scaled label, so this one caps
-                // out early. It is safe to cap here and nowhere else: the icon
-                // carries the meaning, and the untruncated label still reaches
-                // screen readers through the Semantics node above.
-                textScaler: TextScaler.linear(
-                  MediaQuery.textScalerOf(
-                    context,
-                  ).scale(1).clamp(1, _maxLabelScale),
-                ),
-                style: AppTypography.micro.copyWith(
-                  color: color,
-                  fontWeight: AppTypography.bold,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  // Four tabs cannot hold a fully scaled label, so this one caps
+                  // out early. It is safe to cap here and nowhere else: the icon
+                  // carries the meaning, and the untruncated label still reaches
+                  // screen readers through the Semantics node above.
+                  textScaler: TextScaler.linear(
+                    MediaQuery.textScalerOf(
+                      context,
+                    ).scale(1).clamp(1, _maxLabelScale),
+                  ),
+                  style: AppTypography.micro.copyWith(
+                    color: color,
+                    fontWeight: AppTypography.bold,
+                  ),
                 ),
               ),
             ],
