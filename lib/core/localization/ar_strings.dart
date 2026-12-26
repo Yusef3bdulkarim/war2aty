@@ -539,9 +539,6 @@ final class ArStrings implements AppStrings {
   String get settingsVoiceMale => 'صوت راجل';
 
   @override
-  String get settingsVoiceChosen => 'مختار';
-
-  @override
   String get settingsVoiceListen => 'اسمع';
 
   @override
@@ -553,6 +550,18 @@ final class ArStrings implements AppStrings {
 
   @override
   String get settingsAudioSpeedLabel => 'سرعة القراءة';
+
+  @override
+  String get settingsSpeedSlower => 'على مهلك';
+
+  @override
+  String get settingsSpeedNormal => 'عادي';
+
+  @override
+  String get settingsSpeedFaster => 'أسرع';
+
+  @override
+  String get settingsSpeedFastest => 'سريع';
 
   // Permissions (F11-T08)
   @override

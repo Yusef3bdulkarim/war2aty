@@ -384,11 +384,14 @@ abstract interface class AppStrings {
 
   String get settingsVoiceFemale;
   String get settingsVoiceMale;
-  String get settingsVoiceChosen;
   String get settingsVoiceListen;
   String get settingsVoiceStop;
   String get settingsAudioPreviewFailedFeedback;
   String get settingsAudioSpeedLabel;
+  String get settingsSpeedSlower;
+  String get settingsSpeedNormal;
+  String get settingsSpeedFaster;
+  String get settingsSpeedFastest;
 
   /// The settings screen's «الأذونات والتنبيهات» section (F11-T08 onward).
   String get settingsPermissionsSection;

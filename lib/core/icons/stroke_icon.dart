@@ -157,10 +157,6 @@ enum StrokeGlyph {
 
   stop,
 
-  woman,
-
-  man,
-
   /// A padlock — «إخفاء التفاصيل الحساسة من شاشة القفل» in Settings
   /// (F11-T10).
   lock,
@@ -293,12 +289,6 @@ final Map<StrokeGlyph, String> _glyphPaths = {
       'M11 5 6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14',
   StrokeGlyph.play: 'M8 5v14l11-7z',
   StrokeGlyph.stop: _roundedRect(6, 6, 12, 12, 2),
-  StrokeGlyph.woman:
-      '${_circle(12, 9, 4)} '
-      'M6 14c-1-9 3-11 6-11s7 2 6 11 M4 21c1-4 4-5 8-5s7 1 8 5',
-  StrokeGlyph.man:
-      '${_circle(12, 9, 4.5)} '
-      'M7.5 7c2 0 5-1 6-3 M4 21c1-4 4-5 8-5s7 1 8 5',
   // `<rect x=3 y=11 width=18 height=10 rx=2/>` plus the shackle arc.
   StrokeGlyph.lock:
       '${_roundedRect(3, 11, 18, 10, 2)} M7 11V8a5 5 0 0 1 10 0v3',

@@ -545,9 +545,6 @@ final class EnStrings implements AppStrings {
   String get settingsVoiceMale => 'Male voice';
 
   @override
-  String get settingsVoiceChosen => 'Selected';
-
-  @override
   String get settingsVoiceListen => 'Listen';
 
   @override
@@ -559,6 +556,18 @@ final class EnStrings implements AppStrings {
 
   @override
   String get settingsAudioSpeedLabel => 'Reading speed';
+
+  @override
+  String get settingsSpeedSlower => 'Slow';
+
+  @override
+  String get settingsSpeedNormal => 'Normal';
+
+  @override
+  String get settingsSpeedFaster => 'Faster';
+
+  @override
+  String get settingsSpeedFastest => 'Fast';
 
   // Permissions (F11-T08)
   @override

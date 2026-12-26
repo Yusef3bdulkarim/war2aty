@@ -42,6 +42,7 @@ import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/widgets/skeleton.dart';
+import 'package:war2aty/core/widgets/settings_section.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
@@ -396,8 +397,13 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text(ar.settingsDisplaySection), findsOneWidget);
-      expect(find.text(ar.settingsTextSizeLabel), findsOneWidget);
-      expect(find.text(ar.settingsTextSizeNormal), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(SettingsValueRow, ar.settingsTextSizeLabel),
+          matching: find.text(ar.settingsTextSizeNormal),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('reflects a persisted large size', (tester) async {
@@ -484,13 +490,13 @@ void main() {
   });
 
   group('the voice and the speed', () {
-    Finder voiceCard(String name) => find.bySemanticsLabel(name);
+    Finder voiceRow(String name) => find.bySemanticsLabel(name);
     Finder listenTo(String name) =>
         find.bySemanticsLabel('${ar.settingsVoiceListen} $name');
     Finder stop(String name) =>
         find.bySemanticsLabel('${ar.settingsVoiceStop} $name');
-    Finder speedPill(ReadingSpeed speed) =>
-        find.bySemanticsLabel('${ar.settingsAudioSpeedLabel} ${speed.label}');
+    Finder speedOption(String name) =>
+        find.bySemanticsLabel('${ar.settingsAudioSpeedLabel} $name');
 
     Future<void> tapOn(WidgetTester tester, Finder finder) async {
       await tester.ensureVisible(finder);
@@ -498,25 +504,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the female voice is chosen until another card is tapped', (
+    testWidgets('the female voice is chosen until the other row is tapped', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await pumpScreen(tester);
 
       expect(
-        tester.getSemantics(voiceCard(ar.settingsVoiceFemale)),
+        tester.getSemantics(voiceRow(ar.settingsVoiceFemale)),
         isSemantics(isButton: true, isSelected: true),
       );
 
-      await tapOn(tester, voiceCard(ar.settingsVoiceMale));
+      await tapOn(tester, voiceRow(ar.settingsVoiceMale));
 
       expect(voiceStore.voice, NarratorVoice.male);
       expect(
-        tester.getSemantics(voiceCard(ar.settingsVoiceMale)),
+        tester.getSemantics(voiceRow(ar.settingsVoiceMale)),
         isSemantics(isButton: true, isSelected: true),
       );
-      expect(find.text(ar.settingsVoiceChosen), findsOneWidget);
       semantics.dispose();
     });
 
@@ -553,21 +558,21 @@ void main() {
     testWidgets('a tapped speed is chosen and persisted', (tester) async {
       await pumpScreen(tester);
 
-      await tapOn(tester, speedPill(ReadingSpeed.faster));
+      await tapOn(tester, speedOption(ar.settingsSpeedFaster));
 
       expect(speedCubit.state, ReadingSpeed.faster);
       expect(await speedStore.readSpeed(), ReadingSpeed.faster);
     });
 
-    testWidgets('large text puts the two cards under each other', (
+    testWidgets('very large text keeps every choice on the screen', (
       tester,
     ) async {
-      await pumpScreen(tester, textScaler: const TextScaler.linear(1.5));
+      await pumpScreen(tester, textScaler: const TextScaler.linear(2));
 
-      expect(
-        tester.getTopLeft(voiceCard(ar.settingsVoiceMale)).dy,
-        greaterThan(tester.getBottomLeft(listenTo(ar.settingsVoiceFemale)).dy),
-      );
+      await tapOn(tester, speedOption(ar.settingsSpeedFastest));
+
+      expect(speedCubit.state, ReadingSpeed.fastest);
+      expect(voiceRow(ar.settingsVoiceMale), findsOneWidget);
     });
   });
 
