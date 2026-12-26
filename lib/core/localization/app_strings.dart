@@ -400,8 +400,10 @@ abstract interface class AppStrings {
   String get paperDateToday;
   String get paperDateYesterday;
   String paperDaysLeft(int days);
-  String get papersUpcomingTitle;
-  String get papersRestTitle;
+  String papersCount(int count);
+  String get paperListenAction;
+  String get paperStopListeningAction;
+  String get paperDetailsAction;
   String get paperRowPlayLabel;
   String get paperRowStopLabel;
   String get paperDeleteLabel;

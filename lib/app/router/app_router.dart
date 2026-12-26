@@ -36,7 +36,6 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_state.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
-import '../../features/paper/presentation/cubit/paper_photo_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -404,7 +403,6 @@ GoRouter createAppRouter({
                       onOpenPaper: (id) async =>
                           await context.push<bool>(AppRoutes.paperWith(id)) ??
                           false,
-                      createPhotoCubit: () => getIt<PaperPhotoCubit>(),
                     ),
                   ),
                 ),

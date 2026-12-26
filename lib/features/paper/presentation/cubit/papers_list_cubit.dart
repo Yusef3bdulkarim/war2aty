@@ -10,13 +10,11 @@ import '../../../../core/result/result.dart';
 import '../../../../core/voice/usecases/speak_fixed_line.dart';
 import '../../../../core/voice/voice_line.dart';
 import '../../../voice/domain/entities/voice_read_outcome.dart';
-import '../../domain/usecases/group_papers_by_date.dart';
 import 'papers_list_state.dart';
 
 final class PapersListCubit extends Cubit<PapersListState> {
   PapersListCubit(
     this._watchPapers,
-    this._groupPapersByDate,
     this._recordPaperReading,
     this._speakFixedLine, {
     DateTime Function()? clock,
@@ -24,7 +22,6 @@ final class PapersListCubit extends Cubit<PapersListState> {
        super(const PapersListLoading());
 
   final WatchPapers _watchPapers;
-  final GroupPapersByDate _groupPapersByDate;
   final RecordPaperReading _recordPaperReading;
   final SpeakFixedLine _speakFixedLine;
   final DateTime Function() _now;
@@ -89,13 +86,7 @@ final class PapersListCubit extends Cubit<PapersListState> {
       return;
     }
     _emptyLineOwed = false;
-    final now = _now();
-    emit(
-      PapersListReady(
-        papers: _groupPapersByDate(papers, now: now),
-        now: now,
-      ),
-    );
+    emit(PapersListReady(papers: papers, now: _now()));
   }
 
   void _sayEmptyIfOwed() {

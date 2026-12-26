@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 25 / 27
+- **Progress:** 26 / 27
 
 ## Why this feature exists
 
@@ -150,7 +150,7 @@ One PR into `develop`, after the device pass.
 - [x] **T25** The shutter always pulses (D5). `HomeState.invitesFirstPaper`, `SavedPapersPresence`, `WatchHasPapers` and `watchHasPapers()` then have no other use and go; `hasLoaded` waits for the usage only. *Tests:* the routing tests that settle Home need reduced motion, as `bootApp` already sets, because the pulse never ends.
   - `reduceMotion(tester)` in `test/support/pump_app.dart` is that setting, for any test that settles a screen with Home behind it.
   - Two `flutter test` runs at once crash the tool here: both write `build/unit_test_assets`.
-- [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. No UI before they choose.
+- [x] **T26** A new look for مستنداتي, empty and with papers. The owner asked for a change without saying what. No UI before they choose.
   - Three plain mock-ups were shown on 2026-12-26 and all **rejected**. The page must have an identity of its own: drawings or moving things that express what the page is, not a sentence and a button. Agree on the idea in conversation first, then design.
   - **Agreed in conversation the same day:** a drawn folder is the page's identity, both when it is empty (large) and when it holds papers (small, above the list), and the folder itself is the scan button. No faces or animals.
   - Animated mock-up: `docs/design/F41-folder-mockup.html`. **Rejected** by the owner: it looks AI-made. The folder idea was not withdrawn; the drawing style was. No new mock-up before the style is agreed in conversation. A dashed sheet stands for the missing paper, so an empty folder never looks as if something is saved in it.
@@ -175,15 +175,21 @@ One PR into `develop`, after the device pass.
   - `docs/design/F41-one-page-mockup.html`: the list built only from the parts of the approved empty state. White cards with the same border, the same teal tile (here it plays), the same line (here it fills while the paper is read), and the same «صوّر ورقة» button, pinned at the bottom. Newest first, no photo, no header, no sections. The owner kept the direction and asked for three changes: a proper header (so «no header» above is over), a card that shows a tap opens the details and not only plays, and no «صوّر ورقة» button under the list.
   - `docs/design/F41-header-card-mockup.html`: three headers to choose from, and one new card. Recommended header: the teal bar with rounded bottom corners that the paper's own page already has, with the title, the number of papers and the nearest coming date, which opens its paper. The card: name, days left, date, two lines of the explanation, then «اسمع» on one side and «التفاصيل» on the other; a tap anywhere but «اسمع» opens the paper.
   - **Decided (owner, 2026-12-27): header 2**, the one like the reminders tab: «مستنداتي» on the light background with the number of papers in a pale teal pill. It shows only when there are papers. The empty state stays as approved and built, without a header. The card was shown with the headers and drew no objection.
-  - **Left to build:**
+  - **Built on 2026-12-27** (the steps as they were written first, then what differs):
     1. One list, newest first by `savedAt`. `GroupPapersByDate` and its two groups go, with `papersUpcomingTitle` and `papersRestTitle`; the days-left label stays.
     2. The header, with the count in all three string files and its Arabic plural forms (ورقة واحدة، ورقتين، 3 ورقات، 11 ورقة, or the same with مستند: ask nothing, follow the mock-up's «5 مستندات»).
     3. The new card in place of `PaperRow`: name, days left, date, two lines from `explanation.paragraphs`, a line, «اسمع» and «التفاصيل». While a paper plays, its tile shows pause and the ring or line of today's row keeps its meaning. One semantic button opens, one plays.
     4. No photo in the list: `PaperRowPhoto`, `PaperPhotoCubit`, `createPhotoCubit` and their tests go if nothing else uses them.
     5. Tests: the order, the plural forms, both taps, Large Text, High Contrast.
+  - The order comes from `watchPapers()`, which already sorts by `savedAt`, newest first, and has its own test. The list does not sort again. `daysUntilEvent` is all that is left of `GroupPapersByDate`.
+  - The line between the text and the buttons is the one that fills while the paper is read. The tile shows a spinner while the voice gets ready, then pause. The playing card keeps its teal border and background.
+  - With large text (over 1.3) the days left and the date move under the name, so the name keeps the full width.
+  - `LoadPaperImage` stays: the paper's own page uses it.
 - [x] **T27** The camera permission sheet: one large button («السماح بالكاميرا», or «افتح الإعدادات» once the phone stops asking) and a ✕ that leaves. Approved by the owner on 2026-12-26 from `docs/design/F41-empty-list-and-camera-mockups.html`.
   - «اختار صورة» is gone from the sheet, since the gallery is on Home. «أول زرار كبير تحت» stays true, so nothing was recorded again.
   - The ✕ is there because the dimmed area behind the sheet is hidden from screen readers and iOS has no Back button.
+
+- **The full suite on 2026-12-27**, the first one since T25: 2612 passed and 1 failed. The failure was a test left behind by T27, which still looked for «رجوع» on the camera sheet; it now taps the ✕. `flutter analyze`: no errors or warnings, 5 infos.
 
 ## Device pass (T24)
 
@@ -194,8 +200,8 @@ One PR into `develop`, after the device pass.
 |---|---|---|
 | 1 | Home, with papers and without | the shutter pulses in both (after T25) |
 | 2 | Both scan buttons, with and without internet | the camera or gallery opens; offline shows the no-internet screen and speaks |
-| 3 | Explain two papers, one with a coming date | both are listed, the dated one on top with the right days left |
-| 4 | Play a paper from the list, then another | the ring fills, and the first stops when the second starts |
+| 3 | Explain two papers, one with a coming date | both are listed, the newest on top, and the dated one shows the right days left |
+| 4 | Play a paper from the list, then another | the line in the card fills, and the first stops when the second starts |
 | 5 | Leave the tab, open a paper, or scan while the list is speaking | the voice stops |
 | 6 | Close the app, reopen it, open an old paper *(owed by F39)* | the same page, and it speaks |
 | 7 | The same in airplane mode *(owed by F42)* | it speaks offline |
@@ -215,6 +221,6 @@ One PR into `develop`, after the device pass.
 
 ## Risks
 
-- **Decrypting photos while scrolling** may stutter on a slow phone. Row 15 measures it; a saved small copy of each photo is the way out if it does.
+- **Decrypting photos while scrolling** is no longer a risk: the list shows no photo since T26. Row 15 still checks the scrolling itself.
 - **A paper without a saved script** (explained while the voice server was unreachable) needs the internet, or the phone's own voice, to play from the list. This is F42's behaviour, now visible in one more place.
 - **T18–T21 delete a lot.** They come after both screens work, and each one leaves the tests green.

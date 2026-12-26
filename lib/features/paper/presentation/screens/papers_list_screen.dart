@@ -11,24 +11,26 @@ import '../../../../core/navigation/on_screen_listener.dart';
 import '../../../../core/papers/saved_paper.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/voice/voice_playback_cubit.dart';
 import '../../../../core/voice/voice_playback_state.dart';
-import '../cubit/paper_photo_cubit.dart';
 import '../cubit/papers_list_cubit.dart';
 import '../cubit/papers_list_state.dart';
+import '../models/paper_list_card_view.dart';
 import '../models/paper_player_view.dart';
-import '../models/paper_row_view.dart';
 import '../models/paper_voice_start.dart';
 import '../play_paper_voice.dart';
-import '../widgets/paper_row.dart';
+import '../widgets/paper_list_card.dart';
 import '../widgets/paper_voice_failure_listener.dart';
 import '../widgets/papers_empty_state.dart';
+import '../widgets/papers_list_header.dart';
 import '../widgets/papers_list_message.dart';
 
-const double _listTop = 12;
+const double _headerTop = 12;
+const double _headerSide = 20;
+const double _headerBottom = 6;
+const double _listTop = 16;
 const double _listSide = 16;
-const double _rowGap = 8;
+const double _cardGap = 12;
 const double _navBarClearance = 108;
 const double _messageTop = 72;
 
@@ -36,13 +38,11 @@ class PapersListScreen extends StatefulWidget {
   const PapersListScreen({
     required this.onScan,
     required this.onOpenPaper,
-    required this.createPhotoCubit,
     super.key,
   });
 
   final VoidCallback onScan;
   final Future<bool> Function(String paperId) onOpenPaper;
-  final PaperPhotoCubit Function() createPhotoCubit;
 
   @override
   State<PapersListScreen> createState() => _PapersListScreenState();
@@ -175,82 +175,51 @@ class _PapersListScreenState extends State<PapersListScreen> {
           onAction: () => unawaited(context.read<PapersListCubit>().retry()),
         ),
       ),
-      PapersListReady(:final papers, :final now) => _buildList([
-        if (papers.upcoming.isNotEmpty) ...[
-          _SectionTitle(strings.papersUpcomingTitle, isUpcoming: true),
-          for (final paper in papers.upcoming) _buildRow(paper, now),
+      PapersListReady(:final papers, :final now) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              _headerSide,
+              _headerTop,
+              _headerSide,
+              _headerBottom,
+            ),
+            child: PapersListHeader(count: papers.length),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                _listSide,
+                _listTop,
+                _listSide,
+                _navBarClearance,
+              ),
+              itemCount: papers.length,
+              separatorBuilder: (_, _) => const SizedBox(height: _cardGap),
+              itemBuilder: (_, index) => _buildCard(papers[index], now),
+            ),
+          ),
         ],
-        if (papers.rest.isNotEmpty) ...[
-          if (papers.upcoming.isNotEmpty)
-            _SectionTitle(strings.papersRestTitle),
-          for (final paper in papers.rest) _buildRow(paper, now),
-        ],
-      ]),
+      ),
     };
   }
 
-  Widget _buildList(List<Widget> children) => ListView.separated(
-    padding: const EdgeInsets.fromLTRB(
-      _listSide,
-      _listTop,
-      _listSide,
-      _navBarClearance,
-    ),
-    itemCount: children.length,
-    separatorBuilder: (_, _) => const SizedBox(height: _rowGap),
-    itemBuilder: (_, index) => children[index],
-  );
-
-  Widget _buildRow(SavedPaper paper, DateTime now) {
+  Widget _buildCard(SavedPaper paper, DateTime now) {
     final isPlaying = paper.id == _playingId;
 
-    return BlocProvider<PaperPhotoCubit>(
+    return BlocSelector<
+      VoicePlaybackCubit,
+      VoicePlaybackState,
+      PaperPlayerView?
+    >(
       key: ValueKey(paper.id),
-      create: (_) {
-        final photo = widget.createPhotoCubit();
-        if (paper.encryptedImagePath != null) unawaited(photo.load(paper.id));
-        return photo;
-      },
-      child:
-          BlocSelector<
-            VoicePlaybackCubit,
-            VoicePlaybackState,
-            PaperPlayerView?
-          >(
-            selector: (state) => isPlaying ? PaperPlayerView.of(state) : null,
-            builder: (context, playback) => PaperRow(
-              view: PaperRowView.from(paper, context.strings, now: now),
-              playback: playback,
-              onOpen: () => unawaited(_open(paper)),
-              onPlay: () => _togglePlay(paper),
-            ),
-          ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title, {this.isUpcoming = false});
-
-  final String title;
-  final bool isUpcoming;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-      child: Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: AppTypography.labelMedium.copyWith(
-            fontSize: 13,
-            fontWeight: AppTypography.bold,
-            color: isUpcoming ? colors.warningInk : colors.textSecondary,
-          ),
-        ),
+      selector: (state) => isPlaying ? PaperPlayerView.of(state) : null,
+      builder: (context, playback) => PaperListCard(
+        view: PaperListCardView.from(paper, context.strings, now: now),
+        playback: playback,
+        onOpen: () => unawaited(_open(paper)),
+        onPlay: () => _togglePlay(paper),
       ),
     );
   }

@@ -10,17 +10,16 @@ import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/theme/app_colors.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
-import 'package:war2aty/features/paper/domain/usecases/group_papers_by_date.dart';
-import 'package:war2aty/features/paper/presentation/cubit/paper_photo_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/papers_list_cubit.dart';
 import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
 import 'package:war2aty/features/paper/presentation/widgets/papers_empty_state.dart';
+import 'package:war2aty/features/paper/presentation/widgets/papers_list_header.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
@@ -45,7 +44,6 @@ void main() {
     papers = FakePapersRepository();
     listCubit = PapersListCubit(
       WatchPapers(papers),
-      const GroupPapersByDate(),
       RecordPaperReading(papers),
       speakerThrough(FakeFixedLinePlayer()),
       clock: () => DateTime.utc(2026, 12, 26, 10),
@@ -80,6 +78,7 @@ void main() {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
     bool settle = false,
+    AppColors colors = AppColors.light,
   }) => pumpApp(
     tester,
     MultiBlocProvider(
@@ -93,14 +92,15 @@ void main() {
         valueListenable: onScreen,
         builder: (context, enabled, child) =>
             TickerMode(enabled: enabled, child: child!),
-        child: PapersListScreen(
-          onScan: () => scans++,
-          onOpenPaper: (id) {
-            opened.add(id);
-            return paperClosed.future;
-          },
-          createPhotoCubit: () =>
-              PaperPhotoCubit(LoadPaperImage(FakePaperImageStore(fails: true))),
+        child: AppColorsScope(
+          colors: colors,
+          child: PapersListScreen(
+            onScan: () => scans++,
+            onOpenPaper: (id) {
+              opened.add(id);
+              return paperClosed.future;
+            },
+          ),
         ),
       ),
     ),
@@ -114,6 +114,7 @@ void main() {
     WidgetTester tester, {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
+    AppColors colors = AppColors.light,
   }) {
     reduceMotion(tester);
     return pumpMovingList(
@@ -121,6 +122,7 @@ void main() {
       locale: locale,
       textScaler: textScaler,
       settle: true,
+      colors: colors,
     );
   }
 
@@ -131,7 +133,7 @@ void main() {
   }
 
   void seedTwoPapers() => papers.emit([
-    savedPaperWith(id: 'p1', eventDay: DateTime.utc(2026, 12, 29)),
+    savedPaperWith(eventDay: DateTime.utc(2026, 12, 29)),
     savedPaperWith(id: 'p2', savedAt: DateTime.utc(2026, 10, 28, 9)),
   ]);
 
@@ -151,29 +153,101 @@ void main() {
         pumpList(tester, locale: locale, textScaler: scaler),
   );
 
-  testWidgets('shows both sections with the days left and the saved date', (
+  auditScreenLayout('PapersListScreen, playing', (
+    tester,
+    locale,
+    scaler,
+  ) async {
+    seedTwoPapers();
+    await pumpList(tester, locale: locale, textScaler: scaler);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
+    await settleVoice(tester);
+  });
+
+  testWidgets('a card shows the days left and the day it was saved', (
     tester,
   ) async {
     seedTwoPapers();
     await pumpList(tester);
 
-    expect(find.text(ar.papersUpcomingTitle), findsOneWidget);
-    expect(find.text(ar.papersRestTitle), findsOneWidget);
     expect(find.text('3 أيام'), findsOneWidget);
+    expect(find.text('16/11'), findsOneWidget);
     expect(find.text('28/10'), findsOneWidget);
   });
 
-  testWidgets('hides the section titles that have nothing to separate', (
-    tester,
-  ) async {
+  testWidgets('a card shows the start of the explanation', (tester) async {
     papers.emit([savedPaperWith()]);
     await pumpList(tester);
 
-    expect(find.text(ar.papersUpcomingTitle), findsNothing);
-    expect(find.text(ar.papersRestTitle), findsNothing);
+    expect(find.text('الفقرة الأولى.'), findsOneWidget);
   });
 
-  testWidgets('a row opens its paper', (tester) async {
+  testWidgets('the header counts the papers', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    expect(find.text(ar.navDocuments), findsOneWidget);
+    expect(find.text('مستندين'), findsOneWidget);
+  });
+
+  testWidgets('the empty list has no header', (tester) async {
+    await pumpList(tester);
+
+    expect(find.byType(PapersListHeader), findsNothing);
+  });
+
+  testWidgets('the details link opens the paper', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    await tester.tap(find.text(ar.paperDetailsAction).last);
+
+    expect(opened, ['p2']);
+  });
+
+  testWidgets('listening does not open the paper', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    await tester.tap(find.text(ar.paperListenAction).first);
+    await settleVoice(tester);
+
+    expect(opened, isEmpty);
+    expect(rig.readsStarted, 1);
+  });
+
+  testWidgets('a screen reader finds one button to open and one to listen', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    papers.emit([savedPaperWith(eventDay: DateTime.utc(2026, 12, 29))]);
+    await pumpList(tester);
+
+    final open = find.bySemanticsLabel(
+      'فاتورة كهرباء، 3 أيام، 16/11، ${ar.paperDetailsAction}',
+    );
+    expect(
+      tester.getSemantics(open),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    expect(
+      tester.getSemantics(playButtons()),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    expect(find.bySemanticsLabel(ar.paperDetailsAction), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('the cards follow the high contrast palette', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester, colors: AppColors.highContrast);
+
+    final title = tester.widget<Text>(find.text('فاتورة كهرباء').first);
+    expect(title.style?.color, AppColors.highContrast.ink);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a card opens its paper', (tester) async {
     seedTwoPapers();
     await pumpList(tester);
 
@@ -278,7 +352,7 @@ void main() {
     expect(playButtons(), findsNWidgets(2));
   });
 
-  testWidgets('a reading that ends is recorded and frees the row', (
+  testWidgets('a reading that ends is recorded and frees the card', (
     tester,
   ) async {
     seedTwoPapers();

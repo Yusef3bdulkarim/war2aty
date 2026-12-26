@@ -3,7 +3,6 @@ import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
-import 'package:war2aty/features/paper/domain/usecases/group_papers_by_date.dart';
 import 'package:war2aty/features/paper/presentation/cubit/papers_list_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/papers_list_state.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
@@ -25,7 +24,6 @@ void main() {
     now = DateTime.utc(2026, 12, 26, 10);
     cubit = PapersListCubit(
       WatchPapers(papers),
-      const GroupPapersByDate(),
       RecordPaperReading(papers),
       speakerThrough(lines),
       clock: () => now,
@@ -48,17 +46,16 @@ void main() {
     expect(cubit.state, isA<PapersListLoading>());
   });
 
-  test('lists the saved papers grouped by date', () async {
+  test('keeps the papers newest first, whatever dates they carry', () async {
     papers.emit([
-      savedPaperWith(id: 'undated'),
+      savedPaperWith(id: 'newest'),
       savedPaperWith(id: 'dated', eventDay: DateTime.utc(2026, 12, 29)),
     ]);
 
     await open();
 
     final state = cubit.state as PapersListReady;
-    expect(state.papers.upcoming.single.id, 'dated');
-    expect(state.papers.rest.single.id, 'undated');
+    expect(state.papers.map((paper) => paper.id), ['newest', 'dated']);
   });
 
   test('says aloud that the list is empty when it opens', () async {
@@ -91,7 +88,7 @@ void main() {
     expect(lines.played, isEmpty);
   });
 
-  test('a paper whose day has passed moves down when the list is shown '
+  test('the days left are counted from the day the list is shown '
       'again', () async {
     papers.emit([savedPaperWith(eventDay: DateTime.utc(2026, 12, 26))]);
     await open();
@@ -101,8 +98,7 @@ void main() {
     cubit.shown();
 
     final state = cubit.state as PapersListReady;
-    expect(state.papers.upcoming, isEmpty);
-    expect(state.papers.rest, hasLength(1));
+    expect(state.now, now);
   });
 
   test('a failed read is shown, and trying again reads the list', () async {

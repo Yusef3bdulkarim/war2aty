@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/features/paper/presentation/models/paper_row_view.dart';
+import 'package:war2aty/core/papers/paper_explanation.dart';
+import 'package:war2aty/core/papers/paper_status.dart';
+import 'package:war2aty/core/papers/paper_todo.dart';
+import 'package:war2aty/features/paper/presentation/models/paper_list_card_view.dart';
 
 import '../../../../support/fakes.dart';
 
@@ -19,7 +22,7 @@ void main() {
   };
   for (final MapEntry(key: days, value: words) in wordsByDays.entries) {
     test('a paper due in $days days says «$words»', () {
-      final view = PaperRowView.from(
+      final view = PaperListCardView.from(
         savedPaperWith(eventDay: DateTime.utc(2026, 12, 26 + days)),
         strings,
         now: now,
@@ -30,7 +33,7 @@ void main() {
   }
 
   test('a past date shows no days left, only when the paper was saved', () {
-    final view = PaperRowView.from(
+    final view = PaperListCardView.from(
       savedPaperWith(
         eventDay: DateTime.utc(2026, 12, 20),
         savedAt: DateTime.utc(2026, 10, 28, 9),
@@ -41,5 +44,22 @@ void main() {
 
     expect(view.daysLeft, isNull);
     expect(view.savedOn, '28/10');
+  });
+
+  test('the snippet runs the paragraphs of the explanation together', () {
+    final view = PaperListCardView.from(
+      savedPaperWith(
+        explanation: PaperExplanation(
+          title: 'خطاب من البنك',
+          status: PaperStatus.success,
+          paragraphs: const ['البنك بيطلب منك تروح الفرع.', 'خد البطاقة معاك.'],
+          todo: const PaperTodo(required: true, text: 'روح الفرع'),
+        ),
+      ),
+      strings,
+      now: now,
+    );
+
+    expect(view.snippet, 'البنك بيطلب منك تروح الفرع. خد البطاقة معاك.');
   });
 }

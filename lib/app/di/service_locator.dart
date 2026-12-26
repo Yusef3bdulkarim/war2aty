@@ -184,8 +184,6 @@ import '../../features/onboarding/domain/repositories/onboarding_repository.dart
 import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
 import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
-import '../../features/paper/domain/usecases/group_papers_by_date.dart';
-import '../../features/paper/presentation/cubit/paper_photo_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -865,11 +863,9 @@ void _registerPapers() {
         fresh: fresh,
       ),
     )
-    ..registerFactory<GroupPapersByDate>(GroupPapersByDate.new)
     ..registerFactory<PapersListCubit>(
-      () => PapersListCubit(getIt(), getIt(), getIt(), getIt()),
+      () => PapersListCubit(getIt(), getIt(), getIt()),
     )
-    ..registerFactory<PaperPhotoCubit>(() => PaperPhotoCubit(getIt()))
     ..registerFactory<OpenPhoneDialer>(() => OpenPhoneDialer(getIt()))
     ..registerFactory<PhoneDialerCubit>(() => PhoneDialerCubit(getIt()))
     ..registerFactory<PaperVoiceFailureCubit>(

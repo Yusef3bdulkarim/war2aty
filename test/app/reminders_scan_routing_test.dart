@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     // The user came to photograph a paper *for a reminder*; declining the
     // camera must not strand them on Home.
-    await tester.tap(find.text(ar.actionBack));
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.toString(), AppRoutes.reminders);

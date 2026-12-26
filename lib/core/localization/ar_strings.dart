@@ -568,9 +568,18 @@ final class ArStrings implements AppStrings {
     _ => '$days يوم',
   };
   @override
-  String get papersUpcomingTitle => 'عليها ميعاد';
+  String papersCount(int count) => switch (count) {
+    1 => 'مستند واحد',
+    2 => 'مستندين',
+    _ when count % 100 >= 3 && count % 100 <= 10 => '$count مستندات',
+    _ => '$count مستند',
+  };
   @override
-  String get papersRestTitle => 'الباقي';
+  String get paperListenAction => 'اسمع';
+  @override
+  String get paperStopListeningAction => 'وقّف';
+  @override
+  String get paperDetailsAction => 'التفاصيل';
   @override
   String get paperRowPlayLabel => 'اسمع الشرح';
   @override

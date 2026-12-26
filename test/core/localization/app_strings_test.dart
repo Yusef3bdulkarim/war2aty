@@ -307,8 +307,10 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'homeIntroVideoLabel': (s) => s.homeIntroVideoLabel,
   'homeLastPapersLeft': (s) => s.homeLastPapersLeft(2),
   'paperDaysLeft': (s) => s.paperDaysLeft(3),
-  'papersUpcomingTitle': (s) => s.papersUpcomingTitle,
-  'papersRestTitle': (s) => s.papersRestTitle,
+  'papersCount': (s) => s.papersCount(3),
+  'paperListenAction': (s) => s.paperListenAction,
+  'paperStopListeningAction': (s) => s.paperStopListeningAction,
+  'paperDetailsAction': (s) => s.paperDetailsAction,
   'paperRowPlayLabel': (s) => s.paperRowPlayLabel,
   'paperRowStopLabel': (s) => s.paperRowStopLabel,
   'paperDeleteLabel': (s) => s.paperDeleteLabel,
@@ -405,6 +407,26 @@ void main() {
   // names a control the user cannot find is worse than copy that names none,
   // and these users are the least able to absorb the mismatch, so the
   // quotation is pinned to the label itself rather than to a literal.
+  group('the number of papers agrees with its noun', () {
+    const wordsByCount = {
+      1: 'مستند واحد',
+      2: 'مستندين',
+      3: '3 مستندات',
+      10: '10 مستندات',
+      11: '11 مستند',
+      100: '100 مستند',
+      103: '103 مستندات',
+    };
+    for (final MapEntry(key: count, value: words) in wordsByCount.entries) {
+      test('$count is «$words»', () => expect(ar.papersCount(count), words));
+    }
+
+    test('English has a singular', () {
+      expect(en.papersCount(1), '1 document');
+      expect(en.papersCount(2), '2 documents');
+    });
+  });
+
   group('the reminders empty state points at controls that exist', () {
     test('the hint quotes the header button by its real label', () {
       expect(ar.reminderEmptyScanHint, contains(ar.reminderAddAction));

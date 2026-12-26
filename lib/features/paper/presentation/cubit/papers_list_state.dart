@@ -1,5 +1,6 @@
 import '../../../../core/error/app_failure.dart';
-import '../../domain/usecases/group_papers_by_date.dart';
+import '../../../../core/papers/saved_paper.dart';
+import '../../../../core/utils/list_equality.dart';
 
 sealed class PapersListState {
   const PapersListState();
@@ -14,18 +15,21 @@ final class PapersListEmpty extends PapersListState {
 }
 
 final class PapersListReady extends PapersListState {
-  const PapersListReady({required this.papers, required this.now});
+  PapersListReady({required List<SavedPaper> papers, required this.now})
+    : papers = List.unmodifiable(papers);
 
-  final PapersByDate papers;
+  final List<SavedPaper> papers;
   final DateTime now;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PapersListReady && other.papers == papers && other.now == now;
+      other is PapersListReady &&
+          listEquals(other.papers, papers) &&
+          other.now == now;
 
   @override
-  int get hashCode => Object.hash(papers, now);
+  int get hashCode => Object.hash(Object.hashAll(papers), now);
 }
 
 final class PapersListFailed extends PapersListState {

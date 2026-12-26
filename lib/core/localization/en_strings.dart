@@ -567,9 +567,14 @@ final class EnStrings implements AppStrings {
     _ => '$days days',
   };
   @override
-  String get papersUpcomingTitle => 'With a date';
+  String papersCount(int count) =>
+      count == 1 ? '1 document' : '$count documents';
   @override
-  String get papersRestTitle => 'The rest';
+  String get paperListenAction => 'Listen';
+  @override
+  String get paperStopListeningAction => 'Stop';
+  @override
+  String get paperDetailsAction => 'Details';
   @override
   String get paperRowPlayLabel => 'Play the explanation';
   @override
