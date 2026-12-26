@@ -135,6 +135,7 @@ void main() {
           getCameraPermission: GetCameraPermission(perms),
           requestCameraPermission: RequestCameraPermission(perms),
           openPermissionSettings: OpenPermissionSettings(perms),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         ),
       )
       ..registerFactory<CaptureGateCubit>(

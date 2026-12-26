@@ -140,6 +140,7 @@ void main() {
           getCameraPermission: GetCameraPermission(permissions),
           requestCameraPermission: RequestCameraPermission(permissions),
           openPermissionSettings: OpenPermissionSettings(permissions),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         );
       })
       // The picker is held open (never completes), so navigating into the

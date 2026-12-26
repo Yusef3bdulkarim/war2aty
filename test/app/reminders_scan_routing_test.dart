@@ -27,6 +27,7 @@ import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.
 import 'package:war2aty/features/reminders/presentation/cubit/reminders_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/voice_fakes.dart';
 
 /// F29-T11: «صوّر ورقة» on the empty reminders library opens the capture
 /// flow.
@@ -96,6 +97,7 @@ void main() {
           getCameraPermission: GetCameraPermission(permissions),
           requestCameraPermission: RequestCameraPermission(permissions),
           openPermissionSettings: OpenPermissionSettings(permissions),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         );
       });
 

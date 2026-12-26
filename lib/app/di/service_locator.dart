@@ -559,6 +559,7 @@ void _registerCapture() {
         getCameraPermission: getIt(),
         requestCameraPermission: getIt(),
         openPermissionSettings: getIt(),
+        speakFixedLine: getIt(),
       ),
     )
     // One camera session per viewfinder: the service is created fresh for each

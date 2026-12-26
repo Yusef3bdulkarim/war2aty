@@ -11,6 +11,7 @@ import 'package:war2aty/features/capture/presentation/screens/camera_permission_
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
+import '../../support/voice_fakes.dart';
 
 const _strings = ArStrings();
 
@@ -26,6 +27,7 @@ Future<_Exits> _pumpGate(
     getCameraPermission: GetCameraPermission(repository),
     requestCameraPermission: RequestCameraPermission(repository),
     openPermissionSettings: OpenPermissionSettings(repository),
+    speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
   );
   addTearDown(cubit.close);
 

@@ -1,11 +1,11 @@
 # F41 · Home and مستنداتي
 
-- **Status:** plan written 2026-12-26, approved the same day with all four questions answered. Built; T17 (a voice line's wording) and T24 (the device pass) wait for the owner.
+- **Status:** plan written 2026-12-26, approved the same day with all four questions answered. Built; T24 (the device pass) is left.
 - **Branch:** `feature/home-and-documents`, cut from `develop` at `ed8a107` (the PR #47 merge, so the tree carries F35–F40 and F42).
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 22 / 24
+- **Progress:** 23 / 24
 
 ## Why this feature exists
 
@@ -118,9 +118,11 @@ One PR into `develop`, after the device pass.
 - [x] **T15** The pulse (D5).
 - [x] **T16** The line for the last two papers (Q3).
   - `get-usage` reported `analyze-document`'s limit of 3, which only 1.0.x uses, so the line would have said «فاضلك ورقتين» after the first of five papers. It now also sends `explain_daily_limit` and `explain_remaining_today` (additive; the old fields are unchanged), and the app reads those when they are there. This also corrects «حدود الاستخدام» in Settings, which counted against 3.
-  - **Not deployed yet:** `get-usage` on staging needs the owner's permission. Until then the app falls back to the old numbers. F44 must deploy it to production **before** the new build.
-- [ ] **T17** The camera permission sheet speaks `camera_permission`. The recorded line says the button is «في وسط الشاشة», but the sheet sits at the bottom. The owner approves a wording that is true, it is re-recorded in both voices with F42's tool, and only then is it connected. This replaces F39 D7, which left the sheet silent.
-  - Proposed wording: «محتاجين نفتح الكاميرا علشان تصوّر الورقة. دوس على أول زرار كبير تحت.» The sheet has three buttons at the bottom, and the first is the one that allows the camera. Not connected until it is approved and re-recorded.
+  - **Deployed to staging** (`get-usage` v13) with the owner's permission; production was not touched. F44 must deploy it to production **before** the new build.
+- [x] **T17** The camera permission sheet speaks `camera_permission`. The recorded line says the button is «في وسط الشاشة», but the sheet sits at the bottom. The owner approves a wording that is true, it is re-recorded in both voices with F42's tool, and only then is it connected. This replaces F39 D7, which left the sheet silent.
+  - Approved by the owner and recorded in both voices (5.2 s and 5.5 s) with `generate-fixed-lines.ts`; not heard on a phone yet (row 11).
+  - Spoken once, when the sheet first appears, and silenced by its button, by a granted camera and by leaving.
+  - Proposed wording: «محتاجين نفتح الكاميرا علشان تصوّر الورقة. دوس على أول زرار كبير تحت.» The sheet has three buttons at the bottom, and the first is the one that allows the camera.
 
 ### Phase D: removals
 

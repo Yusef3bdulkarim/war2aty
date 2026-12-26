@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/permissions/permission_service.dart';
+import '../../../../core/voice/usecases/speak_fixed_line.dart';
+import '../../../../core/voice/voice_line.dart';
 import '../../domain/usecases/get_camera_permission.dart';
 import '../../domain/usecases/open_permission_settings.dart';
 import '../../domain/usecases/request_camera_permission.dart';
@@ -17,14 +21,17 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
     required GetCameraPermission getCameraPermission,
     required RequestCameraPermission requestCameraPermission,
     required OpenPermissionSettings openPermissionSettings,
+    required SpeakFixedLine speakFixedLine,
   }) : _getCameraPermission = getCameraPermission,
        _requestCameraPermission = requestCameraPermission,
        _openPermissionSettings = openPermissionSettings,
+       _speakFixedLine = speakFixedLine,
        super(const CameraPermissionChecking());
 
   final GetCameraPermission _getCameraPermission;
   final RequestCameraPermission _requestCameraPermission;
   final OpenPermissionSettings _openPermissionSettings;
+  final SpeakFixedLine _speakFixedLine;
 
   /// Set while the system prompt [allow] fired is still on screen.
   ///
@@ -47,7 +54,7 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
     final result = await _getCameraPermission();
     if (isClosed) return;
 
-    emit(result.fold(_stateFor, _deniedOn));
+    _show(result.fold(_stateFor, _deniedOn));
   }
 
   /// The sheet's primary action.
@@ -60,6 +67,7 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
   /// second one — Android rejects a request made while one is still running.
   Future<void> allow() async {
     if (isClosed || _prompting) return;
+    unawaited(_speakFixedLine.stop());
 
     if (state is CameraPermissionBlocked) {
       await _openPermissionSettings();
@@ -78,6 +86,23 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
     } finally {
       _prompting = false;
     }
+  }
+
+  void _show(CameraPermissionState next) {
+    final startsAsking =
+        state is CameraPermissionChecking && next is! CameraPermissionGranted;
+    emit(next);
+    if (startsAsking) {
+      unawaited(_speakFixedLine(VoiceLine.cameraPermission));
+    } else if (next is CameraPermissionGranted) {
+      unawaited(_speakFixedLine.stop());
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _speakFixedLine.stop();
+    return super.close();
   }
 
   CameraPermissionState _stateFor(PermissionOutcome outcome) =>
