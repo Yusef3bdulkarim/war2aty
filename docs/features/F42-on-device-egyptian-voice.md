@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 14 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 15 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -54,9 +54,21 @@ From [`roadmap-review-2026-12-10.md`](roadmap-review-2026-12-10.md); the owner a
 - **D13. Numbering and order after F42:** Share from WhatsApp is **F45** (F42 is this feature). F41 next, starting with one small task for the «٣ بالليل» card for 15:00 (`paperAppointmentTime`) and the unchecked hour inside `date.text`; then F45; then **F43 after F42**, its narration and «؟» clips voiced with T23's tool in the new voices; then F44 with the privacy rewrite.
 - **D14.** Stale PR #42 (`feature/voice-spine` → `main`) closed without merging; F37 reached `develop` through #43.
 
+### Finishing decisions (owner, 2026-12-26)
+
+- **D15. F42 is finished in one unattended run.** The Sonnet/Opus switching and the context stops are suspended for this feature: one fresh agent per task or small group, one after the other; the main agent reviews, commits and pushes. Nothing waits for the owner; whatever needs their ear or eye is collected in one report at the end.
+- **D16. Tests stay few.** Only the logic that matters is covered; the existing suite runs once at each phase end. The guard-breaking runs of T04–T11 are over.
+- **D17. The default voice is the female one** (`arzcs_female`).
+- **D18. iOS 16 is the minimum**, because `flutter_onnxruntime` needs it. No iOS build is possible on this machine, so iOS stays unchecked.
+- **D19. Gemini Live leaves before the owner has listened** (T28, T29). The branch is not merged until they have, so git brings it back if needed.
+- **D20. The voice picker is built without waiting:** three designs are made, Claude builds the one it recommends, and the owner may still switch to another at the end.
+- **D21. The two lines heard on every paper stop after the user has learned them.** `crop_continue` (with its repeats) and `waiting_reading` are spoken for the first **two** papers explained successfully, then never again. Every other line stays, because a person who cannot read has no other way to learn of a failure or an unsure fact. Done in T24.
+- **T33 is postponed** (proposed 2026-12-26, no objection): it needs ONNX Runtime built from source and the owner's ear. It is not part of finishing F42.
+- Production is not touched; the build is not released before F41 (D11).
+
 ### Still open
 
-- **The voice picker has no design**, and the **default voice** is not chosen. Per CLAUDE.md no UI is written without an approved design. **How it will be settled (owner, 2026-12-10):** when T25 is reached, Claude first makes **three completely different designs** of the voice picker (settings row, the two voices, a short preview of each, the default), the owner picks one, and only then is the UI written. Everything before T25 proceeds without it.
+- Settled by D17 and D20; kept as history. **The voice picker has no design**, and the **default voice** is not chosen. Per CLAUDE.md no UI is written without an approved design. **How it will be settled (owner, 2026-12-10):** when T25 is reached, Claude first makes **three completely different designs** of the voice picker (settings row, the two voices, a short preview of each, the default), the owner picks one, and only then is the UI written. Everything before T25 proceeds without it.
 
 ## Scope fence — not in this feature
 
@@ -68,7 +80,7 @@ From [`roadmap-review-2026-12-10.md`](roadmap-review-2026-12-10.md); the owner a
 
 ## How every task is run
 
-The owner's per-task loop, unchanged from F39+F40:
+**From T15 on, D15 and D16 replace steps 1, 4 and 7.** The owner's per-task loop, unchanged from F39+F40:
 
 1. Implement on **Sonnet 5.5**.
 2. Gate: `dart format .`, `flutter analyze`, the touched tests (full `flutter test` at each phase end), and `deno test` for server tasks — read the counter lines; exit code 0 is not a pass.
@@ -435,7 +447,11 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase C — synthesis on the phone (domain/data, no UI)
 
-- [ ] **T15** `flutter_onnxruntime` 1.10.0 added with justification (latest stable, maintained); R8 keep rule; the Kotlin-incremental workaround only if this machine still needs it.
+- [x] **T15** `flutter_onnxruntime` 1.10.0 added with justification (latest stable, maintained); R8 keep rule; the Kotlin-incremental workaround only if this machine still needs it.
+  - **Why this package:** it is the maintained Flutter binding of ONNX Runtime (MIT, 1.10.0 is the latest stable), and D3 needs the model to run on the phone. It brings ONNX Runtime 1.28.0.
+  - **Release build checked (2026-12-26, arm64 APK, 56.5 MB without the model):** `libonnxruntime.so` is 28.6 MB, R8 kept the `ai.onnxruntime` names, and `check_play_compliance.dart` passed every check (16 KB pages, no new permission).
+  - **The Kotlin-incremental workaround is not needed:** the build finished without it.
+  - **Trap:** `build_release.ps1` stops with a false failure when its stderr is redirected (`*>`), because PowerShell 5.1 turns Flutter's Gradle warning into an error; the APK is complete all the same. It also writes over `build/symbols/<version>/`, so a check build of a published version must have its symbols moved out and the published ones put back, as was done here.
 - [ ] **T16** Domain: `SpeechSynthesizer` interface + `SynthesizedSentence` (samples, per-token durations); `Result` errors as `AppFailure`.
 - [ ] **T17** Data: ONNX implementation, 2 threads, session created once, model from the app's assets (D6).
 - [ ] **T18** Card spans from durations (replaces transcript alignment for this engine); exact by construction.

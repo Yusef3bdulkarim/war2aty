@@ -27,6 +27,8 @@
 ## flutter_tts — uses platform channels + reflection.
 -keep class com.tundralabs.fluttertts.** { *; }
 
+-keep class ai.onnxruntime.** { *; }
+
 ## camera — keeps CameraX / Camera2 interop.
 -keep class io.flutter.plugins.camera.** { *; }
 
