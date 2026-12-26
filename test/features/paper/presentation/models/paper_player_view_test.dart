@@ -5,11 +5,11 @@ import 'package:war2aty/features/paper/presentation/models/paper_player_view.dar
 import 'package:war2aty/features/voice/domain/entities/voice_engine.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
 
-VoiceReadOutcome _outcome({required bool audioSaved}) => VoiceReadOutcome(
-  engine: audioSaved ? VoiceEngine.geminiLive : VoiceEngine.deviceTts,
+VoiceReadOutcome _outcome(VoiceEngine engine) => VoiceReadOutcome(
+  engine: engine,
   duration: const Duration(seconds: 75),
   verified: true,
-  audioSaved: audioSaved,
+  audioSaved: false,
   spans: const [],
 );
 
@@ -140,9 +140,9 @@ void main() {
       expect(view.fill, 1);
     });
 
-    test('a finished read with a saved file offers replay, full', () {
+    test('a page the narrator finished offers replay, full', () {
       final view = PaperPlayerView.of(
-        VoicePlaybackReadFinished(_outcome(audioSaved: true)),
+        VoicePlaybackReadFinished(_outcome(VoiceEngine.onDevice)),
       );
 
       expect(view.action, PaperPlayerAction.replay);
@@ -151,9 +151,9 @@ void main() {
       expect(view.clock, '1:15');
     });
 
-    test('a finished read with no file cannot be replayed', () {
+    test('a page the device voice finished cannot be replayed', () {
       final view = PaperPlayerView.of(
-        VoicePlaybackReadFinished(_outcome(audioSaved: false)),
+        VoicePlaybackReadFinished(_outcome(VoiceEngine.deviceTts)),
       );
 
       expect(view.action, PaperPlayerAction.replay);

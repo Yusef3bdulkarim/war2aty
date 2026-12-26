@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 21 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 22 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -464,8 +464,12 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 - [x] **T19** `ReadPaperAloud` on the new engine: sentence by sentence, first sentence playing while the next is synthesized; cancellation and pause as today.
   - One sentence of lookahead: the next is synthesized while this one is written, so a speed change is heard two sentences later at most. The sink stays at 1.0. Spans grow with every sentence, so a card's end moves until its last sentence is synthesized (**for T26:** its fill can step back).
   - `PcmPlayer.write` now holds a chunk until the whole of it is accepted. `AudioTrack.write` returns early when paused, which would have dropped the rest of a whole-sentence write. **The Kotlin is not compiled or heard yet (T27).**
-  - Until T20, replay of a finished new paper reads the page again. The sink exists only on Android, so on iOS every paper is still read by the device voice. A sentence over 3,000 frames is not cut; nobody has heard one yet.
-- [ ] **T20** Replay re-synthesizes from the saved phonemes (D7); papers saved before F42 keep their audio file.
+  - The sink exists only on Android, so on iOS every paper is still read by the device voice. A sentence over 3,000 frames is not cut; nobody has heard one yet.
+- [x] **T20** Replay re-synthesizes from the saved phonemes (D7); papers saved before F42 keep their audio file.
+  - The script is saved in `papers.speech_script` (schema v5, the wire JSON of §35) **as soon as it is fetched**, so leaving mid-read keeps it. Another version or damaged JSON reads back as no script, and the page is read again from its text.
+  - A replay synthesizes the whole page into an in-memory WAV and plays it on the saved-file player at 1.0. On a new speed the old audio keeps playing until the new page is ready, then swaps at the same place in the same sentence. If that synthesis fails, the player's own speed does it; if a replay cannot start, the page is read aloud normally.
+  - **Fixed on the way:** `just_audio`'s `play()` answers only when the audio pauses or ends, so a resumed replay stayed drawn as paused; and a finished replay kept the player "playing", so seeking back started it by itself. Old audio files gain both fixes.
+  - **For T27:** the WAV through `just_audio`, the swap on a speed change and the wait before a replay starts have not been heard on a phone.
 - [x] **T21** Fallback to the device TTS with the existing announcement (D8).
   - Any failure (speaker, script, empty script, model, a sentence, even mid-page) stops the narrator and the device voice reads the page from the start. `speech-tokens` has 10 s in all, sign-in included.
   - The existing announcement is only `VoiceReadStarted(deviceTts)`: the player shows a pause that cannot be pressed. No line is spoken or written that says the voice changed.

@@ -2,11 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_replay_event.dart';
 import 'package:war2aty/features/voice/domain/usecases/replay_saved_audio.dart';
+import 'package:war2aty/features/voice/domain/usecases/synthesize_page.dart';
 
 import '../../../support/fakes.dart';
+import '../../../support/voice_fakes.dart';
 
 /// F37-T19 · the second phase: replaying a saved reading.
 void main() {
@@ -33,13 +38,20 @@ void main() {
   ];
 
   late FakeSavedAudioPlayer player;
+  late FakeSpeechSynthesizer synthesizer;
+  late FakeNarratorVoiceStore voiceStore;
   late ReplaySavedAudio replay;
   late List<VoiceReplayEvent> events;
   late StreamSubscription<VoiceReplayEvent> subscription;
 
   setUp(() {
     player = FakeSavedAudioPlayer();
-    replay = ReplaySavedAudio(player);
+    synthesizer = FakeSpeechSynthesizer();
+    voiceStore = FakeNarratorVoiceStore();
+    replay = ReplaySavedAudio(
+      player,
+      SynthesizePage(synthesizer, GetNarratorVoice(voiceStore)),
+    );
     events = [];
   });
 
@@ -79,7 +91,10 @@ void main() {
 
       await start();
 
-      expect(events.first, const VoiceReplayReady(Duration(seconds: 42)));
+      expect(
+        events.first,
+        const VoiceReplayReady(Duration(seconds: 42), spans: spans),
+      );
     });
 
     test('a length the player could not determine is still a replay', () async {
@@ -87,7 +102,7 @@ void main() {
 
       await start();
 
-      expect(events, [const VoiceReplayReady(Duration.zero)]);
+      expect(events, [const VoiceReplayReady(Duration.zero, spans: spans)]);
       expect(player.plays, 1);
     });
 
@@ -409,6 +424,101 @@ void main() {
       expect(player.speedCalls, [0.75]);
       await start();
     });
+  });
+
+  group('from a speech script', () {
+    final script = SpeechScript(
+      schemaVersion: '1.0',
+      cards: [
+        SpeechCard(id: 'type', sentences: [fakeSentence(1)]),
+        SpeechCard(id: 'amount', sentences: [fakeSentence(2), fakeSentence(3)]),
+      ],
+    );
+    const pageBytes = 3 * 48000;
+
+    Future<void> startScript() async {
+      subscription = replay.fromScript(script).listen(events.add);
+      await settle();
+    }
+
+    test('plays the whole page in the chosen voice and speed, with exact '
+        'spans and the player at its own pace', () async {
+      voiceStore.voice = NarratorVoice.male;
+      await replay.setSpeed(1.25);
+
+      await startScript();
+
+      expect(synthesizer.tokens, [1, 2, 3]);
+      expect(synthesizer.voices.toSet(), {NarratorVoice.male});
+      expect(synthesizer.speeds.toSet(), {1.25});
+      expect(player.loadedPcm, [(bytes: pageBytes, startAt: Duration.zero)]);
+      expect(player.speedCalls.last, 1);
+      expect(events, [
+        const VoiceReplayReady(
+          Duration(seconds: 3),
+          spans: [
+            SpokenCardSpan(
+              segmentId: 'type',
+              start: Duration.zero,
+              end: Duration(seconds: 1),
+              exact: true,
+            ),
+            SpokenCardSpan(
+              segmentId: 'amount',
+              start: Duration(seconds: 1),
+              end: Duration(seconds: 3),
+              exact: true,
+            ),
+          ],
+        ),
+      ]);
+      expect(player.plays, 1);
+    });
+
+    test('a speed chosen while it is synthesized starts it over', () async {
+      final hold = synthesizer.hold = Completer<void>();
+      await startScript();
+
+      await replay.setSpeed(1.5);
+      hold.complete();
+      await settle();
+
+      expect(synthesizer.speeds, [1, 1.5, 1.5, 1.5]);
+      expect(player.loadedPcm, hasLength(1));
+    });
+
+    test('a speed that cannot be synthesized is left to the player', () async {
+      await startScript();
+      synthesizer.failingToken = 2;
+
+      await replay.setSpeed(1.5);
+
+      expect(player.speedCalls.last, 1.5);
+      expect(events.whereType<VoiceReplayFailed>(), isEmpty);
+      expect(player.stops, 0);
+    });
+
+    test('leaving during a speed change loads nothing more', () async {
+      await startScript();
+      final hold = synthesizer.hold = Completer<void>();
+      final changing = replay.setSpeed(1.5);
+      await settle();
+
+      await subscription.cancel();
+      hold.complete();
+      await changing;
+
+      expect(player.loadedPcm, hasLength(1));
+      expect(player.stops, 1);
+    });
+  });
+
+  test('resuming answers while the audio is still playing', () async {
+    await start();
+    await replay.pause();
+    player.holdPlay = Completer<void>();
+
+    expect(await replay.resume(), isTrue);
   });
 
   group('privacy', () {

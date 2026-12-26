@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/usecases/save_paper_speech_script.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_engine.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_event.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_segment.dart';
 import 'package:war2aty/features/voice/domain/usecases/read_paper_aloud.dart';
 import 'package:war2aty/features/voice/domain/usecases/replay_saved_audio.dart';
+import 'package:war2aty/features/voice/domain/usecases/synthesize_page.dart';
 
 import '../../support/fakes.dart';
 import '../../support/voice_fakes.dart';
@@ -42,6 +45,7 @@ void main() {
   late FakePcmSink sink;
   late FakeDeviceVoiceReader device;
   late FakeSavedAudioPlayer player;
+  late FakePapersRepository papers;
   late VoicePlaybackCubit cubit;
 
   setUp(() {
@@ -50,15 +54,18 @@ void main() {
     sink = FakePcmSink();
     device = FakeDeviceVoiceReader();
     player = FakeSavedAudioPlayer();
+    papers = FakePapersRepository();
+    final narratorVoice = GetNarratorVoice(FakeNarratorVoiceStore());
     cubit = VoicePlaybackCubit(
       ReadPaperAloud(
         scriptSource: scriptSource,
         synthesizer: synthesizer,
-        getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
+        getNarratorVoice: narratorVoice,
         sink: sink,
         deviceReader: device,
       ),
-      ReplaySavedAudio(player),
+      ReplaySavedAudio(player, SynthesizePage(synthesizer, narratorVoice)),
+      SavePaperSpeechScript(papers),
     );
   });
 
@@ -67,6 +74,7 @@ void main() {
     await sink.dispose();
     await device.dispose();
     await player.dispose();
+    await papers.dispose();
   });
 
   /// Lets the use cases' awaits and the fakes' streams settle.
@@ -171,7 +179,19 @@ void main() {
       expect(state.position, const Duration(seconds: 3));
     });
 
-    test('a finished read is replayed by reading the page again', () async {
+    test('the speech script is saved as soon as the voice has it', () async {
+      await read();
+
+      expect(cubit.state, isA<VoicePlaybackStreaming>());
+      expect(papers.savedScripts['paper-1']?.cards.map((card) => card.id), [
+        'type',
+        'amount',
+        'risk',
+      ]);
+    });
+
+    test('a finished read is replayed from its script, not asked for '
+        'again', () async {
       await read();
       await synthesizeEverything();
 
@@ -180,13 +200,13 @@ void main() {
       expect(state.canPause, isFalse);
       expect(state.canSeek, isFalse);
 
-      synthesizer.hold = Completer<void>();
       await cubit.replay();
       await settle();
 
       expect(player.loaded, isEmpty);
-      expect(scriptSource.fetches, 2);
-      expect(cubit.state, isA<VoicePlaybackStreaming>());
+      expect(player.loadedPcm, hasLength(1));
+      expect(scriptSource.fetches, 1);
+      expect(cubit.state, isA<VoicePlaybackFile>());
     });
 
     test('a fallback mid-page forgets the narrator spans', () async {
@@ -505,6 +525,79 @@ void main() {
 
       expect(sink.stops, 1);
       expect(cubit.state, isA<VoicePlaybackFile>());
+    });
+  });
+
+  group('replaying from a saved script', () {
+    final script = SpeechScript(
+      schemaVersion: '1.0',
+      cards: [
+        SpeechCard(id: 'type', sentences: [fakeSentence(1)]),
+        SpeechCard(id: 'amount', sentences: [fakeSentence(2), fakeSentence(3)]),
+      ],
+    );
+
+    Future<void> replayScript() async {
+      await cubit.replayScript(
+        audioId: 'paper-1',
+        segments: segments,
+        script: script,
+      );
+      await settle();
+    }
+
+    test('prepares, then plays the whole page with no request', () async {
+      await replayScript();
+      expect(cubit.state, const VoicePlaybackPreparing());
+
+      await synthesizeEverything();
+
+      final state = cubit.state as VoicePlaybackFile;
+      expect(state.duration, const Duration(seconds: 3));
+      expect(state.spans.map((span) => span.segmentId), ['type', 'amount']);
+      expect(state.segmentId, 'type');
+      expect(scriptSource.fetches, 0);
+    });
+
+    test('a new speed keeps the place, the card and the pause', () async {
+      synthesizer.hold = null;
+      await replayScript();
+      player.tick(const Duration(milliseconds: 1500));
+      await settle();
+      await cubit.pause();
+      synthesizer.sentenceDuration = const Duration(seconds: 2);
+
+      await cubit.setSpeed(ReadingSpeed.slower);
+      await settle();
+
+      final state = cubit.state as VoicePlaybackFile;
+      expect(state.position, const Duration(seconds: 3));
+      expect(state.duration, const Duration(seconds: 6));
+      expect(state.segmentId, 'amount');
+      expect(state.isPaused, isTrue);
+    });
+
+    test('a script that cannot be synthesized is read from the text', () async {
+      synthesizer
+        ..hold = null
+        ..failingToken = 3;
+
+      await replayScript();
+
+      expect(scriptSource.fetches, 1);
+      expect(player.plays, 0);
+      expect(cubit.state, isNot(isA<VoicePlaybackFailed>()));
+    });
+
+    test('leaving while it is synthesized plays nothing', () async {
+      await replayScript();
+
+      await cubit.stop();
+      await synthesizeEverything();
+
+      expect(cubit.state, const VoicePlaybackIdle());
+      expect(synthesizer.tokens, [1]);
+      expect(player.loadedPcm, isEmpty);
     });
   });
 

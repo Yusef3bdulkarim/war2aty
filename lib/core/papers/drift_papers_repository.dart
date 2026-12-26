@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:uuid/uuid.dart';
 
+import '../../features/voice/domain/entities/speech_script.dart';
 import '../../features/voice/domain/entities/voice_read_outcome.dart';
 import '../database/daos/papers_dao.dart';
 import '../error/app_failure.dart';
@@ -14,6 +15,7 @@ import 'paper_read_mapper.dart';
 import 'paper_write_mapper.dart';
 import 'papers_repository.dart';
 import 'saved_paper.dart';
+import 'speech_script_json.dart';
 
 final class DriftPapersRepository implements PapersRepository {
   DriftPapersRepository(
@@ -100,6 +102,19 @@ final class DriftPapersRepository implements PapersRepository {
         audioSaved: outcome.audioSaved,
         spans: paperSpansOf(id, outcome.spans),
       );
+      return const Ok(null);
+    } on Object {
+      return const Err(LocalDatabaseFailure());
+    }
+  }
+
+  @override
+  Future<Result<void, AppFailure>> saveSpeechScript({
+    required String id,
+    required SpeechScript script,
+  }) async {
+    try {
+      await _dao.saveSpeechScript(id: id, json: speechScriptToJson(script));
       return const Ok(null);
     } on Object {
       return const Err(LocalDatabaseFailure());

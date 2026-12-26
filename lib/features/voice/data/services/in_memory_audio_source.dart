@@ -24,10 +24,11 @@ import 'package:just_audio/just_audio.dart';
 /// not built here because the in-memory approach should work on any phone
 /// that can run the rest of the app — it is documented for the next person
 /// who hits a device-specific failure.
-final class EncryptedM4aAudioSource extends StreamAudioSource {
-  EncryptedM4aAudioSource(this._buffer);
+final class InMemoryAudioSource extends StreamAudioSource {
+  InMemoryAudioSource(this._buffer, {required this.contentType});
 
   final Uint8List _buffer;
+  final String contentType;
 
   /// The total byte length of the decrypted audio.
   int get length => _buffer.length;
@@ -41,7 +42,7 @@ final class EncryptedM4aAudioSource extends StreamAudioSource {
       sourceLength: _buffer.length,
       contentLength: effectiveEnd - effectiveStart,
       offset: effectiveStart,
-      contentType: 'audio/mp4',
+      contentType: contentType,
       stream: Stream.value(_buffer.sublist(effectiveStart, effectiveEnd)),
     );
   }

@@ -1,14 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/features/voice/data/services/encrypted_m4a_audio_source.dart';
+import 'package:war2aty/features/voice/data/services/in_memory_audio_source.dart';
 
 void main() {
   final sampleData = Uint8List.fromList(List.generate(100, (i) => i % 256));
 
-  group('EncryptedM4aAudioSource', () {
+  group('InMemoryAudioSource', () {
     test('full request returns all bytes', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request();
 
       final bytes = await _collectBytes(response.stream);
@@ -16,7 +16,7 @@ void main() {
     });
 
     test('full request has correct metadata', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request();
 
       expect(response.sourceLength, 100);
@@ -26,7 +26,7 @@ void main() {
     });
 
     test('range request with start only returns from start to end', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request(50);
 
       final bytes = await _collectBytes(response.stream);
@@ -37,7 +37,7 @@ void main() {
     });
 
     test('range request with start and end returns the slice', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request(10, 30);
 
       final bytes = await _collectBytes(response.stream);
@@ -48,19 +48,22 @@ void main() {
     });
 
     test('content type is audio/mp4', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request();
 
       expect(response.contentType, 'audio/mp4');
     });
 
     test('length getter matches buffer length', () {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       expect(source.length, 100);
     });
 
     test('empty buffer produces a zero-length response', () async {
-      final source = EncryptedM4aAudioSource(Uint8List(0));
+      final source = InMemoryAudioSource(
+        Uint8List(0),
+        contentType: 'audio/mp4',
+      );
       final response = await source.request();
 
       final bytes = await _collectBytes(response.stream);
@@ -71,7 +74,10 @@ void main() {
     });
 
     test('single-byte buffer round-trips', () async {
-      final source = EncryptedM4aAudioSource(Uint8List.fromList([42]));
+      final source = InMemoryAudioSource(
+        Uint8List.fromList([42]),
+        contentType: 'audio/mp4',
+      );
       final response = await source.request();
 
       final bytes = await _collectBytes(response.stream);
@@ -81,7 +87,7 @@ void main() {
     });
 
     test('zero-length range returns empty bytes', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request(50, 50);
 
       final bytes = await _collectBytes(response.stream);
@@ -91,7 +97,7 @@ void main() {
     });
 
     test('stream delivers bytes in a single event', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request(0, 20);
 
       int eventCount = 0;
@@ -100,7 +106,7 @@ void main() {
     });
 
     test('multiple sequential requests are independent', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
 
       final r1 = await source.request(0, 10);
       final r2 = await source.request(90, 100);
@@ -113,7 +119,7 @@ void main() {
     });
 
     test('request at the end of buffer returns remaining bytes', () async {
-      final source = EncryptedM4aAudioSource(sampleData);
+      final source = InMemoryAudioSource(sampleData, contentType: 'audio/mp4');
       final response = await source.request(95);
 
       final bytes = await _collectBytes(response.stream);
@@ -127,7 +133,7 @@ void main() {
         big[i] = i % 256;
       }
 
-      final source = EncryptedM4aAudioSource(big);
+      final source = InMemoryAudioSource(big, contentType: 'audio/mp4');
 
       final fullResp = await source.request();
       expect(fullResp.sourceLength, big.length);

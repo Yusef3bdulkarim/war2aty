@@ -138,21 +138,13 @@ final class VoicePlaybackStreaming extends VoicePlaybackState {
 /// The read is over and the paper was heard to the end.
 ///
 /// Not [VoicePlaybackIdle], because what is left behind decides what the
-/// screen may offer next: [canReplay] is the difference between a paper that
-/// plays again for free, offline, and one that would cost the service another
-/// reading.
+/// screen may offer next: [canReplay].
 final class VoicePlaybackReadFinished extends VoicePlaybackState {
   const VoicePlaybackReadFinished(this.outcome);
 
   final VoiceReadOutcome outcome;
 
-  /// Whether the reading can be replayed from the phone.
-  ///
-  /// False for a device-TTS read, which saves nothing, and false for a Live
-  /// read whose encoder or store failed — the user heard their paper either
-  /// way, which is why this is not derivable from the engine alone.
-  bool get canReplay =>
-      outcome.audioSaved || outcome.engine == VoiceEngine.onDevice;
+  bool get canReplay => outcome.engine == VoiceEngine.onDevice;
 
   @override
   bool operator ==(Object other) =>

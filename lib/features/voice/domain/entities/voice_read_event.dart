@@ -1,4 +1,5 @@
 import '../../../../core/error/app_failure.dart';
+import 'speech_script.dart';
 import 'spoken_card_span.dart';
 import 'voice_engine.dart';
 import 'voice_read_outcome.dart';
@@ -30,6 +31,15 @@ final class VoiceReadStarted extends VoiceReadEvent {
 
   @override
   int get hashCode => engine.hashCode;
+}
+
+final class VoiceReadScriptReady extends VoiceReadEvent {
+  const VoiceReadScriptReady(this.script);
+
+  final SpeechScript script;
+
+  @override
+  String toString() => 'VoiceReadScriptReady($script)';
 }
 
 /// The segment boundaries are now known.

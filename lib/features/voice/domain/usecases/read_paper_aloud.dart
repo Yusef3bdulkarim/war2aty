@@ -19,8 +19,6 @@ import 'build_exact_card_spans.dart';
 import 'build_voice_turn_text.dart';
 import 'spoken_span_timeline.dart';
 
-typedef _CardSentence = ({String cardId, SpeechSentence sentence});
-
 final class ReadPaperAloud {
   ReadPaperAloud({
     required SpeechScriptSource scriptSource,
@@ -132,8 +130,9 @@ final class ReadPaperAloud {
     try {
       if (!await _reserveSpeaker(read)) return null;
 
-      final sentences = await _sentencesToRead(segments);
-      if (sentences == null || read.cancelled) return null;
+      final script = await _scriptToRead(segments);
+      if (script == null || read.cancelled) return null;
+      out.add(VoiceReadScriptReady(script));
 
       positions = _sink.position.listen((position) {
         playback.advanceTo(position);
@@ -145,7 +144,7 @@ final class ReadPaperAloud {
         );
       });
 
-      final finished = await _speak(out, read, playback, sentences);
+      final finished = await _speak(out, read, playback, script);
       if (!finished) return null;
 
       await _drain(read, playback);
@@ -166,18 +165,12 @@ final class ReadPaperAloud {
     }
   }
 
-  Future<List<_CardSentence>?> _sentencesToRead(
-    List<VoiceSegment> segments,
-  ) async {
+  Future<SpeechScript?> _scriptToRead(List<VoiceSegment> segments) async {
     final fetching = _scriptSource.fetch(segments)..ignore();
     if ((await _synthesizer.prepare()).isErr) return null;
 
     return switch (await fetching) {
-      Ok(:final value) when !value.hasNothingToRead => [
-        for (final card in value.cards)
-          for (final sentence in card.sentences)
-            (cardId: card.id, sentence: sentence),
-      ],
+      Ok(:final value) when !value.hasNothingToRead => value,
       _ => null,
     };
   }
@@ -186,8 +179,9 @@ final class ReadPaperAloud {
     StreamController<VoiceReadEvent> out,
     _Read read,
     _Playback playback,
-    List<_CardSentence> sentences,
+    SpeechScript script,
   ) async {
+    final sentences = script.sentencesInOrder;
     final voice = await _getNarratorVoice();
     if (read.cancelled) return false;
 

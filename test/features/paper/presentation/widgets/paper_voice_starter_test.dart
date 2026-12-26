@@ -20,10 +20,12 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dar
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_state.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/widgets/paper_voice_starter.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
+import '../../../../support/voice_fakes.dart';
 import '../../../../support/voice_playback_rig.dart';
 
 const _ar = ArStrings();
@@ -155,6 +157,28 @@ void main() {
     expect(rig.readsStarted, 0);
     final state = rig.cubit.state as VoicePlaybackFile;
     expect(state.spans, spans);
+  });
+
+  testWidgets('an opened paper with a speech script replays it, asking for '
+      'nothing', (tester) async {
+    await pumpStarter(tester, fresh: false);
+    screenCubit.start();
+    papers.emitPaper(
+      savedPaperWith(
+        speechScript: SpeechScript(
+          schemaVersion: '1.0',
+          cards: [
+            SpeechCard(id: 'explain', sentences: [fakeSentence(1)]),
+          ],
+        ),
+      ),
+    );
+    await settle(tester);
+    await finishRead(tester);
+
+    expect(rig.readsStarted, 0);
+    expect(rig.replaysLoaded, isEmpty);
+    expect(rig.cubit.state, isA<VoicePlaybackFile>());
   });
 
   testWidgets('an opened paper without a saved reading is read again', (

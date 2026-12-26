@@ -83,6 +83,7 @@ import '../../core/papers/usecases/delete_paper.dart';
 import '../../core/papers/usecases/load_paper_image.dart';
 import '../../core/papers/usecases/record_paper_reading.dart';
 import '../../core/papers/usecases/save_paper.dart';
+import '../../core/papers/usecases/save_paper_speech_script.dart';
 import '../../core/papers/usecases/watch_paper.dart';
 import '../../core/papers/usecases/watch_papers.dart';
 import '../../core/permissions/notification_permission_repository.dart';
@@ -252,6 +253,7 @@ import '../../features/voice/domain/usecases/build_voice_turn_text.dart';
 import '../../features/voice/domain/usecases/normalise_arabic_for_diff.dart';
 import '../../features/voice/domain/usecases/read_paper_aloud.dart';
 import '../../features/voice/domain/usecases/replay_saved_audio.dart';
+import '../../features/voice/domain/usecases/synthesize_page.dart';
 import '../../features/voice/domain/usecases/verify_verbatim_read.dart';
 import '../launch_status.dart';
 import '../notifications/reminder_notification_taps.dart';
@@ -1039,12 +1041,17 @@ void _registerVoice() {
     ..registerFactory<GetNarratorVoice>(() => GetNarratorVoice(getIt()))
     ..registerFactory<SetNarratorVoice>(() => SetNarratorVoice(getIt()))
     ..registerFactory<BuildExactCardSpans>(BuildExactCardSpans.new)
-    ..registerFactory<ReplaySavedAudio>(() => ReplaySavedAudio(getIt()))
+    ..registerFactory<ReplaySavedAudio>(
+      () => ReplaySavedAudio(getIt(), getIt()),
+    )
+    ..registerFactory<SynthesizePage>(
+      () => SynthesizePage(getIt(), getIt(), getIt()),
+    )
     ..registerFactory<SpeakFixedLine>(() => SpeakFixedLine(getIt()))
     ..registerFactory<RemindWithFixedLine>(() => RemindWithFixedLine(getIt()))
     // One per screen that plays a paper, like `AudioReaderCubit` above.
     ..registerFactory<VoicePlaybackCubit>(
-      () => VoicePlaybackCubit(getIt(), getIt()),
+      () => VoicePlaybackCubit(getIt(), getIt(), getIt()),
     );
 }
 
@@ -1057,6 +1064,9 @@ void _registerPapers() {
     )
     ..registerFactory<SavePaper>(() => SavePaper(getIt(), getIt()))
     ..registerFactory<RecordPaperReading>(() => RecordPaperReading(getIt()))
+    ..registerFactory<SavePaperSpeechScript>(
+      () => SavePaperSpeechScript(getIt()),
+    )
     ..registerFactory<WatchPapers>(() => WatchPapers(getIt()))
     ..registerFactory<WatchPaper>(() => WatchPaper(getIt()))
     ..registerFactory<DeletePaper>(() => DeletePaper(getIt()))

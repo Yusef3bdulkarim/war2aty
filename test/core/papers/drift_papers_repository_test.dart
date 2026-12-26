@@ -13,6 +13,7 @@ import 'package:war2aty/core/papers/paper_todo.dart';
 import 'package:war2aty/core/papers/saved_paper.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/voice/encrypted_audio_store.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_engine.dart';
 import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
@@ -240,6 +241,46 @@ void main() {
     });
   });
 
+  group('saveSpeechScript', () {
+    const script = SpeechScript(
+      schemaVersion: '1.0',
+      cards: [
+        SpeechCard(
+          id: 'explain',
+          sentences: [
+            SpeechSentence(tokens: [1, 40, 2], stress: [0, 2, 0]),
+            SpeechSentence(tokens: [1, 7, 83, 2], stress: [0, 1, 0, 0]),
+          ],
+        ),
+        SpeechCard(id: 'todo', sentences: []),
+      ],
+    );
+
+    test('the paper comes back with the script it was saved with', () async {
+      await repository.insertPaper(
+        outcome: _outcome(),
+        photographedAt: DateTime(2026, 11, 16, 9),
+      );
+
+      final outcome = await repository.saveSpeechScript(
+        id: 'p1',
+        script: script,
+      );
+
+      expect(outcome, const Ok<void, AppFailure>(null));
+      final paper = (await repository.watchPaper('p1').first).valueOrNull!;
+      expect(paper.speechScript, script);
+    });
+
+    test('turns a database error into a LocalDatabaseFailure', () async {
+      final failing = DriftPapersRepository(_ThrowingDao(db), images, audio);
+
+      final outcome = await failing.saveSpeechScript(id: 'p1', script: script);
+
+      expect(outcome, const Err<void, AppFailure>(LocalDatabaseFailure()));
+    });
+  });
+
   group('watchPapers', () {
     test('emits an empty list when nothing has been saved', () async {
       final result = await repository.watchPapers().first;
@@ -332,6 +373,10 @@ final class _ThrowingDao extends PapersDao {
 
   @override
   Future<void> insertPaper(PaperWrite write) =>
+      Future<void>.error(StateError('disk is on fire'));
+
+  @override
+  Future<void> saveSpeechScript({required String id, required String json}) =>
       Future<void>.error(StateError('disk is on fire'));
 
   @override

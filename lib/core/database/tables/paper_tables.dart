@@ -38,6 +38,7 @@ class Papers extends Table {
   BoolColumn get audioSaved => boolean().withDefault(const Constant(false))();
   BoolColumn get audioVerified => boolean().nullable()();
   IntColumn get audioDurationMs => integer().nullable()();
+  TextColumn get speechScript => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

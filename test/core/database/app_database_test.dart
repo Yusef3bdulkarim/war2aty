@@ -13,8 +13,8 @@ void main() {
   setUp(() => db = memoryDatabase());
   tearDown(() => db.close());
 
-  test('schema is at version 4', () {
-    expect(db.schemaVersion, 4);
+  test('schema is at version 5', () {
+    expect(db.schemaVersion, 5);
   });
 
   test('foreign keys are enforced once the database is open', () async {
@@ -150,6 +150,18 @@ void main() {
     });
   });
 
+  test('migration from v4 keeps the papers and gives them an empty speech '
+      'script', () async {
+    final upgraded = AppDatabase(_versionFourDatabase());
+    addTearDown(upgraded.close);
+
+    final paper = await upgraded.select(upgraded.papers).getSingle();
+
+    expect(paper.id, 'paper-1');
+    expect(paper.audioSaved, isTrue);
+    expect(paper.speechScript, isNull);
+  });
+
   group('app_settings', () {
     test('getSetting returns null for an unknown key', () async {
       expect(await db.getSetting('locale'), isNull);
@@ -170,6 +182,36 @@ void main() {
 
 /// A database carrying the v1 schema and one row of v1 data, so opening
 /// [AppDatabase] over it runs the real 1 → 3 upgrade.
+QueryExecutor _versionFourDatabase() {
+  return NativeDatabase.memory(
+    setup: (raw) {
+      raw
+        ..execute(
+          'CREATE TABLE papers ('
+          'id TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, '
+          'todo_required INTEGER NOT NULL, todo_text TEXT NOT NULL, '
+          'date_day INTEGER, date_minute_of_day INTEGER, date_text TEXT, '
+          'caution_text TEXT, contact_name TEXT, contact_phone TEXT, '
+          'place_text TEXT, photographed_at INTEGER NOT NULL, '
+          'saved_at INTEGER NOT NULL, encrypted_image_path TEXT, '
+          'event_day INTEGER, event_minute_of_day INTEGER, '
+          'session_id TEXT NOT NULL, explain_schema_version TEXT NOT NULL, '
+          'voice_engine TEXT, audio_saved INTEGER NOT NULL DEFAULT 0, '
+          'audio_verified INTEGER, audio_duration_ms INTEGER, '
+          'PRIMARY KEY (id))',
+        )
+        ..execute(
+          'INSERT INTO papers (id, title, status, todo_required, todo_text, '
+          'photographed_at, saved_at, session_id, explain_schema_version, '
+          'voice_engine, audio_saved) VALUES '
+          "('paper-1', 'فاتورة كهرباء', 'success', 1, 'ادفعها', 0, 0, "
+          "'s1', '1.0', 'geminiLive', 1)",
+        )
+        ..execute('PRAGMA user_version = 4');
+    },
+  );
+}
+
 QueryExecutor _versionOneDatabase() {
   return NativeDatabase.memory(
     setup: (raw) {

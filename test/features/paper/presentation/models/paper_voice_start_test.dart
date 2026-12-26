@@ -7,6 +7,7 @@ import 'package:war2aty/core/papers/paper_place.dart';
 import 'package:war2aty/core/papers/paper_status.dart';
 import 'package:war2aty/core/papers/paper_todo.dart';
 import 'package:war2aty/features/paper/presentation/models/paper_voice_start.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
 
 import '../../../../support/fakes.dart';
@@ -26,6 +27,18 @@ void main() {
       exact: false,
     ),
   ];
+
+  const script = SpeechScript(
+    schemaVersion: '1.0',
+    cards: [
+      SpeechCard(
+        id: 'explain',
+        sentences: [
+          SpeechSentence(tokens: [1, 9, 2], stress: [0, 1, 0]),
+        ],
+      ),
+    ],
+  );
 
   group('a fresh paper', () {
     test('is read aloud from the start under its own id', () {
@@ -58,6 +71,25 @@ void main() {
       final start = PaperVoiceStart.of(paper, fresh: false);
 
       expect(start, const ReplaySavedReading(audioId: 'p-saved', spans: spans));
+    });
+
+    test('with a speech script is replayed from it', () {
+      final paper = savedPaperWith(id: 'p-script', speechScript: script);
+
+      final start = PaperVoiceStart.of(paper, fresh: false);
+
+      expect((start as ReplaySpeechScript).audioId, 'p-script');
+      expect(start.script, script);
+      expect(start.segments.map((segment) => segment.id), ['explain', 'todo']);
+    });
+
+    test('with a saved reading keeps its file', () {
+      final paper = savedPaperWith(audioSaved: true, speechScript: script);
+
+      expect(
+        PaperVoiceStart.of(paper, fresh: false),
+        isA<ReplaySavedReading>(),
+      );
     });
 
     test('without a saved reading is read aloud again', () {

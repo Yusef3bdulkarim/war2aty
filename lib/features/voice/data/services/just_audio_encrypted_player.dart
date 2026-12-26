@@ -1,16 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:just_audio/just_audio.dart';
 
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/voice/encrypted_audio_store.dart';
+import '../../domain/entities/pcm_format.dart';
 import '../../domain/services/saved_audio_player.dart';
-import 'encrypted_m4a_audio_source.dart';
+import 'in_memory_audio_source.dart';
+import 'wav_file.dart';
 
 /// Replays an encrypted `.m4a` from the [EncryptedAudioStore] via `just_audio`
 /// (F37-T16).
 ///
 /// The audio is decrypted into an in-memory buffer and served to
-/// `just_audio`'s platform player through [EncryptedM4aAudioSource], so the
+/// `just_audio`'s platform player through [InMemoryAudioSource], so the
 /// full file never touches disk in plaintext. Seek is supported because the
 /// source handles arbitrary range requests from the buffer.
 ///
@@ -39,18 +43,38 @@ final class JustAudioEncryptedPlayer implements SavedAudioPlayer {
   Future<Result<Duration, AppFailure>> load(String id) async {
     final result = await _store.load(id);
     return result.when(
-      ok: (bytes) async {
-        try {
-          final source = EncryptedM4aAudioSource(bytes);
-          final duration = await _player.setAudioSource(source);
-          _loaded = true;
-          return Ok(duration ?? Duration.zero);
-        } on Object {
-          return const Err(AudioPlaybackFailure());
-        }
-      },
+      ok: (bytes) => _prepare(
+        InMemoryAudioSource(bytes, contentType: 'audio/mp4'),
+        startAt: Duration.zero,
+      ),
       err: (failure) async => Err(failure),
     );
+  }
+
+  @override
+  Future<Result<void, AppFailure>> loadPcm(
+    Uint8List pcm,
+    PcmFormat format, {
+    Duration startAt = Duration.zero,
+  }) => _prepare(
+    InMemoryAudioSource(wavFileOf(pcm, format), contentType: 'audio/wav'),
+    startAt: startAt,
+  );
+
+  Future<Result<Duration, AppFailure>> _prepare(
+    AudioSource source, {
+    required Duration startAt,
+  }) async {
+    try {
+      final duration = await _player.setAudioSource(
+        source,
+        initialPosition: startAt,
+      );
+      _loaded = true;
+      return Ok(duration ?? Duration.zero);
+    } on Object {
+      return const Err(AudioPlaybackFailure());
+    }
   }
 
   /// Whether [load] has completed successfully.
