@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 1 / 24
+- **Progress:** 2 / 24
 
 ## Why this feature exists
 
@@ -80,7 +80,11 @@ One PR into `develop`, after the device pass.
 
 - [x] **T01** «٣ بالليل» for 15:00. `paperAppointmentTime` in `ar_strings.dart` knows only الصبح and بالليل; give it D1's four parts of the day. English already uses AM/PM and does not change. *Test:* 15:00 is «الساعة 3 العصر», plus the hours at each boundary (0, 4, 5, 11, 12, 14, 15, 17, 18).
   - Midnight changes too: it was «12 الصبح» on the card while the server says «بالليل». An old test held the wrong word and was corrected.
-- [ ] **T02** Server: the hour in the date card. (a) An hour written in `date.text` must agree with the grounded `time`, or be printed in the reading when there is no `time`; otherwise the text is rebuilt, as a wrong day already is. (b) An hour printed the 12-hour way («3:00 م», «3 مساءً», «3 العصر») supports `15:00`. The change stays in the explain path, because `isTimeSupported` is shared with `analyze-document`. Deploy to staging. *Test:* one per case, including a morning hour that must not support an afternoon one.
+- [x] **T02** Server: the hour in the date card. (a) An hour written in `date.text` must agree with the grounded `time`, or be printed in the reading when there is no `time`; otherwise the text is rebuilt, as a wrong day already is. (b) An hour printed the 12-hour way («3:00 م», «3 مساءً», «3 العصر») supports `15:00`. The change stays in the explain path, because `isTimeSupported` is shared with `analyze-document`. Deploy to staging. *Test:* one per case, including a morning hour that must not support an afternoon one.
+  - `printed-clock.ts` reads the hours a text states: digits with minutes, a part of the day, or «الساعة» before them. Hours written in words («الساعة تلاتة») are not checked, like amounts in words.
+  - An hour printed with no part of the day («3:00», «الساعة 3») still does not support 15:00: the paper does not say which half of the day it is, so the card leaves the hour out and the text keeps the paper's own words.
+  - An hour in the text that is printed anywhere on the paper stands, so «من ١٠ لحد ١٢» survives.
+  - `deno test`: 1327 passed, 0 failed, 83 ignored (they need the local stack). **Not deployed yet**: staging waits for the owner's permission, as in F42.
 - [ ] **T03** "Delete all" deletes the papers. `SettingsCubit` and `DeleteAllAppData` call `DeleteAllPapers`, which also removes the photos and the saved audio. The Settings screen does not change. *Test:* both actions leave no paper behind, and a failure is still reported.
 
 ### Phase A: what both screens need

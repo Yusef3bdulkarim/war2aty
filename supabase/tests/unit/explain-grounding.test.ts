@@ -273,6 +273,73 @@ Deno.test("a date text that agrees with the grounded date keeps its own words", 
   assertEquals(report.dateTextsRebuilt, 0);
 });
 
+for (
+  const printed of ["3:00 م", "٣:٠٠ مساءً", "3 العصر", "الساعة:3 عصراً", "3:00 PM", "15:00"]
+) {
+  Deno.test(`15:00 stands on a paper that prints «${printed}»`, () => {
+    const { explanation } = ground(
+      { date: { date: "2026-11-20", time: "15:00", text: "الاجتماع ٢٠ نوفمبر الساعة ٣ العصر" } },
+      `اجتماع يوم 20/11/2026 ${printed}\nللاستفسار ٠٤٥٣٣١٢٢٤٤`,
+    );
+    assertEquals(explanation.date, {
+      date: "2026-11-20",
+      time: "15:00",
+      text: "الاجتماع ٢٠ نوفمبر الساعة ٣ العصر",
+    });
+    assertEquals(explanation.status, "success");
+  });
+}
+
+for (const printed of ["3:00 ص", "3:00 صباحاً", "الساعة 3", "3:00", "13:00"]) {
+  Deno.test(`15:00 is dropped on a paper that prints «${printed}»`, () => {
+    const { explanation, report } = ground(
+      { date: { date: "2026-11-20", time: "15:00", text: "الاجتماع ٢٠ نوفمبر" } },
+      `اجتماع يوم 20/11/2026 ${printed}`,
+    );
+    assertEquals(explanation.date?.time, null);
+    assertEquals(report.ungroundedTimes, 1);
+  });
+}
+
+Deno.test("an hour in the date text goes with the time that was dropped", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: "18:00", text: "الاجتماع ٢٠ نوفمبر الساعة ٦ بالليل" },
+  });
+  assertEquals(explanation.date?.text, "٢٠ نوفمبر ٢٠٢٦");
+});
+
+Deno.test("an hour in the date text that contradicts the grounded time is rebuilt from it", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: "10:00", text: "الاجتماع ٢٠ نوفمبر الساعة ١٠ بالليل" },
+  });
+  assertEquals(explanation.date?.text, "٢٠ نوفمبر ٢٠٢٦ الساعة ١٠ الصبح");
+});
+
+Deno.test("an hour the page does not print is removed even when the model gave no time", () => {
+  const { explanation } = ground({
+    date: { date: "2026-11-20", time: null, text: "الاجتماع ٢٠ نوفمبر الساعة ٤" },
+  });
+  assertEquals(explanation.date?.text, "٢٠ نوفمبر ٢٠٢٦");
+});
+
+Deno.test("the end of a printed time range keeps the date text as written", () => {
+  const text = "الاجتماع ٢٠ نوفمبر من الساعة ١٠ الصبح لحد الساعة ١٢ الضهر";
+  const { explanation } = ground(
+    { date: { date: "2026-11-20", time: "10:00", text } },
+    "اجتماع 20/11/2026 من 10:00 ص الى 12:00 م",
+  );
+  assertEquals(explanation.date?.text, text);
+});
+
+Deno.test("a day before a month whose name starts like an evening mark is not an hour", () => {
+  const text = "آخر ميعاد ٢٠ مارس ٢٠٢٧";
+  const { explanation } = ground(
+    { date: { date: "2027-03-20", time: null, text } },
+    "آخر ميعاد 20/3/2027",
+  );
+  assertEquals(explanation.date?.text, text);
+});
+
 Deno.test("a malformed date is dropped, not repaired", () => {
   const { explanation } = ground({ date: { date: "next Tuesday", time: null, text: "x" } });
   assertEquals(explanation.date, null);

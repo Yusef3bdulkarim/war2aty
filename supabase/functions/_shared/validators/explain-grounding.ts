@@ -20,7 +20,7 @@
  *    on.
  *
  * The checks are the v2 pipeline's own: `isIdentifierVerified`, `isNumberVerified`,
- * `isDateTraceable` and `isTimeSupported`, over `text-matching`'s digit folding.
+ * `isDateTraceable` and `isTimePrinted`, over `text-matching`'s digit folding.
  * Nothing here re-implements them. They take a `VerificationSources`, whose
  * candidates are empty here: the image path has no on-device extractor, so the
  * reading is the only source (and §33.4 says exactly that).
@@ -50,7 +50,7 @@ import {
   type ModelExplainStatus,
   type ModelExplanation,
 } from "../schemas/explain-output.schema.ts";
-import { isDateTraceable, isTimeSupported, isWellFormedDate } from "./date-validator.ts";
+import { isDateTraceable, isWellFormedDate } from "./date-validator.ts";
 import {
   isIdentifierVerified,
   isNumberVerified,
@@ -62,6 +62,7 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
+import { isTimePrinted, statesUnprintedTime } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
 /** §33.6: `partial` is the server's word, so the grounded status is wider than the model's. */
@@ -392,7 +393,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
     } else {
       // A time the page does not print is dropped alone; the date itself stands.
       let time = date.time;
-      if (time !== null && !isTimeSupported(time, sources)) {
+      if (time !== null && !isTimePrinted(time, reading)) {
         ungroundedTimes++;
         time = null;
       }
@@ -400,7 +401,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
       if (!carriesDate(text)) {
         text = rebuiltDateText(text, date.date, time);
         dateTextsRebuilt++;
-      } else if (contradictsDate(text, date.date)) {
+      } else if (contradictsDate(text, date.date) || statesUnprintedTime(text, time, reading)) {
         text = rebuiltDateText("", date.date, time);
         dateTextsRebuilt++;
       }
