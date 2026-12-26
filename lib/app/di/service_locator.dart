@@ -1099,7 +1099,7 @@ void _registerSettings() {
   // `SetHideSensitiveNotificationDetails` `_registerReminders` already
   // registered (F09-T14) — Settings is their first UI.
   // F11-T11. `AppSettingsRepository`/`DeleteAllAppData` are new here;
-  // `DeleteAllDocuments`/`DeleteAllReminders` reuse what `_registerSavedPapers`
+  // `DeleteAllPapers`/`DeleteAllReminders` reuse what `_registerPapers`
   // and `_registerReminders` already registered.
   // F11-T12. Reuses `GetDailyUsage` `_registerLaunch` already registered
   // (next to `WatchDailyUsage`). `GetAppVersion` is new here, over the same
@@ -1123,7 +1123,7 @@ void _registerSettings() {
         openNotificationSettings: getIt(),
         getHideSensitiveNotificationDetails: getIt(),
         setHideSensitiveNotificationDetails: getIt(),
-        deleteAllDocuments: getIt(),
+        deleteAllPapers: getIt(),
         deleteAllReminders: getIt(),
         getDailyUsage: getIt(),
         getAppVersion: getIt(),

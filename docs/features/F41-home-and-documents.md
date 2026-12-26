@@ -5,7 +5,7 @@
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 2 / 24
+- **Progress:** 3 / 24
 
 ## Why this feature exists
 
@@ -85,7 +85,9 @@ One PR into `develop`, after the device pass.
   - An hour printed with no part of the day («3:00», «الساعة 3») still does not support 15:00: the paper does not say which half of the day it is, so the card leaves the hour out and the text keeps the paper's own words.
   - An hour in the text that is printed anywhere on the paper stands, so «من ١٠ لحد ١٢» survives.
   - `deno test`: 1327 passed, 0 failed, 83 ignored (they need the local stack). **Not deployed yet**: staging waits for the owner's permission, as in F42.
-- [ ] **T03** "Delete all" deletes the papers. `SettingsCubit` and `DeleteAllAppData` call `DeleteAllPapers`, which also removes the photos and the saved audio. The Settings screen does not change. *Test:* both actions leave no paper behind, and a failure is still reported.
+- [x] **T03** "Delete all" deletes the papers. `SettingsCubit` and `DeleteAllAppData` call `DeleteAllPapers`, which also removes the photos and the saved audio. The Settings screen does not change. *Test:* both actions leave no paper behind, and a failure is still reported.
+  - `DeleteAllDocuments` has no caller left; T20 removes it. The old tables have been empty since v4, so nothing is left behind by not calling it.
+  - **For T12:** the photo and audio stores hide a file that could not be deleted, so a delete can be reported as done with the encrypted file still there. T12 makes them report it, for one paper and for all of them.
 
 ### Phase A: what both screens need
 

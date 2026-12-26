@@ -21,7 +21,6 @@ import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
@@ -33,6 +32,7 @@ import 'package:war2aty/core/localization/en_strings.dart';
 import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
+import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -186,7 +186,7 @@ void main() {
           status: PermissionOutcome.denied,
         );
         final notificationPrivacyStore = FakeNotificationPrivacyStore();
-        final documentsRepository = FakeDocumentsRepository();
+        final papersRepository = FakePapersRepository();
         final remindersRepository = FakeRemindersRepository();
         final reminderScheduler = FakeReminderScheduler();
         final settingsRepository = FakeAppSettingsRepository();
@@ -206,13 +206,13 @@ void main() {
               GetHideSensitiveNotificationDetails(notificationPrivacyStore),
           setHideSensitiveNotificationDetails:
               SetHideSensitiveNotificationDetails(notificationPrivacyStore),
-          deleteAllDocuments: DeleteAllDocuments(documentsRepository),
+          deleteAllPapers: DeleteAllPapers(papersRepository),
           deleteAllReminders: DeleteAllReminders(
             remindersRepository,
             reminderScheduler,
           ),
           deleteAllAppData: DeleteAllAppData(
-            DeleteAllDocuments(documentsRepository),
+            DeleteAllPapers(papersRepository),
             DeleteAllReminders(remindersRepository, reminderScheduler),
             settingsRepository,
           ),

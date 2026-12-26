@@ -15,7 +15,6 @@ import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
 import 'package:war2aty/core/error/app_failure.dart';
@@ -29,6 +28,7 @@ import 'package:war2aty/core/localization/en_strings.dart';
 import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
+import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -71,7 +71,7 @@ void main() {
   late FakeCameraPermissionRepository cameraPermissionRepo;
   late FakeNotificationPermissionRepository notificationPermissionRepo;
   late FakeNotificationPrivacyStore notificationPrivacyStore;
-  late FakeDocumentsRepository documentsRepository;
+  late FakePapersRepository papersRepository;
   late FakeRemindersRepository remindersRepository;
   late FakeReminderScheduler reminderScheduler;
   late FakeAppSettingsRepository settingsRepository;
@@ -100,7 +100,7 @@ void main() {
     );
     notificationPermissionRepo = FakeNotificationPermissionRepository();
     notificationPrivacyStore = FakeNotificationPrivacyStore();
-    documentsRepository = FakeDocumentsRepository();
+    papersRepository = FakePapersRepository();
     remindersRepository = FakeRemindersRepository();
     reminderScheduler = FakeReminderScheduler();
     settingsRepository = FakeAppSettingsRepository();
@@ -123,13 +123,13 @@ void main() {
       setHideSensitiveNotificationDetails: SetHideSensitiveNotificationDetails(
         notificationPrivacyStore,
       ),
-      deleteAllDocuments: DeleteAllDocuments(documentsRepository),
+      deleteAllPapers: DeleteAllPapers(papersRepository),
       deleteAllReminders: DeleteAllReminders(
         remindersRepository,
         reminderScheduler,
       ),
       deleteAllAppData: DeleteAllAppData(
-        DeleteAllDocuments(documentsRepository),
+        DeleteAllPapers(papersRepository),
         DeleteAllReminders(remindersRepository, reminderScheduler),
         settingsRepository,
       ),
@@ -738,7 +738,7 @@ void main() {
       await tester.tap(find.text(ar.actionCancel));
       await tester.pumpAndSettle();
 
-      expect(documentsRepository.deleteAllCalled, isFalse);
+      expect(papersRepository.deleteAllCalled, isFalse);
     });
 
     testWidgets('confirming deletes and shows a success snackbar', (
@@ -752,12 +752,12 @@ void main() {
       await tester.tap(find.text(ar.settingsDeleteAllConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(documentsRepository.deleteAllCalled, isTrue);
+      expect(papersRepository.deleteAllCalled, isTrue);
       expect(find.text(ar.settingsDeleteAllDocumentsSuccess), findsOneWidget);
     });
 
     testWidgets('a failure shows an error snackbar', (tester) async {
-      documentsRepository.deleteAllOutcome = const Err(LocalDatabaseFailure());
+      papersRepository.deleteAllOutcome = const Err(LocalDatabaseFailure());
       await pumpScreen(tester);
 
       await tester.ensureVisible(find.text(ar.settingsDeleteAllDocumentsLabel));
@@ -810,7 +810,7 @@ void main() {
       await tester.tap(find.text(ar.settingsDeleteAllConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(documentsRepository.deleteAllCalled, isTrue);
+      expect(papersRepository.deleteAllCalled, isTrue);
       expect(remindersRepository.deleteAllCalled, isTrue);
       expect(settingsRepository.clearCalled, isTrue);
       expect(find.text(ar.settingsDeleteAllAppDataSuccess), findsOneWidget);
