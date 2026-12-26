@@ -48,7 +48,7 @@ final class ExplainAndSavePaper {
         return Err(failure);
     }
 
-    _preparePaperReading.loadNarrator().ignore();
+    _preparePaperReading.wakeNarrator().ignore();
     final explained = await _explainPaper(resized);
     final ExplainOutcome outcome;
     switch (explained) {

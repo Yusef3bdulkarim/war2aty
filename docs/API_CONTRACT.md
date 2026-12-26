@@ -1559,3 +1559,6 @@ paper carries a warning is already something about the paper.
    one this build's model reads is asked for again from its saved text, never fed
    to the model.
 6. **Never log** `text`, `tokens` or `stress`, and keep them out of error reports.
+7. **Wake the function when a paper starts being explained**, with a page of one word. A function that has been idle
+   needs about 3 s for its first answer and about 1.1 s after that (staging, 2026-12-26), and the wake-up is over
+   long before the explanation arrives. Its answer is thrown away and its failure ignored.

@@ -84,13 +84,14 @@ void main() {
     expect(explainedPapers.count, 0);
   });
 
-  test('asks for the speech of an explained paper only', () async {
+  test('wakes the speech server for every paper, and asks for the speech '
+      'of an explained one only', () async {
     await explainAndSave(source);
-    expect(speechScripts.fetches, 1);
+    expect(speechScripts.fetches, 2);
 
     explainRepository.fails = true;
     await explainAndSave(source);
-    expect(speechScripts.fetches, 1);
+    expect(speechScripts.fetches, 3);
   });
 
   test('a speech request that breaks does not touch the explanation', () async {

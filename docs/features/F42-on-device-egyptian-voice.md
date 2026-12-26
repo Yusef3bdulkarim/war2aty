@@ -3,7 +3,7 @@
 - **Status:** plan, not started. Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 29 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 30 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -518,7 +518,11 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 - [ ] **T31** First-audio latency on the device: target ≤1 s from the result screen opening to the first word.
 - [ ] **T32** Memory: peak RSS on the Realme 6 while reading the longest page; no OOM with the camera screen in the back stack.
 - [ ] **T33** Shrink: operator-reduced ONNX Runtime build and/or fp16 model; measure size and that the audio is unchanged by ear.
-- [ ] **T34** The GPL boundary written down: what runs where, the fork's source offer, nothing GPL in the app bundle (checked by listing the APK).
+- [x] **T34** The GPL boundary written down: what runs where, the fork's source offer, nothing GPL in the app bundle (checked by listing the APK).
+  - **In the app:** the model `tiny_voca.onnx` (Apache-2.0, with its licence and notice beside it) and ONNX Runtime (MIT). **On our server only:** the espeak-ng fork as `phonemizer.wasm`, its dictionary data and the Egyptian lexicon (GPL-3.0-or-later). The TypeScript front end is a port of the model's Python code, which is Apache-2.0, and `dizione` is Apache-2.0 too. The phone receives numbers from the server, never a GPL file.
+  - **Checked on the release APK of 2026-12-26:** no file named after espeak, the lexicon, `dizione` or the phonemizer, no `.wasm`, and no espeak string in any library or dex file. The GPL is named in `NOTICES` only inside the text of the MPL-2.0.
+  - **Source offer:** this repository is public and holds the built `phonemizer.wasm`, so it hands out GPL binaries itself. `_shared/speech/assets/NOTICE.md` names the exact source archive (revision and sha256 in `BUILD.txt`), and `supabase/tools/phonemizer/` holds our part and the build. The archive lives on Hugging Face, not with us: keep a copy (see Risks).
+  - **For the owner:** the root `LICENSE` says all rights reserved, without excepting these files. The README now names the exceptions; changing `LICENSE` itself is the owner's decision.
 
 ### Phase H — the device pass
 

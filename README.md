@@ -273,6 +273,8 @@ client is allowed to hold. Provider keys live in Supabase Secrets and
 
 All rights reserved. See [LICENSE](LICENSE).
 
+Third-party parts keep their own licences: the espeak-ng fork and its data in [supabase/functions/_shared/speech/assets](supabase/functions/_shared/speech/assets/NOTICE.md) (GPL-3.0-or-later, server only), the English front end data in its `dizione` folder (Apache-2.0), and the voice model in [assets/voice_model](assets/voice_model/NOTICE.md) (Apache-2.0).
+
 ---
 
 <p align="center">Built in Cairo, Egypt.</p>

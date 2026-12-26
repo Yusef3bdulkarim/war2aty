@@ -1,3 +1,4 @@
+import '../../../features/voice/domain/entities/voice_segment.dart';
 import '../../../features/voice/domain/services/speech_script_source.dart';
 import '../../../features/voice/domain/services/speech_synthesizer.dart';
 import '../../papers/build_paper_voice_segments.dart';
@@ -10,12 +11,14 @@ final class PreparePaperReading {
     this._buildSegments,
   );
 
+  static const _wakeUpCall = [VoiceSegment(id: 'explain', text: 'ورقة')];
+
   final SpeechSynthesizer _synthesizer;
   final SpeechScriptSource _scriptSource;
   final BuildPaperVoiceSegments _buildSegments;
 
-  Future<void> loadNarrator() async {
-    await _synthesizer.prepare();
+  Future<void> wakeNarrator() async {
+    await (_synthesizer.prepare(), _scriptSource.fetch(_wakeUpCall)).wait;
   }
 
   Future<void> requestScript(PaperExplanation explanation) async {
