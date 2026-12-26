@@ -51,6 +51,7 @@ class PapersListScreen extends StatefulWidget {
 
 class _PapersListScreenState extends State<PapersListScreen> {
   String? _playingId;
+  var _isPaperOpen = false;
 
   void _onScreenChanged(bool isOnScreen) {
     final papers = context.read<PapersListCubit>();
@@ -80,9 +81,12 @@ class _PapersListScreenState extends State<PapersListScreen> {
   }
 
   Future<void> _open(SavedPaper paper) async {
+    if (_isPaperOpen) return;
+    _isPaperOpen = true;
     _stopVoice();
     final papers = context.read<PapersListCubit>();
     final wasDeleted = await widget.onOpenPaper(paper.id);
+    _isPaperOpen = false;
     if (wasDeleted && mounted) papers.returnedFromDeletedPaper();
   }
 

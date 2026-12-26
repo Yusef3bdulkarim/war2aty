@@ -38,6 +38,7 @@ void main() {
   late ValueNotifier<bool> onScreen;
   late List<String> opened;
   late int scans;
+  late Completer<bool> paperClosed;
 
   setUp(() {
     papers = FakePapersRepository();
@@ -62,6 +63,7 @@ void main() {
     onScreen = ValueNotifier(true);
     opened = [];
     scans = 0;
+    paperClosed = Completer<bool>();
   });
 
   tearDown(() {
@@ -91,9 +93,9 @@ void main() {
             TickerMode(enabled: enabled, child: child!),
         child: PapersListScreen(
           onScan: () => scans++,
-          onOpenPaper: (id) async {
+          onOpenPaper: (id) {
             opened.add(id);
-            return false;
+            return paperClosed.future;
           },
           createPhotoCubit: () =>
               PaperPhotoCubit(LoadPaperImage(FakePaperImageStore(fails: true))),
@@ -151,6 +153,16 @@ void main() {
     seedTwoPapers();
     await pumpList(tester);
 
+    await tester.tap(find.text('28/10'));
+
+    expect(opened, ['p2']);
+  });
+
+  testWidgets('a double tap opens the paper once', (tester) async {
+    seedTwoPapers();
+    await pumpList(tester);
+
+    await tester.tap(find.text('28/10'));
     await tester.tap(find.text('28/10'));
 
     expect(opened, ['p2']);
