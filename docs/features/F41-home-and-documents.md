@@ -151,7 +151,9 @@ One PR into `develop`, after the device pass.
   - `reduceMotion(tester)` in `test/support/pump_app.dart` is that setting, for any test that settles a screen with Home behind it.
   - Two `flutter test` runs at once crash the tool here: both write `build/unit_test_assets`.
 - [ ] **T26** A new look for مستنداتي when it is empty. The owner asked for a change without saying what. Show three calm mock-ups first (no drawings), in `docs/design/`; no UI before they choose.
+  - Three shown on 2026-12-26 in `docs/design/F41-empty-list-and-camera-mockups.html`; waiting for the owner's choice. Recommended: the third, Home's round button.
 - [ ] **T27** The camera permission sheet. The new line plays, and the owner pointed out that three buttons show: «السماح بالكاميرا», «اختار صورة بدلًا من ذلك», «رجوع». Confirm what they want before any code. Proposal: keep only the first, since the gallery is on Home and Back is the system's. «أول زرار كبير تحت» stays true, so nothing is recorded again.
+  - Shown in the same page, with one change: a small ✕ stays on the sheet. The dimmed area behind it is hidden from screen readers and iOS has no Back button, so with only one button there would be no way out. Waiting for the owner.
 
 ## Device pass (T24)
 
