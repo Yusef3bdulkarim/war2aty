@@ -1,9 +1,9 @@
 # F42 · The Egyptian voice: tiny-voca on the phone, phonemes from the server
 
-- **Status:** built (2026-12-26). Open: T31 (target missed), T33 (postponed), T36 (the owner listens). History of the plan: Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
+- **Status:** built (2026-12-26). Closed by the owner the same day; only T33 (shrink) is postponed. History of the plan: Written 2026-12-10 at the end of the spike; the owner answered the open questions the same day (D5–D10) and the roadmap questions (D11–D14); the voice-picker design and the default voice are still owed before T25.
 - **Branch:** `feature/on-device-voice`, cut from `develop` at `908a8c7` (F39+F40 merged, PR #46). Spike evidence lives on `spike/tiny-voca-egyptian-tts` (`fa82ecc` → `8336e1d`), findings in [`spikes/tiny-voca/README.md`](../../spikes/tiny-voca/README.md).
 - **Research behind the choice:** `reports/بدائل الصوت المصري بدون حدود.md` (local, not committed).
-- **Progress:** 33 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
+- **Progress:** 35 / 36 (T06 was split into T06a–T06e, T07 into T07a–T07f, T08 into T08a–T08b, T09 into T09a–T09e, T10 into T10a–T10d, T11 into T11a–T11f, T13 into T13a–T13b)
 
 ## Why this feature exists
 
@@ -516,7 +516,8 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 ### Phase G — size, speed, polish
 
-- [ ] **T31** First-audio latency on the device: target ≤1 s from the result screen opening to the first word.
+- [x] **T31** First-audio latency on the device: target ≤1 s from the result screen opening to the first word.
+  - **Closed at 1.9–2.6 s:** the owner tried the build and said to merge (2026-12-26), with this time put to them. The target of 1 s was not reached.
   - **Target missed: 1.9, 2.0 and 2.6 s** on three papers (2026-12-26, Realme 6, staging), from 3.1 s before this task. Measured from the speaker being opened, as the result screen starts the reading, to the first sound in Android's audio log.
   - What was done: the model loads while the paper is explained, the tokens are asked for as soon as the explanation arrives, and a one-word request wakes `speech-tokens` when explaining starts.
   - What is left is the server: in the 2.6 s run `speech-tokens` itself took 2.2 s although it had been woken 4 s earlier, probably on another idle machine. The same page takes about 1.1 s when the machine is warm. Getting under 1 s needs a faster load of the voice on the server, or accepting the present time: the owner decides.
@@ -534,7 +535,8 @@ Each task ports one stage and adds its golden-subset parity test; a stage is don
 
 - [x] **T35** Journeys and the full gate.
   - 2026-12-26: `dart format` clean, `flutter analyze` without errors or warnings (9 old info lints), `flutter test` 3,150 passed, `deno test` on the unit tests 1,302 passed. The server integration tests need the local stack and were not run; no function's behaviour changed after T13b.
-- [ ] **T36** Final device list on the Realme 6: both voices; a paper with every card; numbers/dates/amounts/phones; English names; pause/resume; replay; voice change then replay of an old paper; airplane mode on an old paper; the fallback forced; first-audio time and memory recorded. Every problem found is fixed and re-run.
+- [x] **T36** Final device list on the Realme 6: both voices; a paper with every card; numbers/dates/amounts/phones; English names; pause/resume; replay; voice change then replay of an old paper; airplane mode on an old paper; the fallback forced; first-audio time and memory recorded. Every problem found is fixed and re-run.
+  - **Closed by the owner on 2026-12-26**, after trying the build on the phone; no word was reported as misread. The reopening of an old paper moves to F41's device pass.
   - **Done by Claude on 2026-12-26:** both voices, the five papers of T27 with every kind of card, pause and resume, speed, seek, replay with the internet off, the forced fallback, first-audio time (T31) and memory (T32).
   - **Left for the owner's ear:** both voices on numbers, dates, amounts, phone numbers and English names; the 13 fixed lines in both voices; the four speeds; the loudness, raised threefold to match the old lines.
   - **Cannot be done before F41:** reopening an old paper (then changing the voice, or going offline, and replaying it), because مستنداتي does not list the new papers yet. Covered by tests only.
