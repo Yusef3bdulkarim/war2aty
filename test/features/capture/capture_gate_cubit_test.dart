@@ -53,6 +53,38 @@ void main() {
       expect(cubit.state, const CaptureGateOpen(CaptureSource.gallery));
     });
 
+    for (final source in CaptureSource.values) {
+      test('opens the ${source.name} again after it was opened once', () async {
+        final cubit = _cubitWith();
+        final opened = <CaptureGateState>[];
+        final subscription = cubit.stream
+            .where((state) => state is CaptureGateOpen)
+            .listen(opened.add);
+
+        await cubit.check(source);
+        await cubit.check(source);
+        await pumpEventQueue();
+
+        expect(opened, [CaptureGateOpen(source), CaptureGateOpen(source)]);
+        await subscription.cancel();
+      });
+    }
+
+    test('says offline again when the second try is offline too', () async {
+      final cubit = _cubitWith(connected: false);
+      final offline = <CaptureGateState>[];
+      final subscription = cubit.stream
+          .where((state) => state is CaptureGateOffline)
+          .listen(offline.add);
+
+      await cubit.check(CaptureSource.camera);
+      await cubit.check(CaptureSource.camera);
+      await pumpEventQueue();
+
+      expect(offline, hasLength(2));
+      await subscription.cancel();
+    });
+
     test('emits offline when connectivity is down', () async {
       final cubit = _cubitWith(connected: false);
       await cubit.check(CaptureSource.camera);
