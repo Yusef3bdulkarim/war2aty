@@ -187,7 +187,7 @@ needlessly sequential.
 | F38 | Paper model, auto-save and audio storage — [task file](F38-paper-model.md), **closed 2026-11-17** (PR #44 merged) | F36 schema, F37 |
 | F39 | Capture flow — built together with F40, [task file](F39-F40-capture-and-result.md), **code complete 2026-12-08**; the full gate (T51) and the device pass (T52) close it, then one PR | F38 |
 | F40 | Result screen — built together with F39, [task file](F39-F40-capture-and-result.md), **code complete 2026-12-08**; closes with F39 | F38, F37 |
-| F41 | Home and مستنداتي | F38, F40 |
+| F41 | Home and مستنداتي — [task file](F41-home-and-documents.md) | F38, F40 |
 | F42 | Share from WhatsApp | F39 |
 | F43 | Video, «؟» clips and splash | F39, F40 |
 | F44 | Release 1.1.0 | all |
