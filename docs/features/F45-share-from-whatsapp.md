@@ -1,6 +1,6 @@
 # F45 · Share a paper from WhatsApp
 
-- **Status:** done, 9 / 9, and walked on the phone. The PR into `develop` is open; the owner merges it.
+- **Status:** done, 9 / 9, and walked on the phone. PR #51 into `develop`.
 - **Branch:** `feature/share-from-whatsapp`, cut from `develop` at `27f732f` (the PR #50 merge).
 - **Depends on:** F39 (Crop and the waiting screen), F46 (the splash).
 - **Order after it:** F43 (the video), then F44 (the release).

@@ -54,8 +54,9 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F41 | Home and مستنداتي | [F41-home-and-documents.md](F41-home-and-documents.md) | `feature/home-and-documents` | post-F42 | 27 |
 | F42 | The on-device Egyptian voice | [F42-on-device-egyptian-voice.md](F42-on-device-egyptian-voice.md) | `feature/on-device-voice` | post-F39+F40 | 36 |
 | F45 | Share a paper from WhatsApp | [F45-share-from-whatsapp.md](F45-share-from-whatsapp.md) | `feature/share-from-whatsapp` | post-F46 | 9 |
+| F47 | The voice says what each card is | [F47-spoken-card-intros.md](F47-spoken-card-intros.md) | `feature/spoken-card-intros` | post-F45 | 1 |
 
-**Total: 576 tasks across 39 features.**
+**Total: 577 tasks across 40 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built

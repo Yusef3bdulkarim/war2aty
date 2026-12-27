@@ -1,6 +1,6 @@
 # F47 · The voice says what each card is
 
-- **Status:** done. The PR is open; the owner merges it.
+- **Status:** done, PR #52 into `develop`.
 - **Branch:** `feature/spoken-card-intros`, cut from `feature/share-from-whatsapp` (F45), and merged after it.
 - **Depends on:** F42 (the on-device voice), F45.
 
