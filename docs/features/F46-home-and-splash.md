@@ -1,11 +1,11 @@
 # F46 · The design of Home and the splash
 
-- **Status:** the Home design was approved by the owner on 2026-12-27. The splash design comes after Home is built. No code yet.
+- **Status:** every design was settled with the owner on 2026-12-27. The work runs without stops; he sees Home and the splash together at the end. No code yet.
 - **Branch:** `feature/home-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 0 / 9
+- **Progress:** 0 / 10
 
 ## Why this feature exists
 
@@ -24,10 +24,13 @@ The owner's words on Home (2026-12-27): the main colour feels dark in the camera
 | **D7** | **No paper is read or animated on Home.** This is why mockup-2 was rejected. |
 | **D8** | **The still picture of a letter stays in the photo card**, exactly as drawn (owner, 2026-12-27). It never moves. |
 | **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. |
+| **D10** | **There is no onboarding page** (owner, 2026-12-27): the app is for people who cannot read. The first launch goes from the splash straight to Home. The video of F43 takes over the teaching, and F43 decides how the first launch starts it. |
 
-## Open, for the owner
+## Files kept for the work
 
-- **The first-open page.** Added to this feature by the owner on 2026-12-27. He rejected the first proposal whole (logo, three steps, one button). Three different ideas are in [F46-onboarding-mockup.html](../design/F46-onboarding-mockup.html): choosing the voice, a story of three pages, three large words. He picks one.
+- [F46-letter.html](../design/F46-letter.html): the source of the letter in the photo card. Render it to the asset; do not cut it out of the mock-up.
+- [F46-test-paper.jpg](../design/F46-test-paper.jpg): the same invented letter as a photo on a table, for the device pass. Its date is 20/1/2027, a day above 12, so the swapped day and month bug cannot show.
+- [F46-onboarding-mockup.html](../design/F46-onboarding-mockup.html): three ideas for the page that D10 dropped. Kept as a record only.
 
 ## Scope fence: not in this feature
 
@@ -45,25 +48,30 @@ The owner's words on Home (2026-12-27): the main colour feels dark in the camera
 3. **`PapersListScreen` keeps the playing state of a card itself** (which card, pause, stop on leaving, recording how far it was heard). Home needs the same behaviour for one card, so it is taken out and shared, not copied.
 4. **The two tabs stay alive together** in an `indexedStack`. A voice started on Home has to stop when the user leaves Home, as it does in «مستنداتي».
 5. **Seven test files name the old Home parts**, three of them in `test/integration`.
+6. **The first-run gate touches 6 test files under `test/app` and `test/support`**, besides `test/features/onboarding`. `app.dart` also waits for `OnboardingUnknown` to resolve before it shows the app, and `router` redirects by it.
+7. **`permission_service.dart`, the settings repository and the reminders only mention onboarding in comments.** They need no change.
+8. **`LaunchHandOff` has no minimum display time, on purpose (F28).** D9 changes that: the light plays once to its end even when the app is ready sooner. The cost in launch time is measured and written here.
+9. **The RMX2001 runs Android 11**, so the native splash there is `launch_background.xml`, not the Android 12 icon. Both have to draw the first frame of D9, the whole logo dimmed.
 
 ## Tasks
 
-One commit per task, pushed, with the task ticked here in the same commit. No comments in code. Gate: `dart format .`, `flutter analyze`, and the tests of the touched files; the full `flutter test --concurrency=2` at the end of each phase.
+One commit per task, pushed, with the task ticked here in the same commit. No comments in code. Gate: `dart format .`, `flutter analyze`, and the tests of the touched files; the full `flutter test --concurrency=2` at the end of each phase. Read the counter line: exit code 0 is not a pass.
 
 ### Phase 1: Home
 
 - [ ] **T01** `HomeCubit` also watches the saved papers and gives the newest one, with its loading and failed states. A failure hides the card and leaves the camera usable.
-- [ ] **T02** The header and the photo card (D1, D2, D6). `ShutterButton` and `CaptureControls` go, with their tests.
+- [ ] **T02** The header and the photo card with the letter (D1, D2, D6, D8). `ShutterButton` and `CaptureControls` go, with their tests.
 - [ ] **T03** The gallery row and the two forms of «شوف إزاي» (D3, D5). `IntroVideoCircle` goes. The buttons stay disabled until F43.
 - [ ] **T04** The last paper (D4), playing, pausing and stopping as in «مستنداتي».
-- [ ] **T05** Large Text, High Contrast and a small screen; then the full test run. **Stop: the owner sees Home on his phone.**
+- [ ] **T05** Large Text, High Contrast and a small screen; then the full test run.
 
-### Phase 2: the splash
+### Phase 2: the first launch and the splash
 
-- [ ] **T06** The direction in words, then one drawing. **Stop: the owner approves it by eye.**
-- [ ] **T07** The splash, continuing from Android 12's own icon screen without a jump, and never holding back an app that is ready. Launch time and late frames measured before and after on the RMX2001.
+- [ ] **T06** The onboarding page, its route, gate, strings and tests go (D10). The stored `onboardingSeen` row of people who update is left alone.
+- [ ] **T07** The native first frame: the dimmed logo on teal on Android 11 and below, on Android 12 and above, and on iOS, from `generate_brand_assets.dart`.
+- [ ] **T08** The light, then the teal shrinking into the camera tile (D9). When the app opens on another page (a reminder, a recovered photo), the teal fades instead. Reduced motion shows the lit logo, then fades.
 
 ### Phase 3: the close
 
-- [ ] **T08** The full gate, and a review of the whole branch.
-- [ ] **T09** The device pass on the RMX2001, then one PR into `develop`.
+- [ ] **T09** The full gate, and a review of the whole branch.
+- [ ] **T10** The device pass on the RMX2001, only when the owner says the phone is free: launch time and late frames before and after, both states of Home, the voice stopping when Home is left. Then one PR into `develop`; the owner merges it.
