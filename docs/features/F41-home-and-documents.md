@@ -1,11 +1,11 @@
 # F41 · Home and مستنداتي
 
-- **Status:** plan written 2026-12-26, approved the same day with all four questions answered. Built and on the owner's phone. T24 (the device pass) is in progress and added T25–T27.
+- **Status:** plan written 2026-12-26, approved the same day with all four questions answered. Built and on the owner's phone. The device pass (T24) added T25–T27 and is done; the PR into `develop` is open.
 - **Branch:** `feature/home-and-documents`, cut from `develop` at `ed8a107` (the PR #47 merge, so the tree carries F35–F40 and F42).
 - **Depends on:** F38 (papers), F39+F40 (capture flow, result screen), F42 (the voice).
 - **Decisions source:** [F34](F34-non-reader-pivot.md) (Home, مستنداتي, Amendments), [roadmap review](roadmap-review-2026-12-10.md), D11–D13 of [F42](F42-on-device-egyptian-voice.md).
 - **Design source:** canvas «ورقتي — الشاشات الجديدة» (https://claude.ai/artifact/X9rLoR8AHtmrKq3JTDgbVt), artboards `Main` and `Documents`. Calm and plain, no drawings (owner, 2026-12-26).
-- **Progress:** 26 / 27
+- **Progress:** 27 / 27
 
 ## Why this feature exists
 
@@ -143,7 +143,7 @@ One PR into `develop`, after the device pass.
   - `flutter analyze`: no errors or warnings, 7 infos. All tests pass.
   - An independent review of the new code found one real defect, old but easier to reach from the list: starting two papers quickly, or starting one and leaving at once, could leave a voice nobody could stop. `VoicePlaybackCubit` now lets only the latest request start. The new tests fail on the old code.
   - No Android build was made (no phone attached, little free memory). F41 changes no native file; T24 starts with the build.
-- [ ] **T24** The device pass with the owner on the RMX2001, then the PR, after T25–T27.
+- [x] **T24** The device pass with the owner on the RMX2001, then the PR, after T25–T27.
 
 ### Added by the device pass
 
