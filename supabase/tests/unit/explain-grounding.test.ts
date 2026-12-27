@@ -331,6 +331,63 @@ Deno.test("the end of a printed time range keeps the date text as written", () =
   assertEquals(explanation.date?.text, text);
 });
 
+for (
+  const [written, spoken] of [
+    ["الاجتماع ٢٠ نوفمبر الساعة ٤ مساءً", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
+    ["الاجتماع ٢٠ نوفمبر الساعة 4:00 م", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
+    ["الاجتماع ٢٠ نوفمبر الساعة 16:00", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
+    ["الاجتماع ٢٠ نوفمبر ٤ مساءًا في المدرسة", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر في المدرسة"],
+    ["الاجتماع 20/11/2026 الساعة ٤ مساءً.", "الاجتماع 20/11/2026 الساعة ٤ العصر."],
+  ]
+) {
+  Deno.test(`«${written}» says the hour in the words of the card`, () => {
+    const { explanation, report } = ground(
+      { date: { date: "2026-11-20", time: "16:00", text: written } },
+      "اجتماع يوم 20/11/2026 الساعة 4:00 مساءً",
+    );
+    assertEquals(explanation.date?.text, spoken);
+    assertEquals(report.dateTextsRebuilt, 0);
+  });
+}
+
+Deno.test("only the hour of the card is reworded, not the end of its range", () => {
+  const { explanation } = ground(
+    {
+      date: {
+        date: "2026-11-20",
+        time: "16:00",
+        text: "الاجتماع ٢٠ نوفمبر من ٤ مساءً لحد ٦ مساءً",
+      },
+    },
+    "اجتماع 20/11/2026 من 4:00 مساءً الى 6:00 مساءً",
+  );
+  assertEquals(
+    explanation.date?.text,
+    "الاجتماع ٢٠ نوفمبر من الساعة ٤ العصر لحد ٦ مساءً",
+  );
+});
+
+Deno.test("an hour with no part of the day beside it is left as written", () => {
+  const text = "الاجتماع ٢٠ نوفمبر الساعة ٤ بعد صلاة العصر";
+  const { explanation } = ground(
+    { date: { date: "2026-11-20", time: "16:00", text } },
+    "اجتماع 20/11/2026 الساعة 4:00 مساءً",
+  );
+  assertEquals(explanation.date?.text, text);
+});
+
+Deno.test("a sentence that repeats the date text is still removed after its hour is reworded", () => {
+  const repeated = "الاجتماع ٢٠ نوفمبر الساعة ٤ مساءً.";
+  const { explanation } = ground(
+    {
+      explain: ["دي ورقة من المدرسة.", repeated],
+      date: { date: "2026-11-20", time: "16:00", text: repeated },
+    },
+    "اجتماع 20/11/2026 الساعة 4:00 مساءً",
+  );
+  assertEquals(explanation.explain, ["دي ورقة من المدرسة."]);
+});
+
 Deno.test("a day before a month whose name starts like an evening mark is not an hour", () => {
   const text = "آخر ميعاد ٢٠ مارس ٢٠٢٧";
   const { explanation } = ground(

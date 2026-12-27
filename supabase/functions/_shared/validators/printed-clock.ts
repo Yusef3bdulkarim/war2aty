@@ -6,10 +6,12 @@ interface PrintedClock {
   readonly minute: number;
   readonly marker: string | null;
   readonly hasMinutes: boolean;
+  readonly start: number;
+  readonly end: number;
 }
 
 const FULL_DATE = /\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}/g;
-const DIACRITICS_AND_TATWEEL = /[\u064B-\u0652\u0640]/g;
+const DIACRITIC_OR_TATWEEL = /[\u064B-\u0652\u0640]/;
 
 const BEFORE_NOON = "صباحا|صباح|الصبح|قبل الظهر|قبل الضهر|الفجر|فجرا|ص|a\\.?m\\.?";
 const AFTER_NOON = "مساءا|مساء|بعد الظهر|بعد الضهر|العصر|عصرا|المغرب|العشاء|العشا|م|p\\.?m\\.?";
@@ -27,10 +29,28 @@ const CLOCK = new RegExp(
   "giu",
 );
 
+interface ReadableText {
+  readonly readable: string;
+  readonly originalIndexes: readonly number[];
+}
+
+function withoutMarksAndDates(text: string): ReadableText {
+  const digits = normaliseDigits(text);
+  const originalIndexes: number[] = [];
+  let unmarked = "";
+  for (let index = 0; index < digits.length; index++) {
+    if (DIACRITIC_OR_TATWEEL.test(digits[index])) continue;
+    unmarked += digits[index];
+    originalIndexes.push(index);
+  }
+  return {
+    readable: unmarked.replaceAll(FULL_DATE, (date) => " ".repeat(date.length)),
+    originalIndexes,
+  };
+}
+
 function printedClocks(text: string): PrintedClock[] {
-  const readable = normaliseDigits(text)
-    .replaceAll(DIACRITICS_AND_TATWEEL, "")
-    .replaceAll(FULL_DATE, " ");
+  const { readable, originalIndexes } = withoutMarksAndDates(text);
 
   const clocks: PrintedClock[] = [];
   for (const match of readable.matchAll(CLOCK)) {
@@ -47,9 +67,17 @@ function printedClocks(text: string): PrintedClock[] {
       minute,
       marker: marker ?? null,
       hasMinutes: colonMinutes !== undefined || dotMinutes !== undefined,
+      start: originalIndexes[match.index],
+      end: endWithTrailingMarks(text, originalIndexes[match.index + match[0].length - 1] + 1),
     });
   }
   return clocks;
+}
+
+function endWithTrailingMarks(text: string, end: number): number {
+  let extended = end;
+  while (extended < text.length && DIACRITIC_OR_TATWEEL.test(text[extended])) extended++;
+  return extended;
 }
 
 function hourOnDayClock({ hour, marker }: PrintedClock): number {
@@ -93,4 +121,15 @@ export function statesUnprintedTime(
   return printedClocks(text).some((clock) =>
     !possibleMinutesOfDay(clock).some((possible) => known.has(possible))
   );
+}
+
+export function withTimeWordedAs(text: string, time: string, words: string): string {
+  const wanted = minutesOfDay(time);
+  return printedClocks(text)
+    .filter((clock) => clock.marker !== null || clock.hour > 12)
+    .filter((clock) => hourOnDayClock(clock) * 60 + clock.minute === wanted)
+    .reduceRight(
+      (reworded, { start, end }) => reworded.slice(0, start) + words + reworded.slice(end),
+      text,
+    );
 }

@@ -62,7 +62,7 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
-import { isTimePrinted, statesUnprintedTime } from "./printed-clock.ts";
+import { isTimePrinted, statesUnprintedTime, withTimeWordedAs } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
 /** §33.6: `partial` is the server's word, so the grounded status is wider than the model's. */
@@ -383,6 +383,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
   }
 
   let date = model.date;
+  let dateTextBeforeRewording: string | undefined;
   if (date !== null) {
     const wellFormed = isWellFormedDate(date.date);
     if (!wellFormed || !isDateTraceable(date.date, sources)) {
@@ -405,6 +406,8 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
         text = rebuiltDateText("", date.date, time);
         dateTextsRebuilt++;
       }
+      dateTextBeforeRewording = text;
+      if (time !== null) text = withTimeWordedAs(text, time, spokenTime(time));
       date = { date: date.date, time, text };
     }
   }
@@ -439,6 +442,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
   };
   claim(todo.text);
   claim(date?.text);
+  claim(dateTextBeforeRewording);
 
   const withoutRepeats = (text: string, seen: Set<string>): string => {
     const kept: string[] = [];
