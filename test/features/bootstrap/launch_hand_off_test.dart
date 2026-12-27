@@ -38,7 +38,7 @@ void main() {
           textDirection: TextDirection.rtl,
           child: LaunchHandOff(
             launchScreen: const ColoredBox(
-              color: Color(0xFF0A6C76),
+              color: Color(0xFF0E7C86),
               child: SizedBox.expand(child: Placeholder(key: launchKey)),
             ),
             app: app,

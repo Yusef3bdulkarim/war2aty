@@ -15,16 +15,14 @@ import 'launch_error_screen.dart';
 /// `@color/splash_bg` and `windowSplashScreenBackground`, the iOS storyboard's
 /// background, and this screen. F28-T05 generates the first three from it; if
 /// they drift, the handover from the native splash to Flutter becomes visible.
-const Color kLaunchBackground = Color(0xFF0A6C76);
+const Color kLaunchBackground = Color(0xFF0E7C86);
 
 /// The mark the launch screen draws, cut by
 /// `tool/branding/generate_brand_assets.dart` along with every other brand
 /// asset.
 ///
-/// At each density this file is **byte-identical** to the `splash_mark.png` the
-/// native splash draws, because both come from the same source through the same
-/// resize: `assets/images/brand_mark.png` is `drawable-mdpi/splash_mark.png`,
-/// the 2.0x is xhdpi, the 3.0x is xxhdpi. `native_splash_test` asserts it.
+/// The native splash draws this same mark at [kUnlitMarkOpacity].
+/// `native_splash_test` asserts it, density by density.
 const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 
 /// Side of the mark, in logical pixels.
@@ -35,7 +33,9 @@ const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 /// this much of its 288 dp canvas (F33 — that layer reads the ratio and
 /// nothing else), and this draws the Flutter copy. A mismatch in any one of
 /// them is a mark that changes size at the handover.
-const double kSplashMarkSize = 128;
+const double kSplashMarkSize = 200;
+
+const double kUnlitMarkOpacity = 0.38;
 
 /// What the app shows while it is starting up, and instead of starting up if a
 /// critical step fails.
@@ -147,6 +147,7 @@ class _BrandMark extends StatelessWidget {
         kBrandMarkAsset,
         width: kSplashMarkSize,
         height: kSplashMarkSize,
+        opacity: const AlwaysStoppedAnimation(kUnlitMarkOpacity),
       ),
     );
   }

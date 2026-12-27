@@ -13,7 +13,7 @@ import 'package:image/image.dart' as img;
 /// merge, a Flutter template update, or someone regenerating assets could put
 /// the flicker back without a single test going red.
 ///
-/// The failure these exist to catch is not a crash. It is a mark that is 128 dp
+/// The failure these exist to catch is not a crash. It is a mark that is 200 dp
 /// in one layer and 288 dp in the next, or a teal that is one hex here and
 /// another there — which looks like a flash at ~440 ms and reads, to a user, as
 /// the app stuttering on launch (F27-T18, D-2).
@@ -30,12 +30,12 @@ void main() {
 
   /// The box the non-transparent pixels of [path] occupy, as
   /// (left, top, width, height).
-  (int, int, int, int) inkBox(String path) {
+  (int, int, int, int) inkBox(String path, {num clearBelow = 8}) {
     final im = img.decodeImage(File(path).readAsBytesSync())!;
     var minX = im.width, minY = im.height, maxX = -1, maxY = -1;
     for (var y = 0; y < im.height; y++) {
       for (var x = 0; x < im.width; x++) {
-        if (im.getPixel(x, y).a <= 8) continue;
+        if (im.getPixel(x, y).a <= clearBelow) continue;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -62,13 +62,15 @@ void main() {
     r'kLaunchBackground = Color\(0x([0-9A-Fa-f]{8})\)',
   ).firstMatch(launchScreen)?.group(1)?.toUpperCase();
 
-  /// 128 dp, at each Android density bucket.
+  const unlitOpacity = 0.38;
+
+  /// 200 dp, at each Android density bucket.
   const markPx = {
-    'mdpi': 128,
-    'hdpi': 192,
-    'xhdpi': 256,
-    'xxhdpi': 384,
-    'xxxhdpi': 512,
+    'mdpi': 200,
+    'hdpi': 300,
+    'xhdpi': 400,
+    'xxhdpi': 600,
+    'xxxhdpi': 800,
   };
 
   group('the layers agree on one colour', () {
@@ -78,7 +80,7 @@ void main() {
         isNotNull,
         reason: 'kLaunchBackground must stay findable',
       );
-      expect(dartHex, 'FF0A6C76');
+      expect(dartHex, 'FF0E7C86');
 
       final colors = read('android/app/src/main/res/values/colors.xml');
       final androidHex = RegExp(
@@ -158,10 +160,10 @@ void main() {
         final path =
             'android/app/src/main/res/drawable-$bucket/splash_icon.png';
         expect(File(path).existsSync(), isTrue, reason: '$path is missing');
-        // 288/128 of the mark, because the platform stretches whatever it is
+        // 288/200 of the mark, because the platform stretches whatever it is
         // handed across a 288 dp viewport: only this ratio sets the size on
         // screen.
-        final canvas = px * 288 ~/ 128;
+        final canvas = px * 288 ~/ 200;
         expect(
           pngSize(path),
           (canvas, canvas),
@@ -178,6 +180,7 @@ void main() {
         const canvas = 288;
         final (left, top, width, height) = inkBox(
           'android/app/src/main/res/drawable-mdpi/splash_icon.png',
+          clearBelow: 8 * unlitOpacity,
         );
         final (_, _, markWidth, markHeight) = inkBox(
           'assets/images/brand_mark.png',
@@ -200,19 +203,19 @@ void main() {
         // The platform clips the icon to the device's icon mask — the inner
         // 192 dp of the canvas, a circle in the tightest case. The shipped bug
         // was the mark's sides being cut flat by it.
-        final far =
-            [
-                  (left, top),
-                  (left + width, top),
-                  (left, top + height),
-                  (left + width, top + height),
-                ]
-                .map((c) {
-                  final dx = c.$1 - canvas / 2;
-                  final dy = c.$2 - canvas / 2;
-                  return dx * dx + dy * dy;
-                })
-                .reduce((a, b) => a > b ? a : b);
+        final icon = img.decodeImage(
+          File(
+            'android/app/src/main/res/drawable-mdpi/splash_icon.png',
+          ).readAsBytesSync(),
+        )!;
+        final far = icon
+            .where((pixel) => pixel.a > 8 * unlitOpacity)
+            .map((pixel) {
+              final dx = pixel.x + 0.5 - canvas / 2;
+              final dy = pixel.y + 0.5 - canvas / 2;
+              return dx * dx + dy * dy;
+            })
+            .reduce((a, b) => a > b ? a : b);
         expect(
           far,
           lessThan(96 * 96),
@@ -243,7 +246,7 @@ void main() {
 
   group('the mark itself', () {
     markPx.forEach((bucket, px) {
-      test('drawable-$bucket/splash_mark.png is $px px (128 dp)', () {
+      test('drawable-$bucket/splash_mark.png is $px px (200 dp)', () {
         final path =
             'android/app/src/main/res/drawable-$bucket/splash_mark.png';
         expect(File(path).existsSync(), isTrue, reason: '$path is missing');
@@ -253,7 +256,7 @@ void main() {
 
     test('iOS LaunchImage is the mark, not the old 1x1 placeholder', () {
       const dir = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
-      for (final (suffix, px) in [('', 128), ('@2x', 256), ('@3x', 384)]) {
+      for (final (suffix, px) in [('', 200), ('@2x', 400), ('@3x', 600)]) {
         final path = '$dir/LaunchImage$suffix.png';
         expect(File(path).existsSync(), isTrue, reason: '$path is missing');
         expect(
@@ -272,7 +275,7 @@ void main() {
       expect(board, contains('contentMode="center"'));
       expect(
         board,
-        contains('<image name="LaunchImage" width="128" height="128"/>'),
+        contains('<image name="LaunchImage" width="200" height="200"/>'),
         reason: 'a stale declared size here misplaces the mark in Xcode',
       );
     });
@@ -283,7 +286,7 @@ void main() {
       final dartSize = RegExp(
         r'kSplashMarkSize = (\d+)',
       ).firstMatch(launchScreen)?.group(1);
-      expect(dartSize, '128', reason: 'Flutter draws the mark at this size');
+      expect(dartSize, '200', reason: 'Flutter draws the mark at this size');
 
       final generator = read('tool/branding/generate_brand_assets.dart');
       final cutAt = RegExp(
@@ -307,23 +310,38 @@ void main() {
       );
     });
 
-    test('the Flutter asset and the native bitmap are the same bytes', () {
+    test('the native mark is the Flutter mark, unlit', () {
+      final dartOpacity = RegExp(
+        r'kUnlitMarkOpacity = ([\d.]+)',
+      ).firstMatch(launchScreen)?.group(1);
+      expect(dartOpacity, '$unlitOpacity');
+
       const pairs = [
         ('assets/images/brand_mark.png', 'mdpi'),
         ('assets/images/2.0x/brand_mark.png', 'xhdpi'),
         ('assets/images/3.0x/brand_mark.png', 'xxhdpi'),
       ];
       for (final (flutterAsset, bucket) in pairs) {
-        final native =
-            'android/app/src/main/res/drawable-$bucket/splash_mark.png';
+        final lit = img.decodeImage(File(flutterAsset).readAsBytesSync())!;
+        final unlit = img.decodeImage(
+          File(
+            'android/app/src/main/res/drawable-$bucket/splash_mark.png',
+          ).readAsBytesSync(),
+        )!;
+        expect((unlit.width, unlit.height), (lit.width, lit.height));
+
+        var worst = 0.0;
+        for (final pixel in lit) {
+          final other = unlit.getPixel(pixel.x, pixel.y);
+          final distance = (pixel.a * unlitOpacity - other.a).abs().toDouble();
+          if (distance > worst) worst = distance;
+        }
         expect(
-          File(flutterAsset).readAsBytesSync(),
-          File(native).readAsBytesSync(),
+          worst,
+          lessThanOrEqualTo(0.5),
           reason:
-              'at a matching density these are the same image, cut from one '
-              'source by one resize. If they ever diverge, the mark changes '
-              'when Flutter takes over — which is the whole thing F28 exists '
-              'to prevent',
+              '$bucket: a native mark of another brightness is a flash when '
+              'Flutter takes over',
         );
       }
     });

@@ -14,7 +14,7 @@
        - the colour is @color/splash_bg, which `native_splash_test` pins to
          `kLaunchBackground` in the Dart source;
        - the mark is drawn centred at its intrinsic size, and the density
-         buckets of `splash_mark` are generated at 128 dp each, which is
+         buckets of `splash_mark` are generated at 200 dp each, which is
          `kSplashMarkSize`. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_bg" />

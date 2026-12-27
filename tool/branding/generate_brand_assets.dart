@@ -45,7 +45,9 @@ const Map<String, double> _densities = {
 /// mark (F28, reversing P01) and Flutter's first frame has to match it
 /// exactly, so a mark drawn at a different size in any one of them shows up
 /// as a jump at the handover.
-const double _splashMarkDp = 128;
+const double _splashMarkDp = 200;
+
+const double _unlitMarkOpacity = 0.38;
 
 /// Side of the canvas the Android 12+ system splash measures its icon
 /// against, in logical pixels.
@@ -59,7 +61,7 @@ const double _splashMarkDp = 128;
 /// masked by the device's icon shape.
 ///
 /// So the mark's size on that splash is decided by the *ratio* it occupies
-/// here, 128/288, and nothing else. F28-T05 shipped a `layer-list` that
+/// here, 200/288, and nothing else. F28-T05 shipped a `layer-list` that
 /// pinned the mark to `128dp` instead; the platform scaled that 128 dp canvas
 /// to 288 dp anyway, which put the mark on screen at ~227 dp and let the icon
 /// mask cut its sides off (F33 — reproduced on an Android 12+ phone, where
@@ -736,10 +738,10 @@ void _writeNativeSplash(_Extraction art) {
     final px = (_splashMarkDp * scale).round();
     _save(
       '$android/drawable-$bucket/splash_mark.png',
-      _resize(art.squareSymbol, px, px, sharpen: _markSharpen),
+      _unlit(_resize(art.squareSymbol, px, px, sharpen: _markSharpen)),
     );
 
-    // The Android 12+ system splash icon: the same mark at the same 128 dp,
+    // The Android 12+ system splash icon: the same mark at the same 200 dp,
     // but centred on the 288 dp canvas that layer is measured against, since
     // it is the ratio between the two that decides the size on screen. See
     // [_splashIconCanvasDp] — pinning dp inside the drawable does nothing
@@ -747,26 +749,36 @@ void _writeNativeSplash(_Extraction art) {
     // `splash_mark` above, where the intrinsic size *is* the size.
     _save(
       '$android/drawable-$bucket/splash_icon.png',
-      _onCanvas(
-        art.squareSymbol,
-        (_splashIconCanvasDp * scale).round(),
-        px,
-        sharpen: _markSharpen,
+      _unlit(
+        _onCanvas(
+          art.squareSymbol,
+          (_splashIconCanvasDp * scale).round(),
+          px,
+          sharpen: _markSharpen,
+        ),
       ),
     );
   }
 
   // iOS: the storyboard centres `LaunchImage` at its natural size, so these
-  // are 1x/2x/3x of the same 128 pt. They were 1x1 transparent placeholders,
+  // are 1x/2x/3x of the same 200 pt. They were 1x1 transparent placeholders,
   // which is how the iOS launch screen came to show the teal alone.
   const launch = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
   for (final (suffix, scale) in [('', 1), ('@2x', 2), ('@3x', 3)]) {
     final px = (_splashMarkDp * scale).round();
     _save(
       '$launch/LaunchImage$suffix.png',
-      _resize(art.squareSymbol, px, px, sharpen: _markSharpen),
+      _unlit(_resize(art.squareSymbol, px, px, sharpen: _markSharpen)),
     );
   }
+}
+
+img.Image _unlit(img.Image mark) {
+  final out = mark.clone();
+  for (final pixel in out) {
+    pixel.a = (pixel.a * _unlitMarkOpacity).round();
+  }
+  return out;
 }
 
 /// `assets/app_icon.png`: the full icon, kept in step with the launcher icon.
