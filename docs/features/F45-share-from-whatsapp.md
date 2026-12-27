@@ -80,6 +80,20 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 - [ ] **T08** The full gate, and a review of the whole branch.
 - [ ] **T09** The device pass on the RMX2001: a real share from WhatsApp with the app closed and open, a second share during a read, no internet, Back from Crop, and reopening from the recent apps. Then one PR into `develop`; the owner merges it.
 
+## The device pass (RMX2001, Android 11, 2026-12-27)
+
+The dev release on staging, installed over the build of F46. The saved papers stayed. Every share came from the phone's own gallery, with the invented letter of F46.
+
+**Walked, and correct:**
+- The app closed: from the splash straight to Crop, with no Home in between. The app open on Home, on the camera page and in the gallery picker: one `MainActivity` every time.
+- Back on Crop returns to the app the image came from.
+- A second paper shared while the first was being read: both were read, one after the other, and the second one was spoken.
+- No internet: the page comes before Crop, and «حاول تاني» opens the same image once the internet is back.
+- Reopening from the recent apps, after leaving with Back, opens Home and not the old image.
+- A WebP image opens on Crop. A broken image shows «حصلت مشكلة».
+
+**Not walked:** a share from WhatsApp itself. It needs a photo inside a chat, and opening the owner's chats or sending a message from their number is theirs to do. Also not walked: a HEIC image, and the service switched off.
+
 ## Known risks
 
 - **The share sheet differs between phones.** Its order, and how it shows the name and icon, belong to the phone's maker. The RMX2001 shows only one of them.

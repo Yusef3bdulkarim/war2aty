@@ -1,5 +1,5 @@
-import 'captured_photo.dart';
 import 'capture_readiness.dart';
+import 'captured_photo.dart';
 
 sealed class SharedImageArrival {
   const SharedImageArrival();
