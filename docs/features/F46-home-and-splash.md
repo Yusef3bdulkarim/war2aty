@@ -1,11 +1,11 @@
 # F46 · The design of Home and the splash
 
-- **Status:** the code is done (T01 to T09). T10, the phone, waits for the owner to say it is free.
+- **Status:** done, 10 / 10, and walked on the phone. The PR into `develop` is open; the owner merges it.
 - **Branch:** `feature/home-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 9 / 10
+- **Progress:** 10 / 10
 
 ## Why this feature exists
 
@@ -74,4 +74,28 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 ### Phase 3: the close
 
 - [x] **T09** The full gate, and a review of the whole branch. *(The review found one gap: a recovered photo was looked up only after the splash, so the teal landed on the tile and then the crop page opened. It is looked up during the light now, and the teal fades. Full run: 2657 passed.)*
-- [ ] **T10** The device pass on the RMX2001, only when the owner says the phone is free: launch time and late frames before and after, both states of Home, the voice stopping when Home is left. Then one PR into `develop`; the owner merges it.
+- [x] **T10** The device pass on the RMX2001, only when the owner says the phone is free: launch time and late frames before and after, both states of Home, the voice stopping when Home is left. Then one PR into `develop`; the owner merges it. *(Walked on 2026-12-27; the results are below.)*
+
+## The device pass (RMX2001, 2026-12-27)
+
+The dev release at `3ea512d`, on staging, installed over the build from before F46 (03:10 the same day). The saved papers stayed.
+
+**Launch time.** Five cold launches of each build, timed from a screen recording. The clock starts when the teal covers the screen.
+
+| | Before F46 | After F46 |
+|---|---|---|
+| The teal leaves | 523 to 571 ms | 1726 to 1888 ms |
+| Home stands still | 890 to 907 ms | 2066 to 2228 ms |
+
+The light therefore costs about **1.2 seconds** on every cold launch. This is D9's choice, not a slower app: Android reports its first frame at the same time in both builds, about 0.57 s.
+
+**Late frames.** In the launch that was read frame by frame, none fell inside the light or the landing. The long first frames of Home (33 to 36 ms) fell on the still, lit logo. The logo did not move or change when Flutter took over from the native splash.
+
+**Walked, and correct:**
+- The last paper on Home plays, pauses and resumes. The voice stops on moving to التذكيرات and on returning from a paper.
+- Pressing the camera ends the paper's voice. What is heard there is the line that asks for the permission.
+- The invented letter, chosen from the gallery row, was explained on staging with the right date (20 January), and its card took the place of the last paper on Home.
+
+**Not walked on the phone:** Home before the first paper, because the phone has saved papers and they were not to be deleted; and a launch from a reminder or with a recovered photo. Tests cover all three.
+
+**Seen, and older than F46:** the server cuts a long title («دعوة اجتماع أولياء…»), so the cut shows on Home too.
