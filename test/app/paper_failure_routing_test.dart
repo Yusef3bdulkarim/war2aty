@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
@@ -13,7 +12,6 @@ import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
@@ -41,6 +39,7 @@ import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
 const _ar = ArStrings();
@@ -59,10 +58,6 @@ void main() {
     final theExplainRepo = explainRepo ?? FakeExplainRepository();
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final recentDocuments = FakeRecentDocumentsRepository();
-    addTearDown(recentDocuments.dispose);
-    final upcomingReminders = FakeUpcomingReminderRepository();
-    addTearDown(upcomingReminders.dispose);
     final perms = FakeCameraPermissionRepository(
       status: PermissionOutcome.denied,
     );
@@ -84,11 +79,7 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(recentDocuments),
-          watchUpcomingReminder: WatchUpcomingReminder(upcomingReminders),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(
@@ -116,6 +107,7 @@ void main() {
           getCameraPermission: GetCameraPermission(perms),
           requestCameraPermission: RequestCameraPermission(perms),
           openPermissionSettings: OpenPermissionSettings(perms),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         ),
       )
       ..registerFactory<CaptureGateCubit>(
@@ -138,6 +130,7 @@ void main() {
     await onboarding.load();
 
     final router = createAppRouter(onboardingGate: onboarding);
+    reduceMotion(tester);
     await tester.pumpWidget(
       MaterialApp.router(
         theme: AppTheme.light(),

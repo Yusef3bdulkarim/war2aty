@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:war2aty/core/documents/file_document_image_store.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/papers/file_paper_image_store.dart';
 import 'package:war2aty/core/result/result.dart';
@@ -25,7 +24,7 @@ void main() {
   });
 
   Directory legacyDir() =>
-      Directory(p.join(supportRoot.path, kDocumentImagesDirName));
+      Directory(p.join(supportRoot.path, kLegacyDocumentImagesDirName));
 
   void seedLegacyDocument(String id) {
     final dir = Directory(p.join(legacyDir().path, id))

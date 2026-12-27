@@ -1,7 +1,23 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
+
+void reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
+Future<void> loadAppFont(WidgetTester tester) => tester.runAsync(() {
+  final cairo = File('assets/fonts/Cairo.ttf').readAsBytesSync();
+  return (FontLoader(
+    'Cairo',
+  )..addFont(Future.value(ByteData.sublistView(cairo)))).load();
+});
 
 /// Pumps [child] inside a fully-configured app shell: theme, Cairo, the
 /// localization delegates, and a locale (Arabic by default → RTL). Use this

@@ -338,6 +338,23 @@ void main() {
       expect(images.deletedIds, ['p1']);
       expect(audio.deletedIds, ['p1']);
     });
+
+    test(
+      'keeps the row and reports it when the photo cannot be deleted',
+      () async {
+        await repository.insertPaper(
+          outcome: _outcome(),
+          photographedAt: DateTime(2026, 11, 16, 9),
+        );
+        images.deleteOutcome = const Err(FileStorageFailure());
+
+        expect(
+          await repository.deletePaper('p1'),
+          const Err<void, AppFailure>(FileStorageFailure()),
+        );
+        expect(await dao.paperById('p1'), isNotNull);
+      },
+    );
   });
 
   group('deleteAllPapers', () {
@@ -354,6 +371,23 @@ void main() {
       expect(images.deleteAllCalled, isTrue);
       expect(audio.deleteAllCalled, isTrue);
     });
+
+    test(
+      'keeps the row and reports it when the photo cannot be deleted',
+      () async {
+        await repository.insertPaper(
+          outcome: _outcome(),
+          photographedAt: DateTime(2026, 11, 16, 9),
+        );
+        images.deleteOutcome = const Err(FileStorageFailure());
+
+        expect(
+          await repository.deleteAllPapers(),
+          const Err<void, AppFailure>(FileStorageFailure()),
+        );
+        expect(await dao.paperById('p1'), isNotNull);
+      },
+    );
   });
 }
 
@@ -392,6 +426,7 @@ final class _ThrowingDao extends PapersDao {
 
 final class _FakePaperImageStore implements PaperImageStore {
   final List<String> encryptCalls = [];
+  Result<void, AppFailure> deleteOutcome = const Ok(null);
   final List<String> deletedIds = [];
   bool deleteAllCalled = false;
 
@@ -409,10 +444,16 @@ final class _FakePaperImageStore implements PaperImageStore {
       const Err(FileStorageFailure());
 
   @override
-  Future<void> delete(String paperId) async => deletedIds.add(paperId);
+  Future<Result<void, AppFailure>> delete(String paperId) async {
+    deletedIds.add(paperId);
+    return deleteOutcome;
+  }
 
   @override
-  Future<void> deleteAll() async => deleteAllCalled = true;
+  Future<Result<void, AppFailure>> deleteAll() async {
+    deleteAllCalled = true;
+    return deleteOutcome;
+  }
 }
 
 final class _FakeAudioStore implements EncryptedAudioStore {
@@ -434,10 +475,16 @@ final class _FakeAudioStore implements EncryptedAudioStore {
       const Err(FileStorageFailure());
 
   @override
-  Future<void> delete(String id) async => deletedIds.add(id);
+  Future<Result<void, AppFailure>> delete(String id) async {
+    deletedIds.add(id);
+    return const Ok(null);
+  }
 
   @override
-  Future<void> deleteAll() async => deleteAllCalled = true;
+  Future<Result<void, AppFailure>> deleteAll() async {
+    deleteAllCalled = true;
+    return const Ok(null);
+  }
 
   @override
   Future<bool> exists(String id) async => false;

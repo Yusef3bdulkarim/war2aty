@@ -63,25 +63,26 @@ final class FileEncryptedAudioStore implements EncryptedAudioStore {
   }
 
   @override
-  Future<void> delete(String id) async {
+  Future<Result<void, AppFailure>> delete(String id) async {
     try {
       final support = await _supportDirectory();
       final dir = Directory(p.join(support.path, kVoiceAudioDirName, id));
       if (await dir.exists()) await dir.delete(recursive: true);
+      return const Ok(null);
     } on Object {
-      // Best-effort: a stray encrypted file left behind is not worth
-      // surfacing to the user over a delete that otherwise succeeded.
+      return const Err(FileStorageFailure());
     }
   }
 
   @override
-  Future<void> deleteAll() async {
+  Future<Result<void, AppFailure>> deleteAll() async {
     try {
       final support = await _supportDirectory();
       final dir = Directory(p.join(support.path, kVoiceAudioDirName));
       if (await dir.exists()) await dir.delete(recursive: true);
+      return const Ok(null);
     } on Object {
-      // Best-effort, same reasoning as [delete].
+      return const Err(FileStorageFailure());
     }
   }
 

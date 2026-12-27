@@ -11,7 +11,7 @@ abstract interface class PaperImageStore {
 
   Future<Result<Uint8List, AppFailure>> load(String paperId);
 
-  Future<void> delete(String paperId);
+  Future<Result<void, AppFailure>> delete(String paperId);
 
-  Future<void> deleteAll();
+  Future<Result<void, AppFailure>> deleteAll();
 }

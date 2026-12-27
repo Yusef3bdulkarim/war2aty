@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -34,7 +34,7 @@ void main() {
     FakeCameraPermissionRepository? cameraPermissionRepo,
     FakeNotificationPermissionRepository? notificationPermissionRepo,
     FakeNotificationPrivacyStore? notificationPrivacyStore,
-    FakeDocumentsRepository? documentsRepository,
+    FakePapersRepository? papersRepository,
     FakeRemindersRepository? remindersRepository,
     FakeReminderScheduler? reminderScheduler,
     FakeAppSettingsRepository? settingsRepository,
@@ -49,7 +49,7 @@ void main() {
         notificationPermissionRepo ?? FakeNotificationPermissionRepository();
     final notificationPrivacy =
         notificationPrivacyStore ?? FakeNotificationPrivacyStore();
-    final documents = documentsRepository ?? FakeDocumentsRepository();
+    final papers = papersRepository ?? FakePapersRepository();
     final reminders = remindersRepository ?? FakeRemindersRepository();
     final scheduler = reminderScheduler ?? FakeReminderScheduler();
     final settings = settingsRepository ?? FakeAppSettingsRepository();
@@ -72,10 +72,10 @@ void main() {
       setHideSensitiveNotificationDetails: SetHideSensitiveNotificationDetails(
         notificationPrivacy,
       ),
-      deleteAllDocuments: DeleteAllDocuments(documents),
+      deleteAllPapers: DeleteAllPapers(papers),
       deleteAllReminders: DeleteAllReminders(reminders, scheduler),
       deleteAllAppData: DeleteAllAppData(
-        DeleteAllDocuments(documents),
+        DeleteAllPapers(papers),
         DeleteAllReminders(reminders, scheduler),
         settings,
       ),
@@ -504,8 +504,8 @@ void main() {
 
   group('delete all documents (F11-T11)', () {
     test('deleteAllDocuments() calls through to the repository', () async {
-      final repo = FakeDocumentsRepository();
-      final cubit = buildCubit(documentsRepository: repo);
+      final repo = FakePapersRepository();
+      final cubit = buildCubit(papersRepository: repo);
       await cubit.load();
 
       final ok = await cubit.deleteAllDocuments();
@@ -515,9 +515,9 @@ void main() {
     });
 
     test('deleteAllDocuments() answers false on failure', () async {
-      final repo = FakeDocumentsRepository()
+      final repo = FakePapersRepository()
         ..deleteAllOutcome = const Err(LocalDatabaseFailure());
-      final cubit = buildCubit(documentsRepository: repo);
+      final cubit = buildCubit(papersRepository: repo);
       await cubit.load();
 
       final ok = await cubit.deleteAllDocuments();
@@ -526,8 +526,8 @@ void main() {
     });
 
     test('deleteAllDocuments() before load() is a no-op', () async {
-      final repo = FakeDocumentsRepository();
-      final cubit = buildCubit(documentsRepository: repo);
+      final repo = FakePapersRepository();
+      final cubit = buildCubit(papersRepository: repo);
 
       final ok = await cubit.deleteAllDocuments();
 

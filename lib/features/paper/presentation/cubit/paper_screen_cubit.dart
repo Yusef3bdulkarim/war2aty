@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/papers/paper_status.dart';
 import '../../../../core/papers/saved_paper.dart';
+import '../../../../core/papers/usecases/delete_paper.dart';
 import '../../../../core/papers/usecases/load_paper_image.dart';
 import '../../../../core/papers/usecases/record_paper_reading.dart';
 import '../../../../core/papers/usecases/watch_paper.dart';
@@ -20,7 +21,8 @@ final class PaperScreenCubit extends Cubit<PaperScreenState> {
     this._watchPaper,
     this._loadPaperImage,
     this._recordPaperReading,
-    this._speakFixedLine, {
+    this._speakFixedLine,
+    this._deletePaper, {
     required String paperId,
     required bool fresh,
   }) : _paperId = paperId,
@@ -31,6 +33,7 @@ final class PaperScreenCubit extends Cubit<PaperScreenState> {
   final LoadPaperImage _loadPaperImage;
   final RecordPaperReading _recordPaperReading;
   final SpeakFixedLine _speakFixedLine;
+  final DeletePaper _deletePaper;
   final String _paperId;
   final bool _fresh;
 
@@ -52,6 +55,24 @@ final class PaperScreenCubit extends Cubit<PaperScreenState> {
     if (_latestPaper?.explanation.status != PaperStatus.partial) return;
     _partialLineSpoken = true;
     unawaited(_speakFixedLine(VoiceLine.explainPartial));
+  }
+
+  Future<void> askBeforeDeleting() =>
+      _speakFixedLine(VoiceLine.docsDeleteConfirm);
+
+  Future<void> stopAsking() => _speakFixedLine.stop();
+
+  Future<bool> delete() async {
+    await _subscription?.cancel();
+    _subscription = null;
+
+    final result = await _deletePaper(_paperId);
+    if (result.isErr) {
+      if (!isClosed) start();
+      return false;
+    }
+    unawaited(_speakFixedLine(VoiceLine.docsDeleteDone));
+    return true;
   }
 
   void _onResult(Result<SavedPaper?, AppFailure> result) {

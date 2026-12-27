@@ -15,6 +15,8 @@ final class DailyUsageDto {
     required this.resetsAt,
     required this.analysisEnabled,
     this.explainEnabled,
+    this.explainDailyLimit,
+    this.explainRemainingToday,
   });
 
   factory DailyUsageDto.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,8 @@ final class DailyUsageDto {
         final bool flag => flag,
         _ => null,
       },
+      explainDailyLimit: json['explain_daily_limit'] as int?,
+      explainRemainingToday: json['explain_remaining_today'] as int?,
     );
   }
 
@@ -45,6 +49,8 @@ final class DailyUsageDto {
   final String resetsAt;
   final bool analysisEnabled;
   final bool? explainEnabled;
+  final int? explainDailyLimit;
+  final int? explainRemainingToday;
 
   Map<String, dynamic> toJson() => {
     'schema_version': schemaVersion,
@@ -55,6 +61,8 @@ final class DailyUsageDto {
     'resets_at': resetsAt,
     'analysis_enabled': analysisEnabled,
     if (explainEnabled != null) 'explain_enabled': explainEnabled,
+    'explain_daily_limit': ?explainDailyLimit,
+    'explain_remaining_today': ?explainRemainingToday,
   };
 
   /// @param syncedAt stamped by the caller so the entity records when this
@@ -62,9 +70,9 @@ final class DailyUsageDto {
   DailyUsage toEntity({required DateTime syncedAt}) {
     return DailyUsage(
       usageDate: _parseDay(usageDate),
-      dailyLimit: dailyLimit,
+      dailyLimit: explainDailyLimit ?? dailyLimit,
       usedCount: usedToday,
-      remainingCount: remainingToday,
+      remainingCount: explainRemainingToday ?? remainingToday,
       resetsAt: DateTime.parse(resetsAt).toUtc(),
       lastSyncedAt: syncedAt.toUtc(),
       explainEnabled: explainEnabled,

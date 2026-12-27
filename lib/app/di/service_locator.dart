@@ -13,15 +13,9 @@ import '../../core/accessibility/usecases/get_high_contrast.dart';
 import '../../core/accessibility/usecases/get_text_size.dart';
 import '../../core/accessibility/usecases/set_high_contrast.dart';
 import '../../core/accessibility/usecases/set_text_size.dart';
-import '../../core/audio/audio_reader_cubit.dart';
 import '../../core/audio/default_reading_speed_store.dart';
-import '../../core/audio/default_reading_voice_store.dart';
 import '../../core/audio/reading_speed_cubit.dart';
-import '../../core/audio/resume_reading_enabled_store.dart';
-import '../../core/audio/usecases/get_available_voices.dart';
 import '../../core/audio/usecases/get_default_reading_speed.dart';
-import '../../core/audio/usecases/get_default_reading_voice.dart';
-import '../../core/audio/usecases/get_resume_reading_enabled.dart';
 import '../../core/audio/usecases/next_reading_speed.dart';
 import '../../core/audio/usecases/open_system_tts_settings.dart';
 import '../../core/audio/usecases/set_default_reading_speed.dart';
@@ -34,25 +28,8 @@ import '../../core/crypto/aes_gcm_file_encryptor.dart';
 import '../../core/crypto/document_encryption_key_store.dart';
 import '../../core/crypto/file_encryptor.dart';
 import '../../core/database/app_database.dart';
-import '../../core/database/daos/documents_dao.dart';
 import '../../core/database/daos/papers_dao.dart';
 import '../../core/database/daos/reminders_dao.dart';
-import '../../core/documents/document_image_store.dart';
-import '../../core/documents/documents_repository.dart';
-import '../../core/documents/drift_documents_repository.dart';
-import '../../core/documents/file_document_image_store.dart';
-import '../../core/documents/recent_documents_repository.dart';
-import '../../core/documents/usecases/build_analysis_result.dart';
-import '../../core/documents/usecases/delete_all_documents.dart';
-import '../../core/documents/usecases/delete_document.dart';
-import '../../core/documents/usecases/load_document_image.dart';
-import '../../core/documents/usecases/save_document.dart';
-import '../../core/documents/usecases/save_document_with_image.dart';
-import '../../core/documents/usecases/set_document_note.dart';
-import '../../core/documents/usecases/update_document.dart';
-import '../../core/documents/usecases/watch_document.dart';
-import '../../core/documents/usecases/watch_documents.dart';
-import '../../core/documents/usecases/watch_recent_documents.dart';
 import '../../core/env/app_environment.dart';
 import '../../core/env/usecases/get_app_version.dart';
 import '../../core/error/app_failure.dart';
@@ -102,8 +79,6 @@ import '../../core/reminders/local_notifications_port.dart';
 import '../../core/reminders/notification_privacy_store.dart';
 import '../../core/reminders/reminder_scheduler.dart';
 import '../../core/reminders/reminders_repository.dart';
-import '../../core/reminders/stub_upcoming_reminder_repository.dart';
-import '../../core/reminders/upcoming_reminder_repository.dart';
 import '../../core/reminders/usecases/complete_reminder.dart';
 import '../../core/reminders/usecases/create_manual_reminder.dart';
 import '../../core/reminders/usecases/delete_all_reminders.dart';
@@ -113,7 +88,6 @@ import '../../core/reminders/usecases/set_hide_sensitive_notification_details.da
 import '../../core/reminders/usecases/snooze_reminder.dart';
 import '../../core/reminders/usecases/watch_reminder.dart';
 import '../../core/reminders/usecases/watch_reminders.dart';
-import '../../core/reminders/usecases/watch_upcoming_reminder.dart';
 import '../../core/result/result.dart';
 import '../../core/settings/app_settings_repository.dart';
 import '../../core/settings/drift_app_settings_repository.dart';
@@ -146,20 +120,10 @@ import '../../core/voice/voice_playback_cubit.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
 import '../../features/audio_reader/domain/services/reading_queue.dart';
 import '../../features/audio_reader/domain/services/text_to_speech_service.dart';
-import '../../features/audio_reader/domain/usecases/build_reading_text.dart';
 import '../../features/audio_reader/domain/usecases/chunk_text_for_speaking.dart';
-import '../../features/audio_reader/domain/usecases/offerable_reading_modes.dart';
-import '../../features/audio_reader/domain/usecases/pause_reading.dart';
-import '../../features/audio_reader/domain/usecases/resume_reading.dart';
 import '../../features/audio_reader/domain/usecases/segment_language_runs.dart';
 import '../../features/audio_reader/domain/usecases/select_voice_for_reading.dart';
-import '../../features/audio_reader/domain/usecases/set_reading_speed.dart';
-import '../../features/audio_reader/domain/usecases/start_raw_reading.dart';
-import '../../features/audio_reader/domain/usecases/start_reading.dart';
-import '../../features/audio_reader/domain/usecases/stop_reading.dart';
 import '../../features/audio_reader/domain/usecases/transliterate_latin_to_arabic.dart';
-import '../../features/audio_reader/domain/usecases/warm_up_reader.dart';
-import '../../features/audio_reader/domain/usecases/watch_reading_events.dart';
 import '../../features/bootstrap/data/repositories/stub_auth_repository.dart';
 import '../../features/bootstrap/data/repositories/supabase_auth_repository.dart';
 import '../../features/bootstrap/data/services/file_legacy_document_files_purge.dart';
@@ -222,14 +186,12 @@ import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
 import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminders_cubit.dart';
 import '../../features/reminders/presentation/models/manual_reminder_seed.dart';
-import '../../features/saved_papers/presentation/cubit/document_details_cubit.dart';
-import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
-import '../../features/saved_papers/presentation/cubit/save_document_cubit.dart';
 import '../../features/settings/presentation/cubit/settings_cubit.dart';
 import '../../features/voice/data/datasources/edge_function_speech_script_source.dart';
 import '../../features/voice/data/datasources/shared_speech_script_source.dart';
@@ -269,7 +231,7 @@ Future<void> configureDependencies(
   _registerOnboarding();
   _registerHome();
   _registerCapture();
-  _registerSavedPapers();
+  _registerEncryption();
   _registerReminders();
   _registerAudioReader();
   _registerVoice();
@@ -566,32 +528,12 @@ void _registerOnboarding() {
 
 void _registerHome() {
   getIt
-    // The Drift-backed [DocumentsRepository] singleton registered in
-    // `_registerSavedPapers` also answers Home's narrower "recent N" reads
-    // (F08-T05) — one saved-documents source of truth, two ports onto it.
-    ..registerLazySingleton<RecentDocumentsRepository>(
-      getIt.call<DriftDocumentsRepository>,
-    )
     ..registerFactory<WatchDailyUsage>(() => WatchDailyUsage(getIt()))
     // Settings' «حدود الاستخدام» row (F11-T12) — a one-shot snapshot rather
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    // Likewise replaced when F09 builds the `reminders` table.
-    ..registerLazySingleton<UpcomingReminderRepository>(
-      StubUpcomingReminderRepository.new,
-    )
-    ..registerFactory<WatchRecentDocuments>(() => WatchRecentDocuments(getIt()))
-    ..registerFactory<WatchUpcomingReminder>(
-      () => WatchUpcomingReminder(getIt()),
-    )
-    ..registerFactory<HomeCubit>(
-      () => HomeCubit(
-        watchDailyUsage: getIt(),
-        watchRecentDocuments: getIt(),
-        watchUpcomingReminder: getIt(),
-      ),
-    );
+    ..registerFactory<HomeCubit>(() => HomeCubit(watchDailyUsage: getIt()));
 }
 
 void _registerCapture() {
@@ -612,6 +554,7 @@ void _registerCapture() {
         getCameraPermission: getIt(),
         requestCameraPermission: getIt(),
         openPermissionSettings: getIt(),
+        speakFixedLine: getIt(),
       ),
     )
     // One camera session per viewfinder: the service is created fresh for each
@@ -664,61 +607,12 @@ void _registerCapture() {
     );
 }
 
-void _registerSavedPapers() {
+void _registerEncryption() {
   getIt
-    ..registerLazySingleton<DocumentsDao>(
-      () => getIt<AppDatabase>().documentsDao,
-    )
     ..registerLazySingleton<DocumentEncryptionKeyStore>(
       () => DocumentEncryptionKeyStore(getIt()),
     )
-    ..registerLazySingleton<FileEncryptor>(() => AesGcmFileEncryptor(getIt()))
-    ..registerLazySingleton<DocumentImageStore>(
-      () => FileDocumentImageStore(getIt()),
-    )
-    // Registered under its concrete type so `_registerHome` can alias
-    // [RecentDocumentsRepository] to the same instance (F08-T05) — one
-    // Drift-backed object answers both ports.
-    ..registerLazySingleton<DriftDocumentsRepository>(
-      () => DriftDocumentsRepository(
-        getIt(),
-        getIt(),
-        reminderScheduler: getIt(),
-      ),
-    )
-    ..registerLazySingleton<DocumentsRepository>(
-      getIt.call<DriftDocumentsRepository>,
-    )
-    ..registerFactory<SaveDocument>(() => SaveDocument(getIt()))
-    ..registerFactory<SaveDocumentWithImage>(
-      () => SaveDocumentWithImage(getIt()),
-    )
-    ..registerFactory<SaveDocumentCubit>(
-      () => SaveDocumentCubit(getIt(), getIt()),
-    )
-    ..registerFactory<WatchDocuments>(() => WatchDocuments(getIt()))
-    ..registerFactory<DocumentsListCubit>(() => DocumentsListCubit(getIt()))
-    ..registerFactory<WatchDocument>(() => WatchDocument(getIt()))
-    ..registerFactory<SetDocumentNote>(() => SetDocumentNote(getIt()))
-    ..registerFactory<UpdateDocument>(() => UpdateDocument(getIt()))
-    ..registerFactory<DeleteDocument>(() => DeleteDocument(getIt()))
-    ..registerFactory<LoadDocumentImage>(() => LoadDocumentImage(getIt()))
-    // F11-T11.
-    ..registerFactory<DeleteAllDocuments>(() => DeleteAllDocuments(getIt()))
-    ..registerFactory<BuildAnalysisResult>(BuildAnalysisResult.new)
-    // Parameterised by the document id — one cubit instance per opened
-    // details screen, the same shape [ImagePreviewCubit]'s registration uses.
-    ..registerFactoryParam<DocumentDetailsCubit, String, void>(
-      (documentId, _) => DocumentDetailsCubit(
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        documentId: documentId,
-      ),
-    );
+    ..registerLazySingleton<FileEncryptor>(() => AesGcmFileEncryptor(getIt()));
 }
 
 void _registerReminders() {
@@ -833,13 +727,6 @@ void _registerAudioReader() {
       // F27's logging from the boundary that parses it.
       () => FlutterTtsTextToSpeechService(getIt()),
     )
-    // F10-T02. Stateless and total — a factory, like `BuildAnalysisResult`.
-    ..registerFactory<BuildReadingText>(BuildReadingText.new)
-    // F30-T19. Asks the builder above which modes this paper has anything to
-    // read for, so the sheet cannot offer one that would speak nothing.
-    ..registerFactory<OfferableReadingModes>(
-      () => OfferableReadingModes(getIt()),
-    )
     // F10-T07. Stateless and total, the same shape as `BuildReadingText`.
     ..registerFactory<SelectVoiceForReading>(SelectVoiceForReading.new)
     // F30-T10. Stateless and total, the same shape again.
@@ -856,18 +743,6 @@ void _registerAudioReader() {
     ..registerLazySingleton<ReadingQueue>(
       () => ReadingQueue(getIt(), getIt(), getIt(), getIt(), getIt()),
     )
-    // F10-T04.
-    ..registerFactory<StartReading>(() => StartReading(getIt(), getIt()))
-    // Raw-text TTS for the OCR review screen (pre-analysis).
-    ..registerFactory<StartRawReading>(() => StartRawReading(getIt()))
-    ..registerFactory<StopReading>(() => StopReading(getIt()))
-    // F10-T05.
-    ..registerFactory<PauseReading>(() => PauseReading(getIt()))
-    ..registerFactory<ResumeReading>(() => ResumeReading(getIt()))
-    // F10-T06.
-    ..registerFactory<SetReadingSpeed>(() => SetReadingSpeed(getIt()))
-    // F10-T08.
-    ..registerFactory<WatchReadingEvents>(() => WatchReadingEvents(getIt()))
     // F11-T07. Same `app_settings` table `DriftLocaleStore` reads/writes.
     ..registerLazySingleton<DefaultReadingSpeedStore>(
       () => DriftDefaultReadingSpeedStore(getIt()),
@@ -882,19 +757,6 @@ void _registerAudioReader() {
     ..registerFactory<ReadingSpeedCubit>(
       () => ReadingSpeedCubit(getIt(), getIt(), getIt()),
     )
-    ..registerLazySingleton<DefaultReadingVoiceStore>(
-      () => DriftDefaultReadingVoiceStore(getIt()),
-    )
-    ..registerFactory<GetDefaultReadingVoice>(
-      () => GetDefaultReadingVoice(getIt()),
-    )
-    ..registerLazySingleton<ResumeReadingEnabledStore>(
-      () => DriftResumeReadingEnabledStore(getIt()),
-    )
-    ..registerFactory<GetResumeReadingEnabled>(
-      () => GetResumeReadingEnabled(getIt()),
-    )
-    ..registerFactory<WarmUpReader>(() => WarmUpReader(getIt()))
     // F30-T07. The app's own method channel rather than an intent plugin —
     // one intent is not worth a dependency, the same call `MainActivity`
     // makes for the splash API.
@@ -903,24 +765,6 @@ void _registerAudioReader() {
     )
     ..registerFactory<OpenSystemTtsSettings>(
       () => OpenSystemTtsSettings(getIt(), getIt()),
-    )
-    ..registerFactory<GetAvailableVoices>(() => GetAvailableVoices(getIt()))
-    // One per result screen visit, like `AnalysisResultCubit` and
-    // `SaveDocumentCubit` beside it.
-    ..registerFactory<AudioReaderCubit>(
-      () => AudioReaderCubit(
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-      ),
     );
 }
 
@@ -1014,9 +858,13 @@ void _registerPapers() {
         getIt(),
         getIt(),
         getIt(),
+        getIt(),
         paperId: paperId,
         fresh: fresh,
       ),
+    )
+    ..registerFactory<PapersListCubit>(
+      () => PapersListCubit(getIt(), getIt(), getIt()),
     )
     ..registerFactory<OpenPhoneDialer>(() => OpenPhoneDialer(getIt()))
     ..registerFactory<PhoneDialerCubit>(() => PhoneDialerCubit(getIt()))
@@ -1099,7 +947,7 @@ void _registerSettings() {
   // `SetHideSensitiveNotificationDetails` `_registerReminders` already
   // registered (F09-T14) — Settings is their first UI.
   // F11-T11. `AppSettingsRepository`/`DeleteAllAppData` are new here;
-  // `DeleteAllDocuments`/`DeleteAllReminders` reuse what `_registerSavedPapers`
+  // `DeleteAllPapers`/`DeleteAllReminders` reuse what `_registerPapers`
   // and `_registerReminders` already registered.
   // F11-T12. Reuses `GetDailyUsage` `_registerLaunch` already registered
   // (next to `WatchDailyUsage`). `GetAppVersion` is new here, over the same
@@ -1123,7 +971,7 @@ void _registerSettings() {
         openNotificationSettings: getIt(),
         getHideSensitiveNotificationDetails: getIt(),
         setHideSensitiveNotificationDetails: getIt(),
-        deleteAllDocuments: getIt(),
+        deleteAllPapers: getIt(),
         deleteAllReminders: getIt(),
         getDailyUsage: getIt(),
         getAppVersion: getIt(),

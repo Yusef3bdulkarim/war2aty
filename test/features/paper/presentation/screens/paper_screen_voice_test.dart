@@ -18,6 +18,7 @@ import 'package:war2aty/core/papers/paper_place.dart';
 import 'package:war2aty/core/papers/paper_status.dart';
 import 'package:war2aty/core/papers/paper_todo.dart';
 import 'package:war2aty/core/papers/saved_paper.dart';
+import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
@@ -85,6 +86,7 @@ void main() {
       LoadPaperImage(FakePaperImageStore()),
       RecordPaperReading(papers),
       speakerThrough(FakeFixedLinePlayer()),
+      DeletePaper(papers),
       paperId: 'p1',
       fresh: true,
     );

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
 import 'package:war2aty/core/error/app_failure.dart';
+import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
@@ -10,37 +10,37 @@ import '../../../support/fakes.dart';
 // F11-T11: settings' «حذف كل بيانات التطبيق» — composes the narrower
 // delete-all actions.
 void main() {
-  late FakeDocumentsRepository documentsRepository;
+  late FakePapersRepository papersRepository;
   late FakeRemindersRepository remindersRepository;
   late FakeReminderScheduler scheduler;
   late FakeAppSettingsRepository settingsRepository;
   late DeleteAllAppData useCase;
 
   setUp(() {
-    documentsRepository = FakeDocumentsRepository();
+    papersRepository = FakePapersRepository();
     remindersRepository = FakeRemindersRepository();
     scheduler = FakeReminderScheduler();
     settingsRepository = FakeAppSettingsRepository();
     useCase = DeleteAllAppData(
-      DeleteAllDocuments(documentsRepository),
+      DeleteAllPapers(papersRepository),
       DeleteAllReminders(remindersRepository, scheduler),
       settingsRepository,
     );
   });
-  tearDown(() => documentsRepository.dispose());
+  tearDown(() => papersRepository.dispose());
 
-  test('deletes documents, reminders, and settings, in order', () async {
+  test('deletes papers, reminders, and settings, in order', () async {
     final result = await useCase();
 
     expect(result.isOk, isTrue);
-    expect(documentsRepository.deleteAllCalled, isTrue);
+    expect(papersRepository.deleteAllCalled, isTrue);
     expect(remindersRepository.deleteAllCalled, isTrue);
     expect(settingsRepository.clearCalled, isTrue);
   });
 
-  test('stops after the documents step fails, without touching reminders or '
+  test('stops after the papers step fails, without touching reminders or '
       'settings', () async {
-    documentsRepository.deleteAllOutcome = const Err(LocalDatabaseFailure());
+    papersRepository.deleteAllOutcome = const Err(LocalDatabaseFailure());
 
     final result = await useCase();
 
@@ -57,7 +57,7 @@ void main() {
       final result = await useCase();
 
       expect(result.isErr, isTrue);
-      expect(documentsRepository.deleteAllCalled, isTrue);
+      expect(papersRepository.deleteAllCalled, isTrue);
       expect(settingsRepository.clearCalled, isFalse);
     },
   );

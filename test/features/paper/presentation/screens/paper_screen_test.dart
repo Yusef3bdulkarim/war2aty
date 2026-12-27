@@ -9,6 +9,7 @@ import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
+import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/localization/en_strings.dart';
@@ -19,10 +20,13 @@ import 'package:war2aty/core/papers/paper_explanation.dart';
 import 'package:war2aty/core/papers/paper_place.dart';
 import 'package:war2aty/core/papers/paper_status.dart';
 import 'package:war2aty/core/papers/paper_todo.dart';
+import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
+import 'package:war2aty/core/result/result.dart';
+import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
@@ -116,6 +120,8 @@ void main() {
   late ReadingSpeedCubit speedCubit;
   late VoicePlaybackRig rig;
   late int backCount;
+  late int deletedCount;
+  late FakeFixedLinePlayer lines;
   late DateTime? remindedDate;
   late int? remindedMinuteOfDay;
 
@@ -123,13 +129,16 @@ void main() {
     papers = FakePapersRepository();
     images = FakePaperImageStore();
     backCount = 0;
+    deletedCount = 0;
+    lines = FakeFixedLinePlayer();
     remindedDate = null;
     remindedMinuteOfDay = null;
     cubit = PaperScreenCubit(
       WatchPaper(papers),
       LoadPaperImage(images),
       RecordPaperReading(papers),
-      speakerThrough(FakeFixedLinePlayer()),
+      speakerThrough(lines),
+      DeletePaper(papers),
       paperId: 'p1',
       fresh: true,
     );
@@ -156,6 +165,7 @@ void main() {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
     bool settle = true,
+    bool canDelete = false,
   }) => pumpApp(
     tester,
     MultiBlocProvider(
@@ -167,6 +177,7 @@ void main() {
       ],
       child: PaperScreen(
         onBack: () => backCount++,
+        onDeleted: canDelete ? () => deletedCount++ : null,
         onRemind: (eventDate, eventMinuteOfDay) {
           remindedDate = eventDate;
           remindedMinuteOfDay = eventMinuteOfDay;
@@ -182,6 +193,77 @@ void main() {
     papers.emitPaper(savedPaperWith(savedAt: DateTime.now()));
     cubit.start();
     return pumpScreen(tester, locale: locale, textScaler: scaler);
+  });
+
+  group('deleting the paper', () {
+    Future<void> askToDelete(WidgetTester tester) async {
+      papers.emitPaper(savedPaperWith());
+      cubit.start();
+      await pumpScreen(tester, canDelete: true);
+      await tester.ensureVisible(find.text(ar.paperDeleteLabel));
+      await tester.tap(find.text(ar.paperDeleteLabel));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> settleDelete(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(rig.settle);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Finder sheetButton(String label) => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(label),
+    );
+
+    testWidgets('is not offered on a paper that was just explained', (
+      tester,
+    ) async {
+      papers.emitPaper(savedPaperWith());
+      cubit.start();
+      await pumpScreen(tester);
+
+      expect(find.text(ar.paperDeleteLabel), findsNothing);
+    });
+
+    testWidgets('asks aloud first, and cancelling deletes nothing', (
+      tester,
+    ) async {
+      await askToDelete(tester);
+      expect(lines.played.single, contains(VoiceLine.docsDeleteConfirm.id));
+
+      await tester.tap(sheetButton(ar.actionCancel));
+      await tester.pumpAndSettle();
+
+      expect(papers.lastDeletedId, isNull);
+      expect(deletedCount, 0);
+    });
+
+    testWidgets('confirming deletes it, says so and leaves', (tester) async {
+      await askToDelete(tester);
+
+      await tester.tap(sheetButton(ar.paperDeleteLabel));
+      await settleDelete(tester);
+
+      expect(papers.lastDeletedId, 'p1');
+      expect(lines.played.last, contains(VoiceLine.docsDeleteDone.id));
+      expect(deletedCount, 1);
+    });
+
+    testWidgets('a failed delete is reported and the paper stays', (
+      tester,
+    ) async {
+      papers.deleteOutcome = const Err(FileStorageFailure());
+      await askToDelete(tester);
+
+      await tester.tap(sheetButton(ar.paperDeleteLabel));
+      await settleDelete(tester);
+
+      expect(find.text(ar.paperDeleteFailedMessage), findsOneWidget);
+      expect(find.text('فاتورة كهرباء'), findsOneWidget);
+      expect(deletedCount, 0);
+    });
   });
 
   group('PaperScreen', () {
@@ -432,7 +514,7 @@ void main() {
       expect(find.text(ar.paperScreenNotFoundTitle), findsOneWidget);
       expect(find.text(ar.paperScreenNotFoundMessage), findsOneWidget);
 
-      await tester.tap(find.text(ar.analysisBackToHome));
+      await tester.tap(find.text(ar.actionBack));
       expect(backCount, 1);
     });
 

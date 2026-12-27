@@ -73,6 +73,8 @@ Deno.test("a fresh day reports the full allowance", async () => {
     analysis_enabled: true,
     online_ocr_enabled: false,
     explain_enabled: false,
+    explain_daily_limit: 5,
+    explain_remaining_today: 5,
   });
 });
 
@@ -204,7 +206,7 @@ Deno.test("an absent, unreadable or 'off' row reaches the wire as false", async 
   assertEquals((await (await harness({ config: enabled }).call()).json()).explain_enabled, true);
 });
 
-Deno.test("the other eight fields are untouched by the new one", async () => {
+Deno.test("the fields the published app reads are untouched by the explain ones", async () => {
   // The published 1.0.2 app reads this body. Adding a field must add a field
   // and nothing else — no rename, no reorder of meaning, no dropped key.
   const body = await (await harness({ config: { explainEnabled: true } }).call()).json();
@@ -212,7 +214,9 @@ Deno.test("the other eight fields are untouched by the new one", async () => {
   assertEquals(Object.keys(body).sort(), [
     "analysis_enabled",
     "daily_limit",
+    "explain_daily_limit",
     "explain_enabled",
+    "explain_remaining_today",
     "online_ocr_enabled",
     "remaining_today",
     "resets_at",
@@ -230,14 +234,14 @@ Deno.test("the other eight fields are untouched by the new one", async () => {
   assertEquals(body.online_ocr_enabled, false);
 });
 
-Deno.test("get-usage still reports daily_limit, not explain_daily_limit", async () => {
-  // Two quota rows now exist (F36-T04). This endpoint serves the PUBLISHED
-  // app's counter, so it must keep reporting the old one; F39 reads the new
-  // limit through the explain flow, never from here.
+Deno.test("one count of used papers is measured against each flow's own limit", async () => {
   const body = await (await harness({
     config: { dailyLimit: 3, explainDailyLimit: 5 },
+    usage: { successfulCount: 2, reservedCount: 1 },
   }).call()).json();
 
   assertEquals(body.daily_limit, 3);
-  assertEquals("explain_daily_limit" in body, false);
+  assertEquals(body.remaining_today, 0);
+  assertEquals(body.explain_daily_limit, 5);
+  assertEquals(body.explain_remaining_today, 2);
 });

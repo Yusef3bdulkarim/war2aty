@@ -30,10 +30,10 @@ abstract interface class EncryptedAudioStore {
   Future<Result<Uint8List, AppFailure>> load(String id);
 
   /// Deletes a stored audio file, if it exists.
-  Future<void> delete(String id);
+  Future<Result<void, AppFailure>> delete(String id);
 
   /// Deletes every stored audio file in one call.
-  Future<void> deleteAll();
+  Future<Result<void, AppFailure>> deleteAll();
 
   /// Whether an encrypted audio file exists for [id].
   Future<bool> exists(String id);

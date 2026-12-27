@@ -51,9 +51,10 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F36 | Server — `explain-document` | [F36-server-explain-document.md](F36-server-explain-document.md) | `feature/explain-document` | post-F35 | 21 |
 | F37 | Voice spine — Gemini Live *(superseded by F42)* | [F37-voice-spine.md](F37-voice-spine.md) | `feature/voice-spine` | post-F36 | 21 |
 | F39+F40 | Capture flow and result screen | [F39-F40-capture-and-result.md](F39-F40-capture-and-result.md) | `feature/capture-and-result` | post-F38 | 52 |
+| F41 | Home and مستنداتي | [F41-home-and-documents.md](F41-home-and-documents.md) | `feature/home-and-documents` | post-F42 | 27 |
 | F42 | The on-device Egyptian voice | [F42-on-device-egyptian-voice.md](F42-on-device-egyptian-voice.md) | `feature/on-device-voice` | post-F39+F40 | 36 |
 
-**Total: 540 tasks across 37 features.**
+**Total: 567 tasks across 38 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built
@@ -62,7 +63,7 @@ yet, so its tasks are not in the total. The total is the sum of the Tasks
 column; the stated figure had drifted 39 short since F35-T03, which subtracted
 F34's 39 tasks that had never been counted. Each later feature gets a task file
 when its turn comes, so the total above does not count the features still
-to be planned (F41, F43, F44).
+to be planned (F43, F44, F45).
 F36 and F37 were planned to run in parallel, since neither touches the UI and
 they share no code; in the event F36 landed first, and `feature/voice-spine` is
 cut from `develop` after PR #41, so F37's tree carries both.

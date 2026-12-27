@@ -63,6 +63,8 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   SpeechScript? _script;
 
   ReadingSpeed _speed = ReadingSpeed.normal;
+  int _latestRequest = 0;
+  Future<void>? _silencing;
 
   /// Reads [segments] aloud, in page order.
   ///
@@ -74,14 +76,15 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     required String audioId,
   }) async {
     if (isClosed) return;
+    final request = ++_latestRequest;
     await _silence();
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     _paperId = audioId;
     _segments = segments;
     _script = null;
     emit(const VoicePlaybackPreparing());
     await _readPaperAloud.setSpeed(_speed);
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     _readSubscription = _readPaperAloud(
       segments: segments,
     ).listen(_onReadEvent, onDone: () => _readSubscription = null);
@@ -93,10 +96,12 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   }) async {
     if (isClosed) return;
     if (audioId == null) return _replayLastReading();
+    final request = ++_latestRequest;
     await _silence();
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     _script = null;
     await _followReplay(
+      request,
       () => _replaySavedAudio(audioId: audioId, spans: spans),
     );
   }
@@ -107,12 +112,13 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     required SpeechScript script,
   }) async {
     if (isClosed) return;
+    final request = ++_latestRequest;
     await _silence();
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     _paperId = audioId;
     _segments = segments;
     _script = script;
-    await _followReplay(() => _replaySavedAudio.fromScript(script));
+    await _followReplay(request, () => _replaySavedAudio.fromScript(script));
   }
 
   Future<void> _replayLastReading() async {
@@ -125,12 +131,15 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     }
   }
 
+  bool _isOutdated(int request) => isClosed || request != _latestRequest;
+
   Future<void> _followReplay(
+    int request,
     Stream<VoiceReplayEvent> Function() startReplay,
   ) async {
     emit(const VoicePlaybackPreparing());
     await _replaySavedAudio.setSpeed(_speed.multiplier);
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     _replaySubscription = startReplay().listen(
       _onReplayEvent,
       onDone: () => _replaySubscription = null,
@@ -227,8 +236,9 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
   /// being read to them.
   Future<void> stop() async {
     if (isClosed) return;
+    final request = ++_latestRequest;
     await _silence();
-    if (isClosed) return;
+    if (_isOutdated(request)) return;
     emit(const VoicePlaybackIdle());
   }
 
@@ -360,12 +370,19 @@ final class VoicePlaybackCubit extends Cubit<VoicePlaybackState> {
     final replay = _replaySubscription;
     _readSubscription = null;
     _replaySubscription = null;
-    await read?.cancel();
-    await replay?.cancel();
+    final earlier = _silencing;
+    final silencing = Future.wait<void>([
+      ?earlier,
+      ?read?.cancel(),
+      ?replay?.cancel(),
+    ]);
+    _silencing = silencing.then((_) {}, onError: (_) {});
+    await silencing;
   }
 
   @override
   Future<void> close() async {
+    _latestRequest++;
     // The voice stops with the screen that owned it. Nothing is emitted: a
     // closed cubit has no state anyone is watching, and the thing that matters
     // is that the speaker is let go.

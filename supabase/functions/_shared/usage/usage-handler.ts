@@ -19,7 +19,8 @@ import type { RuntimeConfig } from "../config/runtime-config.ts";
 import type { EndpointHandler } from "../http/endpoint.ts";
 import { jsonResponse } from "../http/response.ts";
 import { logEvent } from "../observability/log.ts";
-import { checkDailyLimit, type UsageReader } from "./usage-service.ts";
+import { cairoDayOf } from "../time/cairo-day.ts";
+import { evaluateDailyLimit, type UsageReader } from "./usage-service.ts";
 
 /**
  * The get-usage body. Field names mirror `DailyUsage` in
@@ -67,6 +68,8 @@ export interface UsageResponseBody {
    * field can ship to production before any client reads it.
    */
   readonly explain_enabled: boolean;
+  readonly explain_daily_limit: number;
+  readonly explain_remaining_today: number;
 }
 
 export interface UsageDependencies {
@@ -90,12 +93,9 @@ export function createUsageHandler(
 
     // The user id comes from the verified token, never from the request — a
     // caller must not be able to read someone else's quota by asking.
-    const decision = await checkDailyLimit(
-      readUsage,
-      auth.user.id,
-      config.dailyLimit,
-      instant,
-    );
+    const usage = await readUsage(auth.user.id, cairoDayOf(instant));
+    const decision = evaluateDailyLimit(usage, config.dailyLimit, instant);
+    const explainDecision = evaluateDailyLimit(usage, config.explainDailyLimit, instant);
 
     const body: UsageResponseBody = {
       schema_version: config.schemaVersion,
@@ -107,6 +107,8 @@ export function createUsageHandler(
       analysis_enabled: config.analysisEnabled,
       online_ocr_enabled: config.onlineOcrEnabled,
       explain_enabled: config.explainEnabled,
+      explain_daily_limit: explainDecision.dailyLimit,
+      explain_remaining_today: explainDecision.remainingToday,
     };
 
     logEvent("usage.read", {

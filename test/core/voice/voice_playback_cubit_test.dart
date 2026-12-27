@@ -662,6 +662,35 @@ void main() {
       expect(player.stops, 1);
     });
 
+    test('stopping right after starting never starts the voice', () async {
+      final started = cubit.readAloud(segments: segments, audioId: 'paper-1');
+      final stopped = cubit.stop();
+      await Future.wait([started, stopped]);
+      await settle();
+
+      expect(scriptSource.fetches, 0);
+      expect(cubit.state, const VoicePlaybackIdle());
+    });
+
+    test('of two papers started together only the second is read', () async {
+      final first = cubit.readAloud(segments: segments, audioId: 'paper-1');
+      final second = cubit.readAloud(segments: segments, audioId: 'paper-2');
+      await Future.wait([first, second]);
+      await settle();
+
+      expect(scriptSource.fetches, 1);
+      expect(papers.savedScripts.keys, ['paper-2']);
+    });
+
+    test('closing right after starting never starts the voice', () async {
+      final started = cubit.readAloud(segments: segments, audioId: 'paper-1');
+      final closed = cubit.close();
+      await Future.wait([started, closed]);
+      await settle();
+
+      expect(scriptSource.fetches, 0);
+    });
+
     test('stop with nothing playing is a no-op', () async {
       await cubit.stop();
 

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/audio/audio_reader_cubit.dart';
 import '../../core/audio/reading_speed_cubit.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
@@ -39,8 +38,10 @@ import '../../features/onboarding/presentation/cubit/onboarding_state.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
+import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
 import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
 import '../../features/paper/presentation/screens/paper_screen.dart';
+import '../../features/paper/presentation/screens/papers_list_screen.dart';
 import '../../features/paper/presentation/widgets/paper_voice_starter.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
@@ -50,10 +51,6 @@ import '../../features/reminders/presentation/screens/reminder_details_screen.da
 import '../../features/reminders/presentation/screens/reminder_form_screen.dart';
 import '../../features/reminders/presentation/screens/reminder_success_screen.dart';
 import '../../features/reminders/presentation/screens/reminders_list_screen.dart';
-import '../../features/saved_papers/presentation/cubit/document_details_cubit.dart';
-import '../../features/saved_papers/presentation/cubit/documents_list_cubit.dart';
-import '../../features/saved_papers/presentation/screens/document_details_screen.dart';
-import '../../features/saved_papers/presentation/screens/documents_list_screen.dart';
 import '../../features/settings/presentation/screens/privacy_policy_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../di/service_locator.dart';
@@ -262,11 +259,7 @@ GoRouter createAppRouter({
               BlocProvider<PhoneDialerCubit>(
                 create: (_) => getIt<PhoneDialerCubit>(),
               ),
-              BlocProvider<VoicePlaybackCubit>(
-                create: (context) =>
-                    getIt<VoicePlaybackCubit>()
-                      ..setSpeed(context.read<ReadingSpeedCubit>().state),
-              ),
+              _paperVoiceProvider(),
               BlocProvider<PaperVoiceFailureCubit>(
                 create: (_) => getIt<PaperVoiceFailureCubit>(),
               ),
@@ -282,7 +275,10 @@ GoRouter createAppRouter({
               child: PaperVoiceStarter(
                 fresh: fresh,
                 child: PaperScreen(
-                  onBack: () => context.go(AppRoutes.home),
+                  onBack: () => !fresh && context.canPop()
+                      ? context.pop()
+                      : context.go(AppRoutes.home),
+                  onDeleted: fresh ? null : () => context.pop(true),
                   onRemind: (eventDate, eventMinuteOfDay) => context.push(
                     AppRoutes.reminderManual,
                     extra: ManualReminderSeed(
@@ -292,35 +288,6 @@ GoRouter createAppRouter({
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
-      // Also outside the shell: opened from a row in the list, and left
-      // through its own back control rather than the bottom nav.
-      GoRoute(
-        path: '${AppRoutes.documentDetails}/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id'];
-          if (id == null) return const _BackToHome();
-
-          return MultiBlocProvider(
-            providers: [
-              BlocProvider<DocumentDetailsCubit>(
-                create: (_) => getIt<DocumentDetailsCubit>(param1: id)..start(),
-              ),
-              // The details screen grew its own Listen action and mini-player
-              // (F08 follow-up), reusing the same reader.
-              BlocProvider<AudioReaderCubit>(
-                create: (_) => getIt<AudioReaderCubit>(),
-              ),
-            ],
-            // The outer `context` sits *above* this provider, so callbacks
-            // built from it can't `read` the cubit — a
-            // `ProviderNotFoundException` trap. This [Builder] gives the
-            // callbacks a context from below the provider instead.
-            child: Builder(
-              builder: (context) => DocumentDetailsScreen(onClose: context.pop),
             ),
           );
         },
@@ -403,53 +370,13 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => MultiBlocProvider(
-                  providers: [
-                    BlocProvider<HomeCubit>(
-                      create: (_) => getIt<HomeCubit>()..start(),
-                    ),
-                    BlocProvider<CaptureGateCubit>(
-                      create: (_) => getIt<CaptureGateCubit>(),
-                    ),
-                  ],
-                  child: BlocListener<CaptureGateCubit, CaptureGateState>(
-                    listenWhen: (_, current) => current is! CaptureGateIdle,
-                    listener: (context, gateState) {
-                      switch (gateState) {
-                        case CaptureGateOpen(:final source):
-                          context.push(AppRoutes.captureWith(source));
-                        case CaptureGateOffline(:final source):
-                          context.push(
-                            AppRoutes.paperFailureWith(
-                              PaperFailureKind.offline,
-                              source: source,
-                            ),
-                          );
-                        case CaptureGateServiceOff(:final source):
-                          context.push(
-                            AppRoutes.paperFailureWith(
-                              PaperFailureKind.serviceProblem,
-                              source: source,
-                            ),
-                          );
-                        case CaptureGateIdle():
-                          break;
-                      }
-                    },
-                    child: Builder(
-                      builder: (context) => HomeScreen(
-                        onContentLoaded: launchStatus?.markFirstScreenReady,
-                        onScan: () => context.read<CaptureGateCubit>().check(
-                          CaptureSource.camera,
-                        ),
-                        onPickImage: () => context
-                            .read<CaptureGateCubit>()
-                            .check(CaptureSource.gallery),
-                        onOpenDocument: (document) => context.push(
-                          AppRoutes.documentDetailsWith(document.id),
-                        ),
-                        onSeeAllDocuments: () => context.go(AppRoutes.saved),
-                      ),
+                builder: (context, state) => BlocProvider<HomeCubit>(
+                  create: (_) => getIt<HomeCubit>()..start(),
+                  child: _CaptureGate(
+                    builder: (context, capture) => HomeScreen(
+                      onContentLoaded: launchStatus?.markFirstScreenReady,
+                      onScan: () => capture(CaptureSource.camera),
+                      onPickImage: () => capture(CaptureSource.gallery),
                     ),
                   ),
                 ),
@@ -460,14 +387,23 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.saved,
-                builder: (context, state) => BlocProvider<DocumentsListCubit>(
-                  create: (_) => getIt<DocumentsListCubit>()..start(),
-                  child: DocumentsListScreen(
-                    onScan: () => context.push(
-                      AppRoutes.captureWith(CaptureSource.camera),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider<PapersListCubit>(
+                      create: (_) => getIt<PapersListCubit>()..start(),
                     ),
-                    onOpenDocument: (id) =>
-                        context.push(AppRoutes.documentDetailsWith(id)),
+                    _paperVoiceProvider(),
+                    BlocProvider<PaperVoiceFailureCubit>(
+                      create: (_) => getIt<PaperVoiceFailureCubit>(),
+                    ),
+                  ],
+                  child: _CaptureGate(
+                    builder: (context, capture) => PapersListScreen(
+                      onScan: () => capture(CaptureSource.camera),
+                      onOpenPaper: (id) async =>
+                          await context.push<bool>(AppRoutes.paperWith(id)) ??
+                          false,
+                    ),
                   ),
                 ),
               ),
@@ -544,6 +480,55 @@ void _handleFailureRetry(BuildContext context, CaptureSource? source) {
   }
 }
 
+BlocProvider<VoicePlaybackCubit> _paperVoiceProvider() =>
+    BlocProvider<VoicePlaybackCubit>(
+      create: (context) =>
+          getIt<VoicePlaybackCubit>()
+            ..setSpeed(context.read<ReadingSpeedCubit>().state),
+    );
+
+class _CaptureGate extends StatelessWidget {
+  const _CaptureGate({required this.builder});
+
+  final Widget Function(
+    BuildContext context,
+    ValueChanged<CaptureSource> capture,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<CaptureGateCubit>(
+      create: (_) => getIt<CaptureGateCubit>(),
+      child: BlocListener<CaptureGateCubit, CaptureGateState>(
+        listenWhen: (_, current) => current is! CaptureGateIdle,
+        listener: (context, state) => switch (state) {
+          CaptureGateOpen(:final source) => context.push(
+            AppRoutes.captureWith(source),
+          ),
+          CaptureGateOffline(:final source) => context.push(
+            AppRoutes.paperFailureWith(
+              PaperFailureKind.offline,
+              source: source,
+            ),
+          ),
+          CaptureGateServiceOff(:final source) => context.push(
+            AppRoutes.paperFailureWith(
+              PaperFailureKind.serviceProblem,
+              source: source,
+            ),
+          ),
+          CaptureGateIdle() => null,
+        },
+        child: Builder(
+          builder: (context) =>
+              builder(context, context.read<CaptureGateCubit>().check),
+        ),
+      ),
+    );
+  }
+}
+
 void _handleFailureHome(BuildContext context) {
   final holder = getIt<PaperRetryHolder>();
   final photo = holder.photo;
@@ -564,12 +549,6 @@ Widget _captureEntry(BuildContext context, CaptureSource source) {
       create: (_) => getIt<CameraPermissionCubit>(),
       child: CameraPermissionGate(
         granted: _cameraViewfinder,
-        // Replaces the camera route rather than stacking on it: the user chose
-        // the gallery *instead*, so backing out should return to Home, not to
-        // the permission sheet they just declined.
-        onPickInstead: () => context.pushReplacement(
-          AppRoutes.captureWith(CaptureSource.gallery),
-        ),
         onDismiss: context.pop,
       ),
     ),

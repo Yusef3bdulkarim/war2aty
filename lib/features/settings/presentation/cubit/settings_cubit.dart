@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/documents/usecases/delete_all_documents.dart';
 import '../../../../core/env/usecases/get_app_version.dart';
+import '../../../../core/papers/usecases/delete_all_papers.dart';
 import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/permissions/usecases/get_notification_permission.dart';
 import '../../../../core/permissions/usecases/open_notification_permission_settings.dart';
@@ -35,7 +35,7 @@ final class SettingsCubit extends Cubit<SettingsState> {
     getHideSensitiveNotificationDetails,
     required SetHideSensitiveNotificationDetails
     setHideSensitiveNotificationDetails,
-    required DeleteAllDocuments deleteAllDocuments,
+    required DeleteAllPapers deleteAllPapers,
     required DeleteAllReminders deleteAllReminders,
     required DeleteAllAppData deleteAllAppData,
     required GetDailyUsage getDailyUsage,
@@ -51,7 +51,7 @@ final class SettingsCubit extends Cubit<SettingsState> {
            getHideSensitiveNotificationDetails,
        _setHideSensitiveNotificationDetails =
            setHideSensitiveNotificationDetails,
-       _deleteAllDocuments = deleteAllDocuments,
+       _deleteAllPapers = deleteAllPapers,
        _deleteAllReminders = deleteAllReminders,
        _deleteAllAppData = deleteAllAppData,
        _getDailyUsage = getDailyUsage,
@@ -69,7 +69,7 @@ final class SettingsCubit extends Cubit<SettingsState> {
   _getHideSensitiveNotificationDetails;
   final SetHideSensitiveNotificationDetails
   _setHideSensitiveNotificationDetails;
-  final DeleteAllDocuments _deleteAllDocuments;
+  final DeleteAllPapers _deleteAllPapers;
   final DeleteAllReminders _deleteAllReminders;
   final DeleteAllAppData _deleteAllAppData;
   final GetDailyUsage _getDailyUsage;
@@ -207,7 +207,7 @@ final class SettingsCubit extends Cubit<SettingsState> {
   /// §A3). No-ops before [load], the same guard every setter uses.
   Future<bool> deleteAllDocuments() async {
     if (state is! SettingsReady) return false;
-    return (await _deleteAllDocuments()).isOk;
+    return (await _deleteAllPapers()).isOk;
   }
 
   /// «حذف كل التذكيرات» (F11-T11). Same contract as [deleteAllDocuments].

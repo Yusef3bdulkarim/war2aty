@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -21,8 +22,6 @@ import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/delete_all_documents.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/env/app_environment.dart';
 import 'package:war2aty/core/env/usecases/get_app_version.dart';
 import 'package:war2aty/core/legal/presentation/legal_links_cubit.dart';
@@ -33,13 +32,13 @@ import 'package:war2aty/core/localization/en_strings.dart';
 import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
+import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
 import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
@@ -64,12 +63,14 @@ import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
 import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
 import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
+import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
 import 'package:war2aty/features/reminders/presentation/screens/reminders_list_screen.dart';
-import 'package:war2aty/features/saved_papers/presentation/screens/documents_list_screen.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
+import '../support/ui_audit.dart';
 import '../support/voice_fakes.dart';
 
 void main() {
@@ -89,10 +90,6 @@ void main() {
     final onboarding = FakeOnboardingRepository(seen: onboarded);
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final documents = FakeRecentDocumentsRepository();
-    addTearDown(documents.dispose);
-    final reminders = FakeUpcomingReminderRepository();
-    addTearDown(reminders.dispose);
     getIt
       ..registerFactory<LocaleCubit>(() {
         final store = FakeLocaleStore(persisted);
@@ -120,11 +117,7 @@ void main() {
         ),
       )
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(documents),
-          watchUpcomingReminder: WatchUpcomingReminder(reminders),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
@@ -144,6 +137,7 @@ void main() {
           getCameraPermission: GetCameraPermission(permissions),
           requestCameraPermission: RequestCameraPermission(permissions),
           openPermissionSettings: OpenPermissionSettings(permissions),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         );
       })
       // The picker is held open (never completes), so navigating into the
@@ -186,7 +180,7 @@ void main() {
           status: PermissionOutcome.denied,
         );
         final notificationPrivacyStore = FakeNotificationPrivacyStore();
-        final documentsRepository = FakeDocumentsRepository();
+        final papersRepository = FakePapersRepository();
         final remindersRepository = FakeRemindersRepository();
         final reminderScheduler = FakeReminderScheduler();
         final settingsRepository = FakeAppSettingsRepository();
@@ -206,13 +200,13 @@ void main() {
               GetHideSensitiveNotificationDetails(notificationPrivacyStore),
           setHideSensitiveNotificationDetails:
               SetHideSensitiveNotificationDetails(notificationPrivacyStore),
-          deleteAllDocuments: DeleteAllDocuments(documentsRepository),
+          deleteAllPapers: DeleteAllPapers(papersRepository),
           deleteAllReminders: DeleteAllReminders(
             remindersRepository,
             reminderScheduler,
           ),
           deleteAllAppData: DeleteAllAppData(
-            DeleteAllDocuments(documentsRepository),
+            DeleteAllPapers(papersRepository),
             DeleteAllReminders(remindersRepository, reminderScheduler),
             settingsRepository,
           ),
@@ -236,6 +230,7 @@ void main() {
       ..registerLazySingleton<GoRouter>(
         () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
       );
+    reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
     await tester.pumpAndSettle();
   }
@@ -292,6 +287,31 @@ void main() {
     });
   });
 
+  for (final language in ['ar', 'en']) {
+    testWidgets('the tab names are whole at the largest text — $language', (
+      tester,
+    ) async {
+      await loadAppFont(tester);
+      setAuditSurface(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpShell(tester, persisted: language);
+
+      final strings = language == 'ar' ? const ArStrings() : const EnStrings();
+      for (final name in [
+        strings.navHome,
+        strings.navDocuments,
+        strings.navReminders,
+        strings.navSettings,
+      ]) {
+        final label = tester.renderObject<RenderParagraph>(
+          find.text(name).last,
+        );
+        expect(label.didExceedMaxLines, isFalse, reason: name);
+      }
+    });
+  }
+
   testWidgets('boots to a 4-tab shell in Arabic (RTL)', (tester) async {
     await pumpShell(tester);
     const ar = ArStrings();
@@ -325,7 +345,11 @@ void main() {
         )
         .map((box) => box.decoration)
         .whereType<BoxDecoration>()
-        .where((decoration) => decoration.border != null);
+        .where(
+          (decoration) =>
+              decoration.border != null &&
+              decoration.shape == BoxShape.rectangle,
+        );
     expect(bars, hasLength(1), reason: 'the bar is the one bordered box');
     expect(bars.single.color?.a, 1.0, reason: 'fully opaque');
   });
@@ -346,7 +370,7 @@ void main() {
     // The other tabs are built the first time they are opened, so none of
     // their work lands in the launch's first frames.
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(DocumentsListScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(PapersListScreen, skipOffstage: false), findsNothing);
     expect(find.byType(RemindersListScreen, skipOffstage: false), findsNothing);
     expect(find.byType(SettingsScreen, skipOffstage: false), findsNothing);
   });
@@ -409,7 +433,7 @@ void main() {
     testWidgets('«اختار صورة» opens capture with the gallery', (tester) async {
       await pumpShell(tester);
 
-      await tester.tap(find.text(ar.homePickImage));
+      await tester.tap(find.bySemanticsLabel(ar.homePickImage));
       // The gallery route holds a spinner behind the system picker, which never
       // settles — pump frames rather than settling.
       await tester.pump();
@@ -444,24 +468,6 @@ void main() {
       expect(find.text(ar.cameraPermissionTitle), findsOneWidget);
     });
 
-    testWidgets('declining the camera offers the gallery instead', (
-      tester,
-    ) async {
-      await pumpShell(tester);
-
-      await tester.tap(find.text(ar.homeScanTitle));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.cameraPermissionPickInstead));
-      // Lands on the gallery route's spinner, which never settles.
-      await tester.pump();
-      await tester.pump();
-
-      expect(
-        getIt<GoRouter>().state.uri.toString(),
-        AppRoutes.captureWith(CaptureSource.gallery),
-      );
-    });
-
     testWidgets('leaving capture returns to Home, not out of the app', (
       tester,
     ) async {
@@ -471,7 +477,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The pushed screen must offer a way back rather than trapping the user.
-      await tester.tap(find.text(ar.actionBack));
+      await tester.tap(find.byTooltip(ar.actionBack));
       await tester.pumpAndSettle();
 
       expect(navBar(), findsOneWidget);

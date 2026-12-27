@@ -79,9 +79,6 @@ void main() {
       expect(find.text(_strings.cropContinue), findsOneWidget);
       expect(find.text(_strings.cropVoiceHint), findsOneWidget);
       expect(find.bySemanticsLabel(_strings.cropHelpLabel), findsOneWidget);
-      expect(find.text(_strings.previewTitle), findsNothing);
-      expect(find.text(_strings.previewHint), findsNothing);
-      expect(find.text(_strings.previewRetake), findsNothing);
     });
 
     testWidgets('the help button is present but inert', (tester) async {

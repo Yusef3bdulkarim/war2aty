@@ -16,6 +16,7 @@ final class CaptureGateCubit extends Cubit<CaptureGateState> {
   Future<void> check(CaptureSource source) async {
     if (_busy || isClosed) return;
     _busy = true;
+    emit(const CaptureGateIdle());
 
     final readiness = await _checkCaptureReadiness();
     _busy = false;

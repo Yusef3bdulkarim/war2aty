@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رسومات هادية لمستنداتي</title>
+<meta name="claude:search" content="تلات رسومات بسيطة وهادية لشاشة مستنداتي الفاضية في تطبيق ورقتي: فلوكة على النيل، زرعة على رف، وكوباية شاي. حركة خفيفة جدًا. Three calm, simple animated drawings for an empty app screen: a felucca, a plant on a shelf and a glass of tea.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#1D2B30;font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip}
+main{max-width:1200px;margin:auto;padding:28px 16px 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:40px 24px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h2{font-size:22px;margin:0 0 12px;text-align:center}
+.ph{max-width:360px;height:720px;margin:auto;border-radius:34px;box-shadow:0 0 0 1px #d9d5ca,0 24px 50px -24px #1d2b3055;overflow:hidden;position:relative;background:#F5F4EF}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:32px 20px 0;font-size:24px;font-weight:800}.hd span{width:44px;height:44px;border-radius:50%;background:#EEF4F5;color:#0E7C86;display:grid;place-items:center;font-size:21px}
+.go{position:absolute;inset:76px 0 82px;width:100%;border:0;background:none;font:700 18px Cairo,Tahoma,sans-serif;color:#0A5C64;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:0}.go:focus-visible{outline:3px solid #C77B12;outline-offset:-6px}.go svg{width:270px;height:230px;overflow:visible}
+.nav{position:absolute;inset:auto 0 0;height:82px;display:flex;background:#fff;border-top:1px solid #E7E4DC;padding:12px 12px 0}.nav span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#7A868B}.nav span:nth-child(2){color:#0E7C86}.nav svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sw{animation:sw 5s ease-in-out infinite alternate}@keyframes sw{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
+.wv{animation:wv 7s ease-in-out infinite alternate}@keyframes wv{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+.sm{animation:sm 4.500s ease-in-out infinite}@keyframes sm{0%{opacity:0;transform:translateY(8px)}45%{opacity:.75}100%{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><h1>رسومات هادية لمستنداتي</h1><main id="m"></main>
+<script>{
+const NAV=[['M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5','الرئيسية'],['M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z','مستنداتي'],['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 0 1-3.400 0','التذكيرات'],['M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100','الإعدادات']];
+const sw=(a,b,o,t,x)=>`<g class="sw" style="--a:${a}deg;--b:${b}deg;transform-origin:${o};animation-duration:${t}s">${x}</g>`;
+const leaf=(r,h,c,i)=>`<g transform="translate(135 150) rotate(${r})">${sw(-1.6,1.8,'0 0',4+i*.45,`<path d="M0 0C-${h*.17} -${h*.3} -${h*.15} -${h*.75} 0 -${h}C${h*.15} -${h*.75} ${h*.17} -${h*.3} 0 0Z" fill="${c}"/><path d="M0 -4V-${h*.8}" stroke="#F5F4EF" stroke-width="1.600" stroke-linecap="round" opacity=".55"/>`)}</g>`;
+const boat=`<circle cx="196" cy="66" r="25" fill="#F0D8A8"/>
+<path d="M22 172C60 160 92 166 120 162S204 158 248 170" stroke="#DCD3BF" stroke-width="7" stroke-linecap="round" fill="none"/>
+${sw(-1.7,1.7,'130px 190px',5,`<path d="M124 178V40" stroke="#6E5A45" stroke-width="3.500" stroke-linecap="round"/><path d="M80 158C92 104 118 50 164 14C172 66 172 118 160 162C132 154 106 153 80 158Z" fill="#FFFFFF" stroke="#C9D9DA" stroke-width="1.500"/><path d="M76 162L167 10" stroke="#6E5A45" stroke-width="3" stroke-linecap="round"/><path d="M58 176C96 184 164 184 204 171C198 191 186 201 170 202H94C76 201 64 191 58 176Z" fill="#0E7C86"/><path d="M59 178C96 186 164 186 203 173" stroke="#0A5C64" stroke-width="3" fill="none" stroke-linecap="round"/>`)}
+<g fill="none" stroke-linecap="round" stroke-width="3"><path class="wv" d="M30 203C50 197 66 209 88 203S126 197 146 203S184 209 206 203S232 199 242 203" stroke="#9CC7CA"/><path class="wv" style="animation-direction:alternate-reverse" d="M70 216C86 211 100 221 118 216S150 211 166 216S190 220 200 216" stroke="#C4DEDF"/></g>`;
+const plant=`${[[-58,72,'#8DBFBF'],[56,76,'#8DBFBF'],[-36,102,'#4E9C9F'],[35,98,'#4E9C9F'],[-13,122,'#0E7C86'],[14,116,'#2C8A91']].map(([r,h,c],i)=>leaf(r,h,c,i)).join('')}
+<path d="M104 150H166L158 196Q157 201 151 201H119Q113 201 112 196Z" fill="#DDAF77"/><path d="M100 144H170Q173 144 173 148V154Q173 158 169 158H101Q97 158 97 154V148Q97 144 100 144Z" fill="#CF9A5C"/>
+<path d="M34 205H236" stroke="#CFC5B0" stroke-width="8" stroke-linecap="round"/><path d="M66 210V224M204 210V224" stroke="#CFC5B0" stroke-width="6" stroke-linecap="round"/>`;
+const tea=`<g fill="none" stroke="#B9C6C7" stroke-width="4" stroke-linecap="round"><path class="sm" d="M118 66C108 54 128 44 118 30"/><path class="sm" style="animation-delay:-1.500s" d="M137 60C127 46 147 36 137 18"/><path class="sm" style="animation-delay:-3s" d="M156 66C146 54 166 44 156 30"/></g>
+<path d="M103 104H171L163 186Q162 192 156 192H118Q112 192 111 186Z" fill="#B4622F"/><path d="M103 104H171L170 114Q137 120 104 114Z" fill="#C97F49"/>
+<path d="M99 80H175L165 190Q164 197 157 197H117Q110 197 109 190Z" fill="#FFFFFF" fill-opacity=".22" stroke="#A9C3C5" stroke-width="3" stroke-linejoin="round"/><path d="M113 94L119 178" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+${sw(-3,3,'160px 100px',4.5,`<path d="M156 108C160 92 168 82 180 74" stroke="#4E9C9F" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M180 74C178 58 190 50 204 50C205 66 196 76 180 74Z" fill="#0E7C86"/><path d="M170 83C158 78 154 66 158 56C170 60 176 70 170 83Z" fill="#4E9C9F"/>`)}
+<path d="M76 200H198C194 210 184 214 172 214H102C90 214 80 210 76 200Z" fill="#0E7C86"/><path d="M46 220H228" stroke="#DCD3BF" stroke-width="5" stroke-linecap="round"/>`;
+document.getElementById('m').innerHTML=[['١. فلوكة',boat],['٢. زرعة',plant],['٣. كوباية شاي',tea]].map(([t,d])=>`<article><h2>${t}</h2><div class="ph"><div class="hd">مستنداتي<span>؟</span></div><button class="go" type="button"><svg viewBox="0 0 270 230" aria-hidden="true">${d}</svg>صوّر ورقة</button><div class="nav">${NAV.map(([p,l])=>`<span><svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${l}</span>`).join('')}</div></div></article>`).join('');
+}</script></body></html>

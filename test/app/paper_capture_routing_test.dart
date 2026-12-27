@@ -11,19 +11,18 @@ import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
 import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
 import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
+import 'package:war2aty/core/papers/usecases/delete_paper.dart';
 import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
@@ -57,6 +56,7 @@ import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cu
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 import '../support/voice_playback_rig.dart';
 
@@ -74,10 +74,6 @@ void main() {
     final theExplainRepo = explainRepo ?? FakeExplainRepository();
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
-    final recentDocuments = FakeRecentDocumentsRepository();
-    addTearDown(recentDocuments.dispose);
-    final upcomingReminders = FakeUpcomingReminderRepository();
-    addTearDown(upcomingReminders.dispose);
     final perms = FakeCameraPermissionRepository(
       status: PermissionOutcome.denied,
     );
@@ -99,11 +95,7 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(
-          watchDailyUsage: WatchDailyUsage(usage),
-          watchRecentDocuments: WatchRecentDocuments(recentDocuments),
-          watchUpcomingReminder: WatchUpcomingReminder(upcomingReminders),
-        ),
+        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(
@@ -138,6 +130,7 @@ void main() {
           getCameraPermission: GetCameraPermission(perms),
           requestCameraPermission: RequestCameraPermission(perms),
           openPermissionSettings: OpenPermissionSettings(perms),
+          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
         ),
       )
       ..registerFactory<CaptureGateCubit>(
@@ -154,6 +147,7 @@ void main() {
           LoadPaperImage(FakePaperImageStore()),
           RecordPaperReading(FakePapersRepository()),
           speakerThrough(FakeFixedLinePlayer()),
+          DeletePaper(FakePapersRepository()),
           paperId: paperId,
           fresh: fresh,
         ),
@@ -188,6 +182,7 @@ void main() {
     await onboarding.load();
 
     final router = createAppRouter(onboardingGate: onboarding);
+    reduceMotion(tester);
     await tester.pumpWidget(
       BlocProvider<ReadingSpeedCubit>(
         create: (_) => ReadingSpeedCubit(
@@ -274,7 +269,7 @@ void main() {
     router.go(AppRoutes.paperWith('p1', fresh: true));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(_ar.analysisBackToHome));
+    await tester.tap(find.text(_ar.actionBack));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.toString(), AppRoutes.home);

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مستنداتي من لوجو ورقتي</title>
+<meta name="claude:search" content="شاشة مستنداتي الفاضية في تطبيق ورقتي، معمولة من لوجو التطبيق نفسه: الدايرة وشبكة النقط، ومكان الورقة فاضي. حركة هادية. An empty app screen drawn from the app's own logo: its ring and dot network, with the paper's place left empty.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#1D2B30;font:16px/1.6 Cairo,Tahoma,sans-serif;padding:28px 16px 56px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ph{max-width:360px;height:740px;margin:auto;border-radius:34px;box-shadow:0 0 0 1px #d9d5ca,0 24px 50px -24px #1d2b3055;overflow:hidden;position:relative;background:#F5F4EF}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:32px 20px 0;font-size:24px;font-weight:800}.hd span{width:44px;height:44px;border-radius:50%;background:#EEF4F5;color:#0E7C86;display:grid;place-items:center;font-size:21px}
+.go{position:absolute;inset:76px 0 82px;width:100%;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}.go:focus-visible{outline:3px solid #C77B12;outline-offset:-6px}.go svg{width:290px;height:308px;overflow:visible;transition:transform .15s}.go:active svg{transform:scale(.96)}
+.nav{position:absolute;inset:auto 0 0;height:82px;display:flex;background:#fff;border-top:1px solid #E7E4DC;padding:12px 12px 0}.nav span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#7A868B}.nav span:nth-child(2){color:#0E7C86}.nav svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body><h1>مستنداتي من لوجو ورقتي</h1><div class="ph"><div class="hd">مستنداتي<span>؟</span></div><button class="go" type="button" aria-label="صوّر ورقة"><svg id="v" viewBox="238 26 354 376" aria-hidden="true"></svg></button><div class="nav" id="n"></div></div>
+<script>{
+const NAV=[['M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5','الرئيسية'],['M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z','مستنداتي'],['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 0 1-3.400 0','التذكيرات'],['M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100','الإعدادات']];
+document.getElementById('n').innerHTML=NAV.map(([p,l])=>`<span><svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${l}</span>`).join('');
+const P=[[368,52],[415,45],[466,57],[332,88],[375,94],[451,82],[499,93],[415,112],[466,124],[336,139],[374,142],[411,165],[445,158],[495,146],[475,172],[377,170],[445,204]];
+const E=[[0,1],[1,2],[0,3],[0,4],[3,4],[1,4],[1,7],[1,5],[2,5],[2,6],[5,6],[5,7],[4,7],[3,9],[3,10],[4,10],[9,10],[7,10],[7,11],[7,8],[5,8],[6,8],[6,13],[8,13],[8,12],[10,11],[10,15],[11,15],[12,14],[13,14],[11,16],[12,16]];
+const GOLD=[6,7,15,16],WAY=[1,7,11,16];
+const at=(r,a)=>[415+r*Math.sin(a*Math.PI/180),213-r*Math.cos(a*Math.PI/180)].map(n=>n.toFixed(1)).join(' ');
+const arc=(r,a)=>`M${at(r,-a)}A${r} ${r} 0 1 0 ${at(r,a)}`;
+const v=document.getElementById('v');
+v.innerHTML=`<path d="${arc(168,58)}" fill="none" stroke="#C3DFE0" stroke-width="11" stroke-linecap="round"/><path d="${arc(139,45)}" fill="none" stroke="#0E7C86" stroke-width="17" stroke-linecap="round"/><g stroke="#8DBFC2" stroke-width="3" stroke-linecap="round">${E.map(()=>'<line/>').join('')}</g>${P.map((_,i)=>GOLD.includes(i)?`<g><circle class="h" r="15" fill="#F0C878"/><circle r="8" fill="#DE9A2B"/></g>`:'<g><circle r="8.500" fill="#0E7C86"/></g>').join('')}<circle id="s" r="5" fill="#DE9A2B"/><text x="415" y="287" text-anchor="middle" font-family="Cairo,Tahoma,sans-serif" font-weight="800" font-size="30" fill="#0A5C64" direction="rtl">صوّر ورقة</text>`;
+const L=[...v.querySelectorAll('line')],G=[...v.querySelectorAll('g:not(:has(line))')],H=[...v.querySelectorAll('.h')],s=document.getElementById('s'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const draw=t=>{const q=P.map(([x,y],i)=>calm?[x,y]:[x+Math.sin(t/1900+i*1.7)*2.6,y+Math.cos(t/2300+i*2.1)*2.6]);
+E.forEach(([a,b],i)=>{const l=L[i];l.setAttribute('x1',q[a][0]);l.setAttribute('y1',q[a][1]);l.setAttribute('x2',q[b][0]);l.setAttribute('y2',q[b][1])});
+q.forEach(([x,y],i)=>G[i].setAttribute('transform',`translate(${x} ${y})`));
+const c=(t%5200)/1000,k=Math.min(2.999,c/.8),i=Math.floor(k),f=k-i,go=!calm&&c<2.4,a=q[WAY[i]],b=q[WAY[i+1]];
+s.setAttribute('cx',a[0]+(b[0]-a[0])*f);s.setAttribute('cy',a[1]+(b[1]-a[1])*f);s.setAttribute('opacity',go?1:0);
+H.forEach((h,j)=>{const g=j==3&&c>2.3&&!calm?Math.max(0,1-(c-2.3)/1.6):0;h.setAttribute('opacity',.35+.45*g);h.setAttribute('r',15+9*g)});
+if(!calm)requestAnimationFrame(draw)};
+requestAnimationFrame(draw);
+}</script></body></html>
