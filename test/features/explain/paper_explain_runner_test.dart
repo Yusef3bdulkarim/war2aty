@@ -104,18 +104,56 @@ void main() {
     });
   });
 
-  test('refuses a second start while a job is running', () {
+  test('starting the photo that is already being read joins its job', () {
     fakeAsync((async) {
       explainRepository.gate = Completer<void>();
+      final results = <Result<String, AppFailure>>[];
       runner.start(photo);
-
-      expect(runner.isRunning, isTrue);
-      expect(() => runner.start(photo), throwsStateError);
+      runner.start(photo).listen(results.add);
 
       explainRepository.gate!.complete();
       async.flushMicrotasks();
 
+      expect(explainRepository.explainCount, 1);
+      expect(results, [const Ok<String, AppFailure>('p1')]);
       expect(runner.isRunning, isFalse);
+    });
+  });
+
+  test('a second photo waits for the first, then is read itself', () {
+    fakeAsync((async) {
+      explainRepository.gate = Completer<void>();
+      final first = <Result<String, AppFailure>>[];
+      final second = <Result<String, AppFailure>>[];
+      runner.start(photo).listen(first.add);
+      async.flushMicrotasks();
+      runner.start(const CapturedPhoto('/tmp/second.jpg')).listen(second.add);
+      async.flushMicrotasks();
+
+      expect(explainRepository.explainCount, 1);
+      expect(second, isEmpty);
+
+      explainRepository.gate!.complete();
+      async.flushMicrotasks();
+
+      expect(explainRepository.explainCount, 2);
+      expect(first, hasLength(1));
+      expect(second, hasLength(1));
+      expect(runner.isRunning, isFalse);
+    });
+  });
+
+  test('a second photo is read even when the first one fails', () {
+    fakeAsync((async) {
+      explainRepository.thrown = StateError('unexpected');
+      final second = <Result<String, AppFailure>>[];
+      runner.start(photo);
+      runner.start(const CapturedPhoto('/tmp/second.jpg')).listen(second.add);
+
+      async.flushMicrotasks();
+
+      expect(explainRepository.explainCount, 2);
+      expect(second, hasLength(1));
     });
   });
 

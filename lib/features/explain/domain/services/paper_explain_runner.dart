@@ -10,38 +10,45 @@ final class PaperExplainRunner {
 
   final ExplainAndSavePaper _explainAndSavePaper;
 
-  StreamController<Result<String, AppFailure>>? _controller;
+  _ExplainJob? _latest;
 
-  bool get isRunning => _controller != null;
+  bool get isRunning => _latest != null;
 
-  Stream<Result<String, AppFailure>>? join() => _controller?.stream;
+  Stream<Result<String, AppFailure>>? join() => _latest?.results.stream;
 
   Stream<Result<String, AppFailure>> start(CapturedPhoto photo) {
-    if (_controller != null) {
-      throw StateError(
-        'PaperExplainRunner.start called while a job is already running',
-      );
+    final previous = _latest;
+    if (previous != null && previous.photo == photo) {
+      return previous.results.stream;
     }
 
-    final controller = StreamController<Result<String, AppFailure>>.broadcast();
-    _controller = controller;
-    unawaited(_run(photo, controller));
-    return controller.stream;
+    final job = _ExplainJob(photo);
+    _latest = job;
+    unawaited(_run(job, after: previous));
+    return job.results.stream;
   }
 
-  Future<void> _run(
-    CapturedPhoto photo,
-    StreamController<Result<String, AppFailure>> controller,
-  ) async {
+  Future<void> _run(_ExplainJob job, {_ExplainJob? after}) async {
+    if (after != null) await after.finished.future;
     Result<String, AppFailure> result;
     try {
-      result = await _explainAndSavePaper(photo);
+      result = await _explainAndSavePaper(job.photo);
     } catch (_) {
       result = const Err(AnalysisServiceFailure());
     } finally {
-      _controller = null;
+      if (identical(_latest, job)) _latest = null;
+      job.finished.complete();
     }
-    controller.add(result);
-    await controller.close();
+    job.results.add(result);
+    await job.results.close();
   }
+}
+
+final class _ExplainJob {
+  _ExplainJob(this.photo);
+
+  final CapturedPhoto photo;
+  final StreamController<Result<String, AppFailure>> results =
+      StreamController<Result<String, AppFailure>>.broadcast();
+  final Completer<void> finished = Completer<void>();
 }

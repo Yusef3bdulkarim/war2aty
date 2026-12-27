@@ -69,29 +69,6 @@ final class ArStrings implements AppStrings {
   String get stateLoading => 'لحظة...';
 
   @override
-  String get onboardingTitle => 'افهم ورقتك في خطوات بسيطة';
-
-  @override
-  String get onboardingSubtitle =>
-      'صوّر أوراقك اليومية المطبوعة زي موعد أو فاتورة أو ورقة حكومية أو '
-      'تعليمية، وإحنا هنساعدك تفهم أهم ما فيها.';
-
-  @override
-  String get onboardingKindAppointment => 'موعد أو حجز';
-
-  @override
-  String get onboardingKindInvoice => 'فاتورة';
-
-  @override
-  String get onboardingKindGovernment => 'ورقة حكومية';
-
-  @override
-  String get onboardingKindEducation => 'ورقة تعليمية';
-
-  @override
-  String get onboardingStart => 'ابدأ الآن';
-
-  @override
   String get privacyTitle => 'خصوصيتك مهمة';
 
   @override
@@ -115,18 +92,26 @@ final class ArStrings implements AppStrings {
   String get privacyPointDeleteAnytime => 'تقدر تحذف بياناتك في أي وقت.';
 
   @override
-  String get homeGreetingTitle => 'عندك ورقة مش فاهمها؟';
+  String get homeTitle => 'ورقتي';
 
   @override
   String get homeScanTitle => 'صوّر ورقتك';
 
   @override
+  String get homeScanSubtitle => 'وأنا أقراهالك وأشرحها بصوتي';
+
+  @override
   String get homePickImage => 'اختار صورة من الموبايل';
   @override
-  String get homeIntroVideoLabel => 'اتفرج على فيديو الشرح';
+  String get homeHowToTitle => 'شوف إزاي';
+  @override
+  String get homeHowToSubtitle => 'فيديو صغير بيوريك تعمل إيه';
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
+  @override
+  String homePaperDue(int days) =>
+      days < 2 ? paperDaysLeft(days) : 'بعد ${paperDaysLeft(days)}';
 
   @override
   String get cameraPermissionTitle => 'اسمح باستخدام الكاميرا';

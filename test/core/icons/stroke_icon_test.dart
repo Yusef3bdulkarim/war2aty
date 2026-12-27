@@ -74,15 +74,6 @@ void main() {
       expect(bounds, const Rect.fromLTRB(4, 6, 20, 17));
     });
 
-    test('document kinds are listed in the order onboarding shows them', () {
-      expect(documentKindGlyphs, [
-        StrokeGlyph.appointment,
-        StrokeGlyph.invoice,
-        StrokeGlyph.government,
-        StrokeGlyph.education,
-      ]);
-    });
-
     test('only the contrast glyph carries a fill region (F11-T06)', () {
       for (final glyph in StrokeGlyph.values) {
         final fill = strokeGlyphFillPath(glyph);

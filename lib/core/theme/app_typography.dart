@@ -21,7 +21,7 @@ abstract final class AppTypography {
     height: 1.3,
   );
 
-  /// Page heading on the full-bleed intro page (onboarding).
+  /// Page heading on a full-bleed page.
   static const TextStyle displayMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 26,
@@ -111,18 +111,10 @@ abstract final class AppTypography {
     height: 1.85,
   );
 
-  /// Label inside a picture card (the onboarding category grid).
+  /// Label inside a picture card.
   static const TextStyle labelCard = TextStyle(
     fontFamily: fontFamily,
     fontSize: 15.5,
-    fontWeight: bold,
-    height: 1.4,
-  );
-
-  /// The large full-width primary call to action.
-  static const TextStyle labelCta = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 17,
     fontWeight: bold,
     height: 1.4,
   );

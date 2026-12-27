@@ -90,14 +90,16 @@ void main() {
     );
   });
 
+  Finder marks() => find.image(const AssetImage(kBrandMarkAsset));
+
   testWidgets('draws the mark at the size the native splash drew it', (
     tester,
   ) async {
     await pumpLaunch(tester, steps: const []);
-    await tester.pump();
 
-    final mark = find.image(const AssetImage(kBrandMarkAsset));
+    final mark = marks();
     expect(mark, findsOneWidget);
+    expect(tester.widget<Image>(mark).opacity, isNull);
     expect(
       tester.getSize(mark),
       const Size(kSplashMarkSize, kSplashMarkSize),
@@ -111,29 +113,16 @@ void main() {
     tester,
   ) async {
     await pumpLaunch(tester, steps: const []);
-    await tester.pump();
 
     final screen = tester.getRect(find.byType(Scaffold));
-    expect(
-      tester.getCenter(find.image(const AssetImage(kBrandMarkAsset))),
-      screen.center,
-    );
+    expect(tester.getCenter(marks()), screen.center);
   });
 
-  testWidgets('nothing on the launch frame moves, ever', (tester) async {
+  testWidgets('nothing on the launch frame moves', (tester) async {
     await pumpLaunch(tester, steps: const []);
-    await tester.pump();
-    // Well past any entrance the old splash would have been playing.
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
 
-    expect(
-      tester.binding.transientCallbackCount,
-      0,
-      reason:
-          'a still screen is the design (F28 decision 1). The old splash ran '
-          'a 1.8 s entrance and then breathed forever, and that entrance was '
-          'most of the ~775 ms before the mark was solid (F27-T18, D-2)',
-    );
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
   testWidgets('carries no text while launching', (tester) async {

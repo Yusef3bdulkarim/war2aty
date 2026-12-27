@@ -19,7 +19,7 @@
          a `layer-list`; that 128 dp canvas was scaled to 288 dp like any
          other, so the mark reached the screen at ~227 dp — half the width of
          the phone — with its sides cut flat by the mask. Only the ratio
-         inside the drawable survives the trip, so the mark is 128 of the
+         inside the drawable survives the trip, so the mark is 200 of the
          canvas's 288 dp and the generator cuts every density that way. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>

@@ -61,9 +61,9 @@ import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
 import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
+import 'package:war2aty/features/capture/domain/services/shared_image_service.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
 import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
-import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
 import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
@@ -193,26 +193,6 @@ final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
 
   @override
   Future<void> writeSpeed(ReadingSpeed speed) async => _speed = speed;
-}
-
-/// In-memory [OnboardingRepository]; can be seeded as "already seen" or made
-/// to fail so the error path can be exercised.
-final class FakeOnboardingRepository implements OnboardingRepository {
-  FakeOnboardingRepository({this.seen = false, this.fails = false});
-
-  bool seen;
-  final bool fails;
-
-  @override
-  Future<Result<bool, AppFailure>> hasSeenOnboarding() async =>
-      fails ? const Err(LocalDatabaseFailure()) : Ok(seen);
-
-  @override
-  Future<Result<void, AppFailure>> markOnboardingSeen() async {
-    if (fails) return const Err(LocalDatabaseFailure());
-    seen = true;
-    return const Ok(null);
-  }
 }
 
 /// Captures written log fields for assertions.
@@ -498,6 +478,43 @@ final class FakeImagePickerService implements ImagePickerService {
     lostPhoto = null;
     return Ok(photo);
   }
+}
+
+final class FakeSharedImageService implements SharedImageService {
+  final StreamController<void> _arrivals = StreamController<void>.broadcast();
+  final List<Result<CapturedPhoto?, AppFailure>> _waiting = [];
+
+  Completer<void>? gate;
+  int returnCount = 0;
+
+  void hold(CapturedPhoto photo) => _waiting.add(Ok(photo));
+
+  void share(CapturedPhoto photo) {
+    hold(photo);
+    _arrivals.add(null);
+  }
+
+  void shareUnreadable() {
+    _waiting.add(const Err(ImageProcessingFailure()));
+    _arrivals.add(null);
+  }
+
+  @override
+  Stream<void> get arrivals => _arrivals.stream;
+
+  @override
+  Future<bool> isImageWaiting() async => _waiting.isNotEmpty;
+
+  @override
+  Future<Result<CapturedPhoto?, AppFailure>> takeImage() async {
+    if (_waiting.isEmpty) return const Ok(null);
+    final image = _waiting.removeAt(0);
+    await gate?.future;
+    return image;
+  }
+
+  @override
+  Future<void> returnToSender() async => returnCount++;
 }
 
 /// Scriptable [ImageRotator] — records the requested turns, returns a fixed

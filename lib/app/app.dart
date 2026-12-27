@@ -16,13 +16,12 @@ import '../features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import '../features/bootstrap/presentation/cubit/bootstrap_state.dart';
 import '../features/bootstrap/presentation/screens/launch_screen.dart';
 import '../features/bootstrap/presentation/widgets/launch_hand_off.dart';
-import '../features/onboarding/presentation/cubit/onboarding_cubit.dart';
-import '../features/onboarding/presentation/cubit/onboarding_state.dart';
 import '../features/settings/presentation/cubit/settings_cubit.dart';
 import 'di/service_locator.dart';
 import 'launch_status.dart';
 import 'notifications/reminder_notification_opener.dart';
 import 'notifications/reminder_notification_taps.dart';
+import 'share/shared_image_opener.dart';
 
 /// Root widget.
 ///
@@ -54,11 +53,6 @@ class WaraqtiApp extends StatelessWidget {
         BlocProvider<BootstrapCubit>(
           create: (_) => getIt<BootstrapCubit>()..start(),
         ),
-        // App-scoped singleton (the router reads it), so `.value` — it must
-        // outlive this subtree. `load()` is idempotent.
-        BlocProvider<OnboardingCubit>.value(
-          value: getIt<OnboardingCubit>()..load(),
-        ),
         // Eagerly loaded so every setting is already resolved by the time the
         // user reaches the Settings tab — previously created only on first tab
         // visit, causing a visible skeleton/delay split against the three
@@ -80,25 +74,31 @@ class WaraqtiApp extends StatelessWidget {
             builder: (context, textSize) {
               return BlocBuilder<HighContrastCubit, bool>(
                 builder: (context, highContrast) {
-                  return BlocBuilder<BootstrapCubit, BootstrapState>(
+                  return BlocConsumer<BootstrapCubit, BootstrapState>(
+                    listenWhen: (previous, current) =>
+                        previous is! BootstrapSuccess &&
+                        current is BootstrapSuccess,
+                    listener: (_, _) =>
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => getIt<SharedImageOpener>().start(),
+                        ),
                     // Only the launch/ready switch matters here, not every
                     // stage tick.
                     buildWhen: (previous, current) =>
                         (previous is BootstrapSuccess) !=
                         (current is BootstrapSuccess),
                     builder: (context, bootstrapState) {
-                      // The router is built only once the first-run flag is
-                      // known, so its redirect resolves on the very first
-                      // frame — no flash of the wrong screen. Until then the
-                      // launch screen stays up.
-                      final gate = context.watch<OnboardingCubit>().state;
-                      final ready =
-                          bootstrapState is BootstrapSuccess &&
-                          gate is! OnboardingUnknown;
-
                       return LaunchHandOff(
                         isContentReady: () =>
-                            getIt<LaunchStatus>().firstScreenReady,
+                            getIt<LaunchStatus>().opensSharedImage
+                            ? getIt<SharedImageOpener>().hasShownArrival
+                            : getIt<LaunchStatus>().firstScreenReady,
+                        landingTile: () =>
+                            getIt<ReminderNotificationTaps>().hasPending ||
+                                getIt<LaunchStatus>().hasRecoveredPhoto ||
+                                getIt<LaunchStatus>().opensSharedImage
+                            ? null
+                            : getIt<LaunchStatus>().cameraTileOnScreen,
                         onRevealed: () {
                           // Order matters: a notification tap that launched
                           // the app opens as soon as the launch screen is
@@ -107,7 +107,7 @@ class WaraqtiApp extends StatelessWidget {
                           getIt<LaunchStatus>().markHandedOff();
                           context.read<BootstrapCubit>().finishLaunch();
                         },
-                        app: ready
+                        app: bootstrapState is BootstrapSuccess
                             ? MaterialApp.router(
                                 onGenerateTitle: (context) =>
                                     context.strings.appName,

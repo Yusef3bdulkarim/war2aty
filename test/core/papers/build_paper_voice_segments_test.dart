@@ -46,55 +46,104 @@ void main() {
       ]);
     });
 
-    test('the explain segment opens with the title', () {
+    test(
+      'the explain segment says it will explain, then opens with the title',
+      () {
+        final segments = build(buildFull());
+
+        expect(
+          segments.first.text,
+          'هشرحلك الورقة. فاتورة الكهربا. دي فاتورة كهربا من الشركة. '
+          'المفروض تدفعها قبل الميعاد.',
+        );
+      },
+    );
+
+    test('the todo segment asks what to do, then answers', () {
       final segments = build(buildFull());
 
-      expect(
-        segments.first.text,
-        'فاتورة الكهربا. دي فاتورة كهربا من الشركة. المفروض تدفعها قبل الميعاد.',
-      );
-    });
-
-    test('the todo segment is the todo text, unchanged', () {
-      final segments = build(buildFull());
-
-      expect(segments[1].text, 'ادفع قبل الميعاد.');
+      expect(segments[1].text, 'المفروض تعمل إيه؟ ادفع قبل الميعاد.');
     });
 
     test('the date segment speaks date.text, never a formatted date', () {
       final segments = build(buildFull());
 
       final dateSegment = segments.firstWhere((s) => s.id == 'date');
-      expect(dateSegment.text, 'آخر ميعاد للدفع');
+      expect(dateSegment.text, 'عندك ميعاد. آخر ميعاد للدفع');
       expect(dateSegment.text, isNot(contains('2026')));
       expect(dateSegment.text, isNot(contains('25')));
     });
 
-    test('the caution segment is the caution text, unchanged', () {
+    test('the caution segment warns first', () {
       final segments = build(buildFull());
 
       expect(
         segments.firstWhere((s) => s.id == 'caution').text,
-        'بيتضاف رسم تأخير.',
+        'خلي بالك. بيتضاف رسم تأخير.',
       );
     });
 
-    test('the contact segment speaks the name only, never the phone', () {
-      final segments = build(buildFull());
+    test('a caution that already warns is not made to warn twice', () {
+      final segments = build(
+        PaperExplanation(
+          title: 'إيصال',
+          status: PaperStatus.success,
+          paragraphs: const ['إيصال دفع.'],
+          todo: const PaperTodo(required: false, text: 'احفظه.'),
+          caution: const PaperCaution(text: 'خلي بالك من الميعاد.'),
+        ),
+      );
 
-      final contactSegment = segments.firstWhere((s) => s.id == 'contact');
-      expect(contactSegment.text, 'شركة الكهرباء');
-      expect(contactSegment.text, isNot(contains('121')));
+      expect(segments.last.text, 'خلي بالك من الميعاد.');
     });
 
-    test('the place segment is the place text, unchanged', () {
-      final segments = build(buildFull());
+    PaperExplanation withContact(String name, String phone) => PaperExplanation(
+      title: 'إيصال',
+      status: PaperStatus.success,
+      paragraphs: const ['إيصال دفع.'],
+      todo: const PaperTodo(required: false, text: 'احفظه.'),
+      contact: PaperContact(name: name, phone: phone),
+    );
+
+    test('the contact segment says who to call, then the number', () {
+      final segments = build(withContact('شركة الكهرباء', '01012345678'));
 
       expect(
-        segments.firstWhere((s) => s.id == 'place').text,
-        'شارع الجمهورية',
+        segments.last.text,
+        'لو عايز تستفسر، كلّم شركة الكهرباء على رقم '
+        '0 1 0، 1 2 3، 4 5 6، 7 8. '
+        'وعندك زرار تتصل بيه على طول.',
       );
     });
+
+    test('a short number is spoken digit by digit too', () {
+      final segments = build(withContact('شركة الكهرباء', '121'));
+
+      expect(segments.last.text, contains('على رقم 1 2 1. '));
+    });
+
+    test('a contact named by its purpose is not spoken as a person', () {
+      final segments = build(withContact('للاستفسار', '0200001234'));
+
+      expect(
+        segments.last.text,
+        'للاستفسار، اتصل على رقم 0 2 0، 0 0 0، 1 2 3 4. '
+        'وعندك زرار تتصل بيه على طول.',
+      );
+    });
+
+    test(
+      'the place segment gives the address and the button for the driver',
+      () {
+        final segments = build(buildFull());
+
+        expect(
+          segments.firstWhere((s) => s.id == 'place').text,
+          'هتروح فين؟ العنوان: شارع الجمهورية. '
+          'وعندك زرار يكبّر العنوان للسواق.',
+        );
+      },
+    );
 
     test(
       'a paper with only the two required cards yields exactly two segments',

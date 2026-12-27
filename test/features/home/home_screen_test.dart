@@ -3,9 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/theme/app_colors.dart';
+import 'package:war2aty/core/theme/app_typography.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
+import 'package:war2aty/core/widgets/clock_chip.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_button.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_card.dart';
+import 'package:war2aty/features/home/presentation/widgets/photo_card.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
@@ -15,18 +22,21 @@ void main() {
   const ar = ArStrings();
 
   late FakeUsageRepository usage;
+  late FakePapersRepository papers;
   late int scans;
   late int picks;
   late int loads;
 
   setUp(() {
     usage = FakeUsageRepository();
+    papers = FakePapersRepository();
     scans = 0;
     picks = 0;
     loads = 0;
   });
   tearDown(() async {
     await usage.dispose();
+    await papers.dispose();
   });
 
   Future<void> pumpMovingHome(
@@ -37,12 +47,16 @@ void main() {
   }) => pumpApp(
     tester,
     BlocProvider<HomeCubit>(
-      create: (_) =>
-          HomeCubit(watchDailyUsage: WatchDailyUsage(usage))..start(),
+      create: (_) => HomeCubit(
+        watchDailyUsage: WatchDailyUsage(usage),
+        watchPapers: WatchPapers(papers),
+      )..start(),
       child: HomeScreen(
         onScan: () => scans++,
         onPickImage: () => picks++,
         onContentLoaded: () => loads++,
+        lastPaperBuilder: (_, paper, now) =>
+            Text('${paper.id} · ${now.day}/${now.month}'),
       ),
     ),
     locale: locale,
@@ -65,47 +79,77 @@ void main() {
     );
   }
 
+  auditScreenLayout('HomeScreen, with papers', (tester, locale, scaler) {
+    papers.emit([savedPaperWith()]);
+    return pumpHome(tester, locale: locale, textScaler: scaler);
+  });
+
   auditScreenLayout('HomeScreen', (tester, locale, scaler) {
     usage.emit(usageWith(limit: 5, remaining: 2));
     return pumpHome(tester, locale: locale, textScaler: scaler);
   });
 
-  for (final scale in [1.0, 1.5, 2.0]) {
-    testWidgets('the gallery circle leaves the scan label clear at ×$scale', (
-      tester,
-    ) async {
-      await loadAppFont(tester);
-      setAuditSurface(tester);
-      await pumpHome(tester, textScaler: TextScaler.linear(scale));
+  auditScreenLayout(
+    'HomeScreen, on a very small phone',
+    (tester, locale, scaler) =>
+        pumpHome(tester, locale: locale, textScaler: scaler),
+    size: const Size(320, 568),
+  );
 
-      final label = tester.getRect(find.text(ar.homeScanTitle));
-      final gallery = tester.getRect(find.bySemanticsLabel(ar.homePickImage));
-
-      expect(
-        (label.bottomLeft - gallery.center).distance,
-        greaterThan(gallery.width / 2),
-      );
+  for (final (name, colors) in [
+    ('the normal', AppColors.light),
+    ('the high contrast', AppColors.highContrast),
+  ]) {
+    test('the letter stands out from its desk in $name palette', () {
+      expect(colors.photoDesk, isNot(colors.card));
+      expect(colors.photoDesk, isNot(colors.surface));
     });
   }
 
-  testWidgets('the title fits one line on a small phone', (tester) async {
-    setAuditSurface(tester, kAuditPhoneSize);
-    await pumpHome(tester);
-
-    final title = tester.getSize(find.text(ar.homeGreetingTitle));
-
-    expect(title.height, lessThan(40));
-  });
-
-  testWidgets('the shutter photographs and the small circle picks', (
+  testWidgets('the title is as large as the titles of the other tabs', (
     tester,
   ) async {
     await pumpHome(tester);
 
-    await tester.tap(find.bySemanticsLabel(ar.homeScanTitle));
-    await tester.tap(find.bySemanticsLabel(ar.homePickImage));
+    final title = tester.widget<Text>(find.text(ar.homeTitle));
 
-    expect((scans, picks), (1, 1));
+    expect(title.style?.fontSize, AppTypography.headlineLarge.fontSize);
+  });
+
+  testWidgets('the photo card photographs wherever it is pressed', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PhotoCard)) + const Offset(40, 40),
+    );
+
+    expect((scans, picks), (2, 0));
+  });
+
+  testWidgets('the gallery row picks a photo', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homePickImage));
+
+    expect((scans, picks), (0, 1));
+  });
+
+  testWidgets('a screen reader hears one photo button with its line', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('${ar.homeScanTitle}، ${ar.homeScanSubtitle}'),
+      ),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
   });
 
   testWidgets('tells the launch screen once that it is whole', (tester) async {
@@ -121,23 +165,74 @@ void main() {
   ) async {
     usage.emit(usageWith(limit: 5, remaining: 3));
     await pumpHome(tester);
-    expect(find.text(ar.homeLastPapersLeft(2)), findsNothing);
+    expect(find.byType(ClockChip), findsNothing);
+    expect(find.text(ar.homeScanSubtitle), findsOneWidget);
 
     usage.emit(usageWith(limit: 5, remaining: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text(ar.homeLastPapersLeft(2)), findsOneWidget);
+    expect(
+      find.widgetWithText(ClockChip, ar.homeLastPapersLeft(2)),
+      findsOneWidget,
+    );
+    expect(find.text(ar.homeScanSubtitle), findsNothing);
   });
 
-  testWidgets('the shutter keeps pulsing', (tester) async {
-    await pumpMovingHome(tester);
-    await tester.pump(const Duration(minutes: 1));
-
-    expect(tester.hasRunningAnimations, isTrue);
-  });
-
-  testWidgets('the pulse respects reduced motion', (tester) async {
+  testWidgets('before the first paper the video is a card of its own', (
+    tester,
+  ) async {
     await pumpHome(tester);
+
+    expect(find.byType(HowToCard), findsOneWidget);
+    expect(find.byType(HowToButton), findsNothing);
+  });
+
+  testWidgets('after the first paper the video is a button in the header', (
+    tester,
+  ) async {
+    papers.emit([savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.byType(HowToButton), findsOneWidget);
+    expect(find.byType(HowToCard), findsNothing);
+  });
+
+  testWidgets('shows the newest paper only', (tester) async {
+    papers.emit([savedPaperWith(id: 'p2'), savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.text('p2 · 27/12'), findsOneWidget);
+    expect(find.text('p1 · 27/12'), findsNothing);
+  });
+
+  testWidgets('papers that cannot be read leave the camera and the button', (
+    tester,
+  ) async {
+    papers.emitFailure();
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+
+    expect(scans, 1);
+    expect(find.byType(HowToButton), findsOneWidget);
+  });
+
+  testWidgets('the video is announced as a button that is not ready yet', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(find.byType(HowToCard)),
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('nothing on Home moves by itself', (tester) async {
+    await pumpMovingHome(tester);
+    await tester.pump(const Duration(seconds: 1));
 
     expect(tester.hasRunningAnimations, isFalse);
   });

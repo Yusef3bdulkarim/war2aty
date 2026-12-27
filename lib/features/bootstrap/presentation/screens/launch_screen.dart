@@ -15,16 +15,14 @@ import 'launch_error_screen.dart';
 /// `@color/splash_bg` and `windowSplashScreenBackground`, the iOS storyboard's
 /// background, and this screen. F28-T05 generates the first three from it; if
 /// they drift, the handover from the native splash to Flutter becomes visible.
-const Color kLaunchBackground = Color(0xFF0A6C76);
+const Color kLaunchBackground = Color(0xFF0E7C86);
 
 /// The mark the launch screen draws, cut by
 /// `tool/branding/generate_brand_assets.dart` along with every other brand
 /// asset.
 ///
 /// At each density this file is **byte-identical** to the `splash_mark.png` the
-/// native splash draws, because both come from the same source through the same
-/// resize: `assets/images/brand_mark.png` is `drawable-mdpi/splash_mark.png`,
-/// the 2.0x is xhdpi, the 3.0x is xxhdpi. `native_splash_test` asserts it.
+/// native splash draws. `native_splash_test` asserts it.
 const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 
 /// Side of the mark, in logical pixels.
@@ -35,23 +33,13 @@ const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 /// this much of its 288 dp canvas (F33 — that layer reads the ratio and
 /// nothing else), and this draws the Flutter copy. A mismatch in any one of
 /// them is a mark that changes size at the handover.
-const double kSplashMarkSize = 128;
+const double kSplashMarkSize = 200;
 
 /// What the app shows while it is starting up, and instead of starting up if a
 /// critical step fails.
 ///
-/// The launch frame is the background colour and the mark, and nothing else —
-/// no gradient, no glow, no pattern, no text (F28 decision 1, the owner's call
-/// on 2026-10-08 after three patterned concepts were discarded).
-///
-/// **Nothing on it moves, and that is the design rather than an omission.**
-/// The system splash has already drawn this exact frame by ~100 ms, and F28's
-/// whole premise is that the swap to Flutter at ~440 ms is invisible. Anything
-/// that faded or scaled the mark here would be a change the user could see at
-/// precisely the moment there is meant to be nothing to notice — the old
-/// splash's entrance was itself most of the ~775 ms wait that F27-T18 measured.
-/// Reduced motion therefore needs no separate path: there is no motion to
-/// reduce.
+/// The launch frame is the background colour and the mark, and nothing else.
+/// It is the frame the native splash already drew, and nothing on it moves.
 class LaunchScreen extends StatelessWidget {
   const LaunchScreen({super.key});
 
@@ -117,7 +105,12 @@ class _LaunchFrame extends StatelessWidget {
               Semantics(
                 label: context.strings.appName,
                 image: true,
-                child: const _BrandMark(),
+                child: Image.asset(
+                  kBrandMarkAsset,
+                  width: kSplashMarkSize,
+                  height: kSplashMarkSize,
+                  excludeFromSemantics: true,
+                ),
               ),
               Semantics(
                 container: true,
@@ -128,25 +121,6 @@ class _LaunchFrame extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The brand mark, at the size and place the native splash already drew it.
-///
-/// Its pixels say nothing a screen reader needs — the label around it carries
-/// the app's name, and announcing the image as well would say it twice.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Image.asset(
-        kBrandMarkAsset,
-        width: kSplashMarkSize,
-        height: kSplashMarkSize,
       ),
     );
   }

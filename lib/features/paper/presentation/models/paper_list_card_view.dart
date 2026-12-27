@@ -6,9 +6,10 @@ import '../../domain/services/days_until_event.dart';
 final class PaperListCardView {
   const PaperListCardView({
     required this.title,
-    required this.savedOn,
-    required this.snippet,
+    this.savedOn,
+    this.snippet = '',
     this.daysLeft,
+    this.isOnHome = false,
   });
 
   factory PaperListCardView.from(
@@ -26,10 +27,24 @@ final class PaperListCardView {
     );
   }
 
+  factory PaperListCardView.onHome(
+    SavedPaper paper,
+    AppStrings strings, {
+    required DateTime now,
+  }) {
+    final days = daysUntilEvent(paper, now);
+    return PaperListCardView(
+      title: paper.explanation.title,
+      daysLeft: days == null || days < 0 ? null : strings.homePaperDue(days),
+      isOnHome: true,
+    );
+  }
+
   final String title;
-  final String savedOn;
+  final String? savedOn;
   final String snippet;
   final String? daysLeft;
+  final bool isOnHome;
 
   @override
   bool operator ==(Object other) =>
@@ -38,8 +53,9 @@ final class PaperListCardView {
           other.title == title &&
           other.savedOn == savedOn &&
           other.snippet == snippet &&
-          other.daysLeft == daysLeft;
+          other.daysLeft == daysLeft &&
+          other.isOnHome == isOnHome;
 
   @override
-  int get hashCode => Object.hash(title, savedOn, snippet, daysLeft);
+  int get hashCode => Object.hash(title, savedOn, snippet, daysLeft, isOnHome);
 }

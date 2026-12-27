@@ -141,6 +141,7 @@ import '../../features/capture/data/services/image_package_cropper.dart';
 import '../../features/capture/data/services/image_package_downscaler.dart';
 import '../../features/capture/data/services/image_package_rotator.dart';
 import '../../features/capture/data/services/io_capture_file_cleanup.dart';
+import '../../features/capture/data/services/method_channel_shared_image_service.dart';
 import '../../features/capture/data/services/platform_camera_service.dart';
 import '../../features/capture/data/services/system_image_picker_service.dart';
 import '../../features/capture/domain/entities/captured_photo.dart';
@@ -150,6 +151,7 @@ import '../../features/capture/domain/services/image_cropper.dart';
 import '../../features/capture/domain/services/image_downscaler.dart';
 import '../../features/capture/domain/services/image_picker_service.dart';
 import '../../features/capture/domain/services/image_rotator.dart';
+import '../../features/capture/domain/services/shared_image_service.dart';
 import '../../features/capture/domain/usecases/capture_photo.dart';
 import '../../features/capture/domain/usecases/check_capture_readiness.dart';
 import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -161,6 +163,7 @@ import '../../features/capture/domain/usecases/get_camera_permission.dart';
 import '../../features/capture/domain/usecases/initialize_camera.dart';
 import '../../features/capture/domain/usecases/open_permission_settings.dart';
 import '../../features/capture/domain/usecases/pick_image_from_gallery.dart';
+import '../../features/capture/domain/usecases/receive_shared_image.dart';
 import '../../features/capture/domain/usecases/recover_lost_photo.dart';
 import '../../features/capture/domain/usecases/request_camera_permission.dart';
 import '../../features/capture/domain/usecases/rotate_image.dart';
@@ -182,11 +185,6 @@ import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
 import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import '../../features/explain/presentation/paper_retry_holder.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
-import '../../features/onboarding/data/repositories/drift_onboarding_repository.dart';
-import '../../features/onboarding/domain/repositories/onboarding_repository.dart';
-import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
-import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -215,6 +213,7 @@ import '../../features/voice/domain/usecases/synthesize_page.dart';
 import '../launch_status.dart';
 import '../notifications/reminder_notification_taps.dart';
 import '../router/app_router.dart';
+import '../share/shared_image_opener.dart';
 
 /// Global service locator.
 final GetIt getIt = GetIt.instance;
@@ -231,7 +230,6 @@ Future<void> configureDependencies(
   _registerIdentity(env);
   _registerNetwork(env);
   _registerLaunch(env);
-  _registerOnboarding();
   _registerHome();
   _registerCapture();
   _registerEncryption();
@@ -466,6 +464,16 @@ List<BootstrapStep> _buildLaunchSteps() {
       if (launchedBy != null) taps.open(launchedBy);
       return const Ok(null);
     }, critical: false),
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _findPhotoLostWithTheApp,
+      critical: false,
+    ),
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _noticeSharedImage,
+      critical: false,
+    ),
   ];
 }
 
@@ -480,7 +488,7 @@ List<BootstrapStep> _buildDeferredSteps() {
   return [
     const BootstrapStep(
       BootstrapStage.cleanup,
-      _reopenPhotoLostWithTheApp,
+      _openRecoveredPhoto,
       critical: false,
     ),
     // First, because it is the app's first HTTPS request and so pays for the
@@ -518,29 +526,29 @@ List<BootstrapStep> _buildDeferredSteps() {
   ];
 }
 
-Future<Result<void, AppFailure>> _reopenPhotoLostWithTheApp() async {
+Future<Result<void, AppFailure>> _findPhotoLostWithTheApp() async {
   final result = await getIt<RecoverLostPhoto>()();
   final photo = result.valueOrNull;
-  if (photo != null) {
-    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(photo.path)));
-  }
+  if (photo != null) getIt<LaunchStatus>().holdRecoveredPhoto(photo.path);
   return result.map<void>((_) {});
 }
 
-void _registerOnboarding() {
-  getIt
-    ..registerLazySingleton<OnboardingRepository>(
-      () => DriftOnboardingRepository(getIt()),
-    )
-    ..registerFactory<HasSeenOnboarding>(() => HasSeenOnboarding(getIt()))
-    ..registerFactory<CompleteOnboarding>(() => CompleteOnboarding(getIt()))
-    // App-scoped, not a factory: the router's redirect reads this one instance.
-    ..registerLazySingleton<OnboardingCubit>(
-      () => OnboardingCubit(
-        hasSeenOnboarding: getIt(),
-        completeOnboarding: getIt(),
-      ),
-    );
+Future<Result<void, AppFailure>> _noticeSharedImage() async {
+  if (!await getIt<SharedImageService>().isImageWaiting()) {
+    return const Ok(null);
+  }
+  final launch = getIt<LaunchStatus>()..expectSharedImage();
+  final recovered = launch.takeRecoveredPhoto();
+  if (recovered != null) await getIt<CleanupCaptureFiles>()([recovered]);
+  return const Ok(null);
+}
+
+Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
+  final path = getIt<LaunchStatus>().takeRecoveredPhoto();
+  if (path != null) {
+    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(path)));
+  }
+  return const Ok(null);
 }
 
 void _registerHome() {
@@ -550,7 +558,9 @@ void _registerHome() {
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    ..registerFactory<HomeCubit>(() => HomeCubit(watchDailyUsage: getIt()));
+    ..registerFactory<HomeCubit>(
+      () => HomeCubit(watchDailyUsage: getIt(), watchPapers: getIt()),
+    );
 }
 
 void _registerCapture() {
@@ -592,6 +602,12 @@ void _registerCapture() {
     ..registerLazySingleton<ImagePickerService>(SystemImagePickerService.new)
     ..registerFactory<PickImageFromGallery>(() => PickImageFromGallery(getIt()))
     ..registerFactory<RecoverLostPhoto>(() => RecoverLostPhoto(getIt()))
+    ..registerLazySingleton<SharedImageService>(
+      MethodChannelSharedImageService.new,
+    )
+    ..registerFactory<ReceiveSharedImage>(
+      () => ReceiveSharedImage(getIt(), getIt()),
+    )
     ..registerFactory<GalleryPickerCubit>(
       () => GalleryPickerCubit(pickImageFromGallery: getIt()),
     )
@@ -1004,6 +1020,16 @@ void _registerRouting() {
     // and the notification opener read it (F28-T07).
     ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
     ..registerLazySingleton<GoRouter>(
-      () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
+      () => createAppRouter(launchStatus: getIt()),
+    )
+    ..registerLazySingleton<SharedImageOpener>(
+      () => SharedImageOpener(
+        service: getIt(),
+        receiveSharedImage: getIt(),
+        checkCaptureReadiness: getIt(),
+        cleanupFiles: getIt(),
+        router: getIt(),
+      ),
+      dispose: (opener) => opener.dispose(),
     );
 }

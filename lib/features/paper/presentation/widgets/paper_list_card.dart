@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/clock_chip.dart';
 import '../../../../core/widgets/forward_chevron.dart';
 import '../models/paper_list_card_view.dart';
 import '../models/paper_player_view.dart';
@@ -57,7 +57,7 @@ class PaperListCard extends StatelessWidget {
         label: [
           view.title,
           ?view.daysLeft,
-          view.savedOn,
+          ?view.savedOn,
           strings.paperDetailsAction,
         ].join('، '),
         onTap: onOpen,
@@ -83,7 +83,13 @@ class PaperListCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 8,
                   children: [
-                    PaperListenButton(playback: playback, onPressed: onPlay),
+                    PaperListenButton(
+                      playback: playback,
+                      onPressed: onPlay,
+                      playText: view.isOnHome
+                          ? strings.paperRowPlayLabel
+                          : strings.paperListenAction,
+                    ),
                     ExcludeSemantics(
                       child: _DetailsLink(strings.paperDetailsAction),
                     ),
@@ -107,6 +113,7 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final daysLeft = view.daysLeft;
+    final savedOn = view.savedOn;
     final isTextLarge =
         MediaQuery.textScalerOf(context).scale(1) > _largeTextScale;
 
@@ -126,12 +133,15 @@ class _Summary extends StatelessWidget {
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (daysLeft != null) _DaysLeftChip(daysLeft),
-        Text(
-          view.savedOn,
-          textDirection: TextDirection.ltr,
-          style: AppTypography.labelMedium.copyWith(color: colors.textCaption),
-        ),
+        if (daysLeft != null) ClockChip(daysLeft),
+        if (savedOn != null)
+          Text(
+            savedOn,
+            textDirection: TextDirection.ltr,
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.textCaption,
+            ),
+          ),
       ],
     );
 
@@ -223,44 +233,6 @@ class _DetailsLink extends StatelessWidget {
         const SizedBox(width: 6),
         ForwardChevron(color: color, size: 20),
       ],
-    );
-  }
-}
-
-class _DaysLeftChip extends StatelessWidget {
-  const _DaysLeftChip(this.daysLeft);
-
-  final String daysLeft;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.warningTint,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StrokeIcon(StrokeGlyph.clock, color: colors.warningInk, size: 15),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                daysLeft,
-                style: AppTypography.labelMedium.copyWith(
-                  fontSize: 13,
-                  fontWeight: AppTypography.extraBold,
-                  color: colors.warningInk,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

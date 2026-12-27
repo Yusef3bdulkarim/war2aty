@@ -9,11 +9,12 @@ final class CheckCaptureReadiness {
   final ConnectivityService _connectivity;
   final UsageRepository _usageRepository;
 
-  Future<CaptureReadiness> call() async {
+  Future<CaptureReadiness> call({bool asksServer = true}) async {
     if (!await _hasConnectivity()) return const CaptureReadinessOffline();
 
     final known = _usageRepository.lastKnownExplainEnabled;
     if (known != null) return _readinessFor(explainEnabled: known);
+    if (!asksServer) return const CaptureReadinessReady();
 
     final result = await _usageRepository.syncUsage();
     return switch (result) {

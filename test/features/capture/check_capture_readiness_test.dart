@@ -116,5 +116,15 @@ void main() {
       expect(await check(), isA<CaptureReadinessReady>());
       expect(usage.syncCallCount, 1);
     });
+
+    test('reads ready at once when unknown and told not to ask', () async {
+      final usage = FakeUsageRepository(
+        seed: usageWith(limit: 3, remaining: 3, explainEnabled: false),
+      );
+      final check = CheckCaptureReadiness(FakeConnectivityService(), usage);
+
+      expect(await check(asksServer: false), isA<CaptureReadinessReady>());
+      expect(usage.syncCallCount, 0);
+    });
   });
 }

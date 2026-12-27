@@ -72,30 +72,6 @@ final class EnStrings implements AppStrings {
   String get stateLoading => 'One moment…';
 
   @override
-  String get onboardingTitle => 'Understand your paper in simple steps';
-
-  @override
-  String get onboardingSubtitle =>
-      'Photograph the everyday printed papers you get — an appointment, a '
-      'bill, a government or school letter — and we will help you understand '
-      'what matters in them.';
-
-  @override
-  String get onboardingKindAppointment => 'Appointment or booking';
-
-  @override
-  String get onboardingKindInvoice => 'Bill';
-
-  @override
-  String get onboardingKindGovernment => 'Government paper';
-
-  @override
-  String get onboardingKindEducation => 'School paper';
-
-  @override
-  String get onboardingStart => 'Get started';
-
-  @override
   String get privacyTitle => 'Your privacy matters';
 
   @override
@@ -121,18 +97,26 @@ final class EnStrings implements AppStrings {
       'You can delete your data at any time.';
 
   @override
-  String get homeGreetingTitle => "Got a paper you don't understand?";
+  String get homeTitle => 'War2aty';
 
   @override
   String get homeScanTitle => 'Photograph your paper';
 
   @override
+  String get homeScanSubtitle => "I'll read it to you and explain it out loud";
+
+  @override
   String get homePickImage => 'Choose a photo from your phone';
   @override
-  String get homeIntroVideoLabel => 'Watch the how-to video';
+  String get homeHowToTitle => 'See how';
+  @override
+  String get homeHowToSubtitle => 'A short video that shows you what to do';
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';
+  @override
+  String homePaperDue(int days) =>
+      days < 2 ? paperDaysLeft(days) : 'In ${paperDaysLeft(days)}';
 
   @override
   String get cameraPermissionTitle => 'Allow camera access';

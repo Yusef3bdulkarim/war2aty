@@ -1,6 +1,7 @@
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/papers/paper_date.dart';
 import '../../../../core/papers/paper_explanation.dart';
+import '../../../../core/papers/phone_groups.dart';
 import '../../../../core/papers/saved_paper.dart';
 import '../../../../core/time/cairo_day.dart';
 import '../../../../core/time/document_date_label.dart';
@@ -56,7 +57,9 @@ final class PaperView {
       headerDate: _headerDate(s, paper.savedAt, now ?? DateTime.now()),
       cardIds: _presentCardIds(explanation),
       dateCard: _dateCard(s, explanation.date),
-      groupedPhone: contact == null ? null : _groupPhone(contact.phone),
+      groupedPhone: contact == null
+          ? null
+          : phoneGroups(contact.phone).join(' '),
     );
   }
 
@@ -120,17 +123,4 @@ List<String> _presentCardIds(PaperExplanation explanation) {
   if (explanation.contact != null) ids.add('contact');
   if (explanation.place != null) ids.add('place');
   return List.unmodifiable(ids);
-}
-
-String _groupPhone(String digits) {
-  if (digits.isEmpty) return digits;
-  final groups = <String>[];
-  var start = 0;
-  while (start < digits.length) {
-    var end = (start + 3).clamp(0, digits.length);
-    if (digits.length - end == 1) end += 1;
-    groups.add(digits.substring(start, end));
-    start = end;
-  }
-  return groups.join(' ');
 }

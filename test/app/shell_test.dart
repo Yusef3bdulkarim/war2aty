@@ -10,6 +10,7 @@ import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/launch_status.dart';
 import 'package:war2aty/app/notifications/reminder_notification_taps.dart';
 import 'package:war2aty/app/router/app_router.dart';
+import 'package:war2aty/app/share/shared_image_opener.dart';
 import 'package:war2aty/app/shell/scaffold_with_nav_bar.dart';
 import 'package:war2aty/core/accessibility/high_contrast_cubit.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
@@ -33,6 +34,7 @@ import 'package:war2aty/core/localization/locale_cubit.dart';
 import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
@@ -45,30 +47,32 @@ import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
+import 'package:war2aty/core/widgets/camera_tile.dart';
 import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
+import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
+import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/capture/domain/usecases/pick_image_from_gallery.dart';
+import 'package:war2aty/features/capture/domain/usecases/receive_shared_image.dart';
 import 'package:war2aty/features/capture/domain/usecases/request_camera_permission.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
 import 'package:war2aty/features/reminders/presentation/screens/reminders_list_screen.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/ui_audit.dart';
 import '../support/voice_fakes.dart';
@@ -81,15 +85,16 @@ void main() {
   var housekeepingRan = false;
   setUp(() => housekeepingRan = false);
 
-  /// Boots the real app widget. [onboarded] seeds the first-run flag.
+  /// Boots the real app widget.
   Future<void> pumpShell(
     WidgetTester tester, {
     String? persisted,
-    bool onboarded = true,
+    bool hasReminderTap = false,
+    bool settle = true,
   }) async {
-    final onboarding = FakeOnboardingRepository(seen: onboarded);
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
+    registerPaperCardsVoice();
     getIt
       ..registerFactory<LocaleCubit>(() {
         final store = FakeLocaleStore(persisted);
@@ -110,14 +115,11 @@ void main() {
           ]),
         ),
       )
-      ..registerLazySingleton<OnboardingCubit>(
-        () => OnboardingCubit(
-          hasSeenOnboarding: HasSeenOnboarding(onboarding),
-          completeOnboarding: CompleteOnboarding(onboarding),
-        ),
-      )
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
+        () => HomeCubit(
+          watchDailyUsage: WatchDailyUsage(usage),
+          watchPapers: WatchPapers(FakePapersRepository()),
+        ),
       )
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
@@ -228,11 +230,26 @@ void main() {
       )
       ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
       ..registerLazySingleton<GoRouter>(
-        () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
-      );
-    reduceMotion(tester);
+        () => createAppRouter(launchStatus: getIt()),
+      )
+      ..registerLazySingleton<SharedImageOpener>(() {
+        final service = FakeSharedImageService();
+        final readiness = CheckCaptureReadiness(
+          FakeConnectivityService(),
+          FakeUsageRepository(),
+        );
+        return SharedImageOpener(
+          service: service,
+          receiveSharedImage: ReceiveSharedImage(service, readiness),
+          checkCaptureReadiness: readiness,
+          cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
+          router: getIt(),
+        );
+      });
+    if (hasReminderTap) getIt<ReminderNotificationTaps>().open('r1');
+    if (settle) reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   TextDirection navDirection(WidgetTester tester) =>
@@ -311,6 +328,44 @@ void main() {
       }
     });
   }
+
+  Future<void> pumpUntilTealLeaves(WidgetTester tester) async {
+    await tester.pump();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  testWidgets('the launch lands on the camera tile of Home', (tester) async {
+    await pumpShell(tester, settle: false);
+    await pumpUntilTealLeaves(tester);
+
+    final landing = tester.widget<LaunchLanding>(find.byType(LaunchLanding));
+    expect(landing.tile, tester.getRect(find.byType(CameraTile)));
+
+    await tester.pumpAndSettle();
+    expect(find.byType(LaunchLanding), findsNothing);
+  });
+
+  testWidgets('a launch from a reminder fades instead of landing', (
+    tester,
+  ) async {
+    await pumpShell(tester, settle: false, hasReminderTap: true);
+    await pumpUntilTealLeaves(tester);
+
+    expect(find.byType(CameraTile), findsOneWidget);
+    expect(find.byType(LaunchLanding), findsNothing);
+    getIt<ReminderNotificationTaps>().take();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a first launch opens Home, with no page before it', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
 
   testWidgets('boots to a 4-tab shell in Arabic (RTL)', (tester) async {
     await pumpShell(tester);
@@ -433,7 +488,8 @@ void main() {
     testWidgets('«اختار صورة» opens capture with the gallery', (tester) async {
       await pumpShell(tester);
 
-      await tester.tap(find.bySemanticsLabel(ar.homePickImage));
+      await tester.ensureVisible(find.text(ar.homePickImage));
+      await tester.tap(find.text(ar.homePickImage));
       // The gallery route holds a spinner behind the system picker, which never
       // settles — pump frames rather than settling.
       await tester.pump();
@@ -481,40 +537,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(navBar(), findsOneWidget);
-      expect(find.text(ar.homeGreetingTitle), findsOneWidget);
-    });
-  });
-
-  group('first-run gate', () {
-    const ar = ArStrings();
-
-    testWidgets('a first run opens onboarding instead of the shell', (
-      tester,
-    ) async {
-      await pumpShell(tester, onboarded: false);
-
-      expect(find.text(ar.onboardingTitle), findsOneWidget);
-      expect(navBar(), findsNothing);
-    });
-
-    // F35-T10: one tap, not two. The intro's CTA used to hand off to the
-    // privacy screen, which flipped the first-run flag; it now flips the flag
-    // itself, and the router lifts the redirect because it watches that cubit.
-    testWidgets('finishing onboarding lands on the shell', (tester) async {
-      await pumpShell(tester, onboarded: false);
-
-      await tester.tap(find.text(ar.onboardingStart));
-      await tester.pumpAndSettle();
-
-      expect(navBar(), findsOneWidget);
-      expect(find.text(ar.onboardingTitle), findsNothing);
-    });
-
-    testWidgets('a returning user never sees onboarding', (tester) async {
-      await pumpShell(tester);
-
-      expect(find.text(ar.onboardingTitle), findsNothing);
-      expect(navBar(), findsOneWidget);
+      expect(find.text(ar.homeTitle), findsOneWidget);
     });
   });
 }
