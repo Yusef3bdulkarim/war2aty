@@ -22,11 +22,12 @@ The owner's words on Home (2026-12-27): the main colour feels dark in the camera
 | **D5** | **The video circle goes.** Before the first paper there is a card «شوف إزاي» under the gallery row; after it, a small button at the end of the header. |
 | **D6** | **«فاضلك ورقتين النهارده» sits under «صوّر ورقتك»** when two papers or fewer are left, as the rule is today. Otherwise the line there is «وأنا أقراهالك وأشرحها بصوتي». |
 | **D7** | **No paper is read or animated on Home.** This is why mockup-2 was rejected. |
+| **D8** | **The still picture of a letter stays in the photo card**, exactly as drawn (owner, 2026-12-27). It never moves. |
+| **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. |
 
 ## Open, for the owner
 
-- **The still picture of a letter inside the photo card.** The approved drawing has it, but on the same day the owner said that no invented paper should appear on Home. T02 waits for his answer.
-- **The splash.** He rejected the four frames in F43's draft. T06 starts from a talk in words.
+- **The first-open page.** Added to this feature by the owner on 2026-12-27. He rejected the first proposal whole (logo, three steps, one button). Three different ideas are in [F46-onboarding-mockup.html](../design/F46-onboarding-mockup.html): choosing the voice, a story of three pages, three large words. He picks one.
 
 ## Scope fence: not in this feature
 
