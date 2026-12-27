@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 4 / 14
+- **Progress:** 5 / 14
 
 ## Why this feature exists
 
@@ -39,7 +39,7 @@ At the end of F43:
 | **D9** | **«شوف إزاي» is taught at the end of the first launch only.** Whoever watches the whole video has already pressed it. |
 | **D10** | **The gallery row of Home is not in the video,** to keep it short. |
 
-D7 and D8 are the owner's words. D2, D4, D9 and D10 were proposed to him on 2026-12-27; he answered the list without objecting to them. D1 is Claude's proposal and T04 tests it.
+D7 and D8 are the owner's words. D2, D4, D9 and D10 were proposed to him on 2026-12-27; he answered the list without objecting to them. D1 is Claude's proposal; T04 measured it on the phone and it stands.
 
 ## Scenes and lines
 
@@ -97,7 +97,7 @@ One PR into `develop`, after the device pass.
 ### Phase 1: prove it on the phone
 
 - [x] **T03** The approved lines in both voices: rows in `F37-voice-lines.md`, `VoiceLine` values, and the sound files. `crop_continue` and `waiting_reading` are reused. *(Eight new lines, 14 to 21 in the table; about 240 KB for both voices. The owner has not heard them yet.)*
-- [ ] **T04** Scene 1 alone, with its voice, behind a development-only entry. Measured on the RMX2001: frames per second and late frames. **Stop: D1 stands or falls here.**
+- [x] **T04** Scene 1 alone, with its voice, behind a development-only entry. Measured on the RMX2001: frames per second and late frames. **Stop: D1 stands or falls here.** *(D1 stands. The numbers are below.)*
 
 ### Phase 2: the video
 
@@ -117,3 +117,22 @@ One PR into `develop`, after the device pass.
 - [x] **T12** Moved to F46 and done there: the splash.
 - [ ] **T13** The full gate, then a review of the whole branch. The APK size before and after is written here.
 - [ ] **T14** The device pass on the RMX2001: a first launch, an update over a published build, a first launch by a share from WhatsApp, Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
+
+## Scene 1 on the phone (T04, RMX2001, 2026-12-27)
+
+`tool/intro_video_probe.dart` is an entry point of its own, so nothing of it is in the app. It plays the scene six times with its voice, in both voices by turns, and prints the frame times:
+
+```
+flutter build apk --release --flavor dev -t tool/intro_video_probe.dart --target-platform android-arm64
+```
+
+| | Result |
+|---|---|
+| Frames | 190 or 191 in 3.2 s, about 60 a second |
+| Dropped frames | 0 in all six runs, the first run after the launch included |
+| Slowest build | 2.8 ms in the first run, 0.9 ms after it |
+| Slowest raster | 14.5 ms in the first run, 8.2 ms after it |
+
+- The phone reports 90 Hz but draws this at 60, so the time allowed for a frame is taken from the frames themselves, not from the reported rate.
+- The log of the phone keeps only 256 KB and loses the first runs; stream it to a file while the probe plays.
+- The letter is a picture of its own (`assets/images/intro_video/letter.webp`, 57 KB, rendered from `F46-letter.html`) on a separate table (23 KB), so its print stays sharp when the camera is close.
