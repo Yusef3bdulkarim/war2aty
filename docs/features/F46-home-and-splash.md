@@ -5,7 +5,7 @@
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 1 / 10
+- **Progress:** 2 / 10
 
 ## Why this feature exists
 
@@ -60,7 +60,7 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 ### Phase 1: Home
 
 - [x] **T01** `HomeCubit` also watches the saved papers and gives the newest one, with its loading and failed states. A failure hides the card and leaves the camera usable. *(Both streams are cancelled together: one after the other left Drift's second cancel waiting for a clock that no longer runs, and the journey tests hung.)*
-- [ ] **T02** The header and the photo card with the letter (D1, D2, D6, D8). `ShutterButton` and `CaptureControls` go, with their tests.
+- [x] **T02** The header and the photo card with the letter (D1, D2, D6, D8). `ShutterButton` and `CaptureControls` go, with their tests. *(The gallery row came with this task, because the old circle went with `CaptureControls`. The clock chip of the paper cards is now shared, in `core/widgets`. The letter asset is cut at the line «الآتية:», as in the mock-up.)*
 - [ ] **T03** The gallery row and the two forms of «شوف إزاي» (D3, D5). `IntroVideoCircle` goes. The buttons stay disabled until F43.
 - [ ] **T04** The last paper (D4), playing, pausing and stopping as in «مستنداتي».
 - [ ] **T05** Large Text, High Contrast and a small screen; then the full test run.

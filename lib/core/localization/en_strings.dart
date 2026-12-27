@@ -121,10 +121,13 @@ final class EnStrings implements AppStrings {
       'You can delete your data at any time.';
 
   @override
-  String get homeGreetingTitle => "Got a paper you don't understand?";
+  String get homeTitle => 'War2aty';
 
   @override
   String get homeScanTitle => 'Photograph your paper';
+
+  @override
+  String get homeScanSubtitle => "I'll read it to you and explain it out loud";
 
   @override
   String get homePickImage => 'Choose a photo from your phone';

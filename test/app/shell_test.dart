@@ -437,7 +437,8 @@ void main() {
     testWidgets('«اختار صورة» opens capture with the gallery', (tester) async {
       await pumpShell(tester);
 
-      await tester.tap(find.bySemanticsLabel(ar.homePickImage));
+      await tester.ensureVisible(find.text(ar.homePickImage));
+      await tester.tap(find.text(ar.homePickImage));
       // The gallery route holds a spinner behind the system picker, which never
       // settles — pump frames rather than settling.
       await tester.pump();
@@ -485,7 +486,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(navBar(), findsOneWidget);
-      expect(find.text(ar.homeGreetingTitle), findsOneWidget);
+      expect(find.text(ar.homeTitle), findsOneWidget);
     });
   });
 

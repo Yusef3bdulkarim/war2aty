@@ -4,9 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/theme/app_typography.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
+import 'package:war2aty/core/widgets/clock_chip.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
+import 'package:war2aty/features/home/presentation/widgets/photo_card.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
@@ -76,42 +79,50 @@ void main() {
     return pumpHome(tester, locale: locale, textScaler: scaler);
   });
 
-  for (final scale in [1.0, 1.5, 2.0]) {
-    testWidgets('the gallery circle leaves the scan label clear at ×$scale', (
-      tester,
-    ) async {
-      await loadAppFont(tester);
-      setAuditSurface(tester);
-      await pumpHome(tester, textScaler: TextScaler.linear(scale));
-
-      final label = tester.getRect(find.text(ar.homeScanTitle));
-      final gallery = tester.getRect(find.bySemanticsLabel(ar.homePickImage));
-
-      expect(
-        (label.bottomLeft - gallery.center).distance,
-        greaterThan(gallery.width / 2),
-      );
-    });
-  }
-
-  testWidgets('the title fits one line on a small phone', (tester) async {
-    setAuditSurface(tester, kAuditPhoneSize);
-    await pumpHome(tester);
-
-    final title = tester.getSize(find.text(ar.homeGreetingTitle));
-
-    expect(title.height, lessThan(40));
-  });
-
-  testWidgets('the shutter photographs and the small circle picks', (
+  testWidgets('the title is as large as the titles of the other tabs', (
     tester,
   ) async {
     await pumpHome(tester);
 
-    await tester.tap(find.bySemanticsLabel(ar.homeScanTitle));
-    await tester.tap(find.bySemanticsLabel(ar.homePickImage));
+    final title = tester.widget<Text>(find.text(ar.homeTitle));
 
-    expect((scans, picks), (1, 1));
+    expect(title.style?.fontSize, AppTypography.headlineLarge.fontSize);
+  });
+
+  testWidgets('the photo card photographs wherever it is pressed', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PhotoCard)) + const Offset(40, 40),
+    );
+
+    expect((scans, picks), (2, 0));
+  });
+
+  testWidgets('the gallery row picks a photo', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homePickImage));
+
+    expect((scans, picks), (0, 1));
+  });
+
+  testWidgets('a screen reader hears one photo button with its line', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('${ar.homeScanTitle}، ${ar.homeScanSubtitle}'),
+      ),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
   });
 
   testWidgets('tells the launch screen once that it is whole', (tester) async {
@@ -127,23 +138,22 @@ void main() {
   ) async {
     usage.emit(usageWith(limit: 5, remaining: 3));
     await pumpHome(tester);
-    expect(find.text(ar.homeLastPapersLeft(2)), findsNothing);
+    expect(find.byType(ClockChip), findsNothing);
+    expect(find.text(ar.homeScanSubtitle), findsOneWidget);
 
     usage.emit(usageWith(limit: 5, remaining: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text(ar.homeLastPapersLeft(2)), findsOneWidget);
+    expect(
+      find.widgetWithText(ClockChip, ar.homeLastPapersLeft(2)),
+      findsOneWidget,
+    );
+    expect(find.text(ar.homeScanSubtitle), findsNothing);
   });
 
-  testWidgets('the shutter keeps pulsing', (tester) async {
+  testWidgets('nothing on Home moves by itself', (tester) async {
     await pumpMovingHome(tester);
-    await tester.pump(const Duration(minutes: 1));
-
-    expect(tester.hasRunningAnimations, isTrue);
-  });
-
-  testWidgets('the pulse respects reduced motion', (tester) async {
-    await pumpHome(tester);
+    await tester.pump(const Duration(seconds: 1));
 
     expect(tester.hasRunningAnimations, isFalse);
   });

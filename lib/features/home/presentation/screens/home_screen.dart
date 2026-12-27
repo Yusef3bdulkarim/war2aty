@@ -3,18 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
-import '../widgets/capture_controls.dart';
+import '../widgets/gallery_row.dart';
 import '../widgets/intro_video_circle.dart';
+import '../widgets/photo_card.dart';
 
 const double _pageSide = 20;
-const double _pageTop = 12;
-const double _navBarClearance = 96;
-const double _controlsMargin = 40;
-const double _titleFontSize = 20;
+const double _pageTop = 6;
+const double _headerMinHeight = 44;
+const double _headerGapBelow = 14;
+const double _cardGap = 12;
+const double _navBarClearance = 108;
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -38,30 +39,27 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: AppColors.of(context).surface,
         body: SafeArea(
           bottom: false,
-          child: CustomScrollView(
-            slivers: [
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    _pageSide,
-                    _pageTop,
-                    _pageSide,
-                    _navBarClearance,
-                  ),
-                  child: Column(
-                    children: [
-                      const _Header(),
-                      const Spacer(),
-                      const SizedBox(height: _controlsMargin),
-                      CaptureControls(onScan: onScan, onPickImage: onPickImage),
-                      const SizedBox(height: _controlsMargin),
-                      const Expanded(child: _LastPapersLine()),
-                    ],
-                  ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              _pageSide,
+              _pageTop,
+              _pageSide,
+              _navBarClearance,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Header(),
+                const SizedBox(height: _headerGapBelow),
+                BlocSelector<HomeCubit, HomeState, int?>(
+                  selector: (state) => state.lastPapersLeft,
+                  builder: (context, left) =>
+                      PhotoCard(onPressed: onScan, lastPapersLeft: left),
                 ),
-              ),
-            ],
+                const SizedBox(height: _cardGap),
+                GalleryRow(onPressed: onPickImage),
+              ],
+            ),
           ),
         ),
       ),
@@ -74,47 +72,26 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _headerMinHeight),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runAlignment: WrapAlignment.center,
+        runSpacing: 6,
+        children: [
+          Semantics(
             header: true,
             child: Text(
-              context.strings.homeGreetingTitle,
+              context.strings.homeTitle,
               style: AppTypography.headlineLarge.copyWith(
-                fontSize: _titleFontSize,
-                height: 1.4,
                 color: AppColors.of(context).ink,
               ),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        const IntroVideoCircle(),
-      ],
-    );
-  }
-}
-
-class _LastPapersLine extends StatelessWidget {
-  const _LastPapersLine();
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocSelector<HomeCubit, HomeState, int?>(
-      selector: (state) => state.lastPapersLeft,
-      builder: (context, left) => left == null
-          ? const SizedBox.shrink()
-          : Align(
-              alignment: Alignment.topCenter,
-              child: Text(
-                context.strings.homeLastPapersLeft(left),
-                textAlign: TextAlign.center,
-                style: AppTypography.labelLarge.copyWith(
-                  color: AppColors.of(context).textSecondary,
-                ),
-              ),
-            ),
+          const IntroVideoCircle(),
+        ],
+      ),
     );
   }
 }

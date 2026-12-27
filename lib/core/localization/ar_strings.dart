@@ -115,10 +115,13 @@ final class ArStrings implements AppStrings {
   String get privacyPointDeleteAnytime => 'تقدر تحذف بياناتك في أي وقت.';
 
   @override
-  String get homeGreetingTitle => 'عندك ورقة مش فاهمها؟';
+  String get homeTitle => 'ورقتي';
 
   @override
   String get homeScanTitle => 'صوّر ورقتك';
+
+  @override
+  String get homeScanSubtitle => 'وأنا أقراهالك وأشرحها بصوتي';
 
   @override
   String get homePickImage => 'اختار صورة من الموبايل';

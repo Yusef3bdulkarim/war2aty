@@ -60,8 +60,9 @@ abstract interface class AppStrings {
   String get privacyPointDeleteAnytime;
 
   // Home
-  String get homeGreetingTitle;
+  String get homeTitle;
   String get homeScanTitle;
+  String get homeScanSubtitle;
   String get homePickImage;
   String get homeIntroVideoLabel;
   String homeLastPapersLeft(int papers);
