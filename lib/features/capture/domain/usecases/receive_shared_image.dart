@@ -15,7 +15,7 @@ final class ReceiveSharedImage {
       Ok(value: null) => null,
       Ok(value: final photo?) => SharedImageReceived(
         photo,
-        await _checkCaptureReadiness(),
+        await _checkCaptureReadiness(asksServer: false),
       ),
       Err() => const SharedImageUnreadable(),
     };
