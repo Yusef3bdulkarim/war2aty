@@ -7,7 +7,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import '../widgets/gallery_row.dart';
-import '../widgets/intro_video_circle.dart';
+import '../widgets/how_to_button.dart';
+import '../widgets/how_to_card.dart';
 import '../widgets/photo_card.dart';
 
 const double _pageSide = 20;
@@ -58,6 +59,15 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: _cardGap),
                 GalleryRow(onPressed: onPickImage),
+                BlocSelector<HomeCubit, HomeState, bool>(
+                  selector: (state) => state.lastPaper is NoPapersYet,
+                  builder: (context, isBeforeFirstPaper) => isBeforeFirstPaper
+                      ? const Padding(
+                          padding: EdgeInsets.only(top: _cardGap),
+                          child: HowToCard(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),
@@ -89,7 +99,14 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          const IntroVideoCircle(),
+          BlocSelector<HomeCubit, HomeState, bool>(
+            selector: (state) => switch (state.lastPaper) {
+              LastPaperReady() || LastPaperUnavailable() => true,
+              LastPaperLoading() || NoPapersYet() => false,
+            },
+            builder: (context, isShown) =>
+                isShown ? const HowToButton() : const SizedBox.shrink(),
+          ),
         ],
       ),
     );

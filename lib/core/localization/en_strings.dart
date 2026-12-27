@@ -132,7 +132,9 @@ final class EnStrings implements AppStrings {
   @override
   String get homePickImage => 'Choose a photo from your phone';
   @override
-  String get homeIntroVideoLabel => 'Watch the how-to video';
+  String get homeHowToTitle => 'See how';
+  @override
+  String get homeHowToSubtitle => 'A short video that shows you what to do';
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';

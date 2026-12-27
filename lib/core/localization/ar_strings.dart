@@ -126,7 +126,9 @@ final class ArStrings implements AppStrings {
   @override
   String get homePickImage => 'اختار صورة من الموبايل';
   @override
-  String get homeIntroVideoLabel => 'اتفرج على فيديو الشرح';
+  String get homeHowToTitle => 'شوف إزاي';
+  @override
+  String get homeHowToSubtitle => 'فيديو صغير بيوريك تعمل إيه';
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';

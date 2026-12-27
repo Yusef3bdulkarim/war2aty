@@ -9,6 +9,8 @@ import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/widgets/clock_chip.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_button.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_card.dart';
 import 'package:war2aty/features/home/presentation/widgets/photo_card.dart';
 
 import '../../support/fakes.dart';
@@ -73,6 +75,11 @@ void main() {
       settle: true,
     );
   }
+
+  auditScreenLayout('HomeScreen, with papers', (tester, locale, scaler) {
+    papers.emit([savedPaperWith()]);
+    return pumpHome(tester, locale: locale, textScaler: scaler);
+  });
 
   auditScreenLayout('HomeScreen', (tester, locale, scaler) {
     usage.emit(usageWith(limit: 5, remaining: 2));
@@ -149,6 +156,50 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(ar.homeScanSubtitle), findsNothing);
+  });
+
+  testWidgets('before the first paper the video is a card of its own', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    expect(find.byType(HowToCard), findsOneWidget);
+    expect(find.byType(HowToButton), findsNothing);
+  });
+
+  testWidgets('after the first paper the video is a button in the header', (
+    tester,
+  ) async {
+    papers.emit([savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.byType(HowToButton), findsOneWidget);
+    expect(find.byType(HowToCard), findsNothing);
+  });
+
+  testWidgets('papers that cannot be read leave the camera and the button', (
+    tester,
+  ) async {
+    papers.emitFailure();
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+
+    expect(scans, 1);
+    expect(find.byType(HowToButton), findsOneWidget);
+  });
+
+  testWidgets('the video is announced as a button that is not ready yet', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(find.byType(HowToCard)),
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+    );
+    handle.dispose();
   });
 
   testWidgets('nothing on Home moves by itself', (tester) async {
