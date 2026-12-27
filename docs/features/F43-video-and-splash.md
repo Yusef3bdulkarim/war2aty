@@ -1,10 +1,10 @@
 # F43 · The video, the «؟» clips and the splash
 
-- **Status:** T01 in progress. The storyboard is complete in `docs/design/F43-storyboard.html` and waits for the owner's approval by eye.
+- **Status:** in progress. The owner approved the storyboard and the lines on 2026-12-27.
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 1 / 14
+- **Progress:** 3 / 14
 
 ## Why this feature exists
 
@@ -34,18 +34,18 @@ At the end of F43:
 | **D4** | **The WhatsApp scene is in the first launch and in the whole video,** right after the explanation. |
 | **D5** | **No line names a button by its text.** Someone who cannot read cannot find «كمّل» (owner, 2026-11-14, F37). A line says where the button is, or the touch mark shows it. |
 | **D6** | **The voice is the app's own**, generated in both voices by `supabase/tools/generate-fixed-lines.ts`, and it follows the voice chosen in Settings. |
-| **D7** | **Scene 1 is a real paper with the camera moving closer** while its print becomes unclear (owner, 2026-12-27). No waveform. |
+| **D7** | **Scene 1 is a real paper with the camera moving closer** and its print stays clear all the time (owner, 2026-12-27). No waveform. |
 | **D8** | **WhatsApp looks like the real WhatsApp, drawn by Claude** (owner, 2026-12-27), not a screenshot of anyone's chat. |
 | **D9** | **«شوف إزاي» is taught at the end of the first launch only.** Whoever watches the whole video has already pressed it. |
 | **D10** | **The gallery row of Home is not in the video,** to keep it short. |
 
 D7 and D8 are the owner's words. D2, D4, D9 and D10 were proposed to him on 2026-12-27; he answered the list without objecting to them. D1 is Claude's proposal and T04 tests it.
 
-## Scenes and draft lines
+## Scenes and lines
 
-| # | Scene | Line (draft) | First launch | Whole video | «؟» |
+| # | Scene | Line | First launch | Whole video | «؟» |
 |---|---|---|---|---|---|
-| 1 | A real paper on a table; the camera moves closer and the print becomes unclear | معاك ورقة ومش عارف فيها إيه؟ | yes | yes | |
+| 1 | A real paper on a table; the camera moves closer; the print stays clear | معاك ورقة ومش عارف فيها إيه؟ | yes | yes | |
 | 2 | Home; the touch mark presses the photo card | دوس على الكاميرا الكبيرة. | yes | yes | |
 | 3 | The camera over the paper; the photo is taken | حط الورقة قدامك وصوّرها. | yes | yes | |
 | 4 | The crop screen; the touch mark presses the big button | الورقة جاهزة. دوس على الزرار الكبير اللي تحت. | yes | yes | crop |
@@ -91,8 +91,8 @@ One PR into `develop`, after the device pass.
 
 ### Phase 0: agree on what is seen and heard
 
-- [ ] **T01** The storyboard: one picture per scene (10), in `docs/design/F43-storyboard.html`. The app's screens are rendered from its real code with the invented letter, not redrawn; WhatsApp's are drawn. **Stop: the owner approves it by eye.**
-- [ ] **T02** The final wording of the ten lines, with the owner. The two people who test every build decide whether a line is understood.
+- [x] **T01** The storyboard: one picture per scene (10), in `docs/design/F43-storyboard.html`. The app's screens are rendered from its real code with the invented letter, not redrawn; WhatsApp's are drawn. *(Approved by eye, 2026-12-27.)*
+- [x] **T02** The final wording of the ten lines, with the owner. *(Approved as in the table, 2026-12-27.)* The two people who test every build decide whether a line is understood.
 
 ### Phase 1: prove it on the phone
 
