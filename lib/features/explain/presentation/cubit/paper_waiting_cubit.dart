@@ -22,8 +22,7 @@ final class PaperWaitingCubit extends Cubit<PaperWaitingState> {
        _spokenGuidance = spokenGuidance,
        super(const PaperWaitingInProgress()) {
     _lineFinished = _speakLineUntilLearned();
-    final results =
-        runner.join() ?? (photo == null ? null : runner.start(photo));
+    final results = photo == null ? runner.join() : runner.start(photo);
     if (results == null) {
       unawaited(_fail(PaperFailureKind.serviceProblem));
       return;

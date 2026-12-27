@@ -38,7 +38,9 @@ class PaperFailureScreen extends StatelessWidget {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (_, _) => onHome(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onHome();
+      },
       child: Scaffold(
         backgroundColor: colors.surface,
         body: ServiceStateView(

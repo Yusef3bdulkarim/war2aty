@@ -24,6 +24,7 @@ import '../../features/capture/presentation/screens/camera_capture_screen.dart';
 import '../../features/capture/presentation/screens/camera_permission_gate.dart';
 import '../../features/capture/presentation/screens/gallery_picker_screen.dart';
 import '../../features/capture/presentation/screens/image_preview_screen.dart';
+import '../../features/capture/presentation/screens/shared_image_opening_screen.dart';
 import '../../features/explain/domain/entities/paper_failure_kind.dart';
 import '../../features/explain/domain/services/paper_explain_runner.dart';
 import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
@@ -55,6 +56,7 @@ import '../../features/settings/presentation/screens/privacy_policy_screen.dart'
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../di/service_locator.dart';
 import '../launch_status.dart';
+import '../share/shared_image_opener.dart';
 import '../shell/scaffold_with_nav_bar.dart';
 
 /// Route path constants.
@@ -67,6 +69,7 @@ abstract final class AppRoutes {
   static const String capture = '/capture';
   static const String preview = '/preview';
   static const String documentDetails = '/documents';
+  static const String sharedImage = '/shared-image';
   static const String paperFailure = '/paper-failure';
   static const String paperWaiting = '/paper-waiting';
   static const String paper = '/paper';
@@ -90,11 +93,13 @@ abstract final class AppRoutes {
   static String paperFailureWith(
     PaperFailureKind kind, {
     CaptureSource? source,
+    bool shared = false,
   }) => Uri(
     path: paperFailure,
     queryParameters: {
       'kind': kind.name,
       if (source != null) 'source': source.name,
+      if (shared) _sharedParameter: '1',
     },
   ).toString();
 
@@ -107,8 +112,14 @@ abstract final class AppRoutes {
   ///
   /// The path rides in the query string for the same reason [captureWith] does
   /// — a plain restorable location rather than a dropped `extra`.
-  static String previewWith(String imagePath) =>
-      '$preview?path=${Uri.encodeQueryComponent(imagePath)}';
+  static String previewWith(String imagePath, {bool shared = false}) =>
+      '$preview?path=${Uri.encodeQueryComponent(imagePath)}'
+      '${shared ? '&$_sharedParameter=1' : ''}';
+
+  static const String _sharedParameter = 'shared';
+
+  static bool _isShared(GoRouterState state) =>
+      state.uri.queryParameters[_sharedParameter] == '1';
 }
 
 /// Builds the app's [GoRouter] around a persistent 4-destination bottom-nav
@@ -145,6 +156,7 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
 
           final sourceName = state.uri.queryParameters['source'];
           final source = CaptureSource.values.asNameMap()[sourceName];
+          final shared = AppRoutes._isShared(state);
 
           return BlocProvider<PaperFailureCubit>(
             create: (_) => getIt<PaperFailureCubit>(param1: kind),
@@ -157,8 +169,12 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
                   onShown: cubit.appShown,
                   child: PaperFailureScreen(
                     kind: kind,
-                    onRetry: () => _handleFailureRetry(context, source),
-                    onHome: () => _handleFailureHome(context),
+                    onRetry: shared
+                        ? getIt<SharedImageOpener>().retryHeldPhoto
+                        : () => _handleFailureRetry(context, source),
+                    onHome: shared
+                        ? getIt<SharedImageOpener>().leave
+                        : () => _handleFailureHome(context),
                   ),
                 );
               },
@@ -169,10 +185,17 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
       // Pushed on top of the capture route: retake pops back to the camera or
       // picker; confirm leaves the flow. Full-screen, outside the shell.
       GoRoute(
+        path: AppRoutes.sharedImage,
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const _BackToSender(child: SharedImageOpeningScreen()),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.preview,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final path = state.uri.queryParameters['path'] ?? '';
-          return BlocProvider<ImagePreviewCubit>(
+          final page = BlocProvider<ImagePreviewCubit>(
             create: (_) => getIt<ImagePreviewCubit>(param1: path),
             child: ImagePreviewScreen(
               imagePath: path,
@@ -183,6 +206,12 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
               onRetake: context.pop,
             ),
           );
+          return AppRoutes._isShared(state)
+              ? NoTransitionPage(
+                  key: state.pageKey,
+                  child: _BackToSender(child: page),
+                )
+              : MaterialPage(key: state.pageKey, child: page);
         },
       ),
       GoRoute(
@@ -486,6 +515,23 @@ BlocProvider<VoicePlaybackCubit> _paperVoiceProvider() =>
           getIt<VoicePlaybackCubit>()
             ..setSpeed(context.read<ReadingSpeedCubit>().state),
     );
+
+class _BackToSender extends StatelessWidget {
+  const _BackToSender({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) getIt<SharedImageOpener>().returnToSender();
+      },
+      child: child,
+    );
+  }
+}
 
 class _CaptureGate extends StatelessWidget {
   const _CaptureGate({required this.builder});

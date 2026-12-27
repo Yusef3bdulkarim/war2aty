@@ -39,6 +39,12 @@ final class LaunchStatus {
     return path;
   }
 
+  bool _opensSharedImage = false;
+
+  bool get opensSharedImage => _opensSharedImage;
+
+  void expectSharedImage() => _opensSharedImage = true;
+
   final GlobalKey cameraTileKey = GlobalKey();
 
   Rect? get cameraTileOnScreen {

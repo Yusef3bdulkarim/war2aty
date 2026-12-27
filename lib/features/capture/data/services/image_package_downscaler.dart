@@ -10,6 +10,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/services/image_downscaler.dart';
+import 'image_metadata.dart';
 
 const _longestEdge = 2000;
 const _jpegQuality = 85;
@@ -46,13 +47,16 @@ final class ImagePackageDownscaler implements ImageDownscaler {
   static ({Uint8List? encoded})? _downscaleBytes(Uint8List bytes) {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) return null;
-    if (decoded.width <= _longestEdge && decoded.height <= _longestEdge) {
-      return (encoded: null);
-    }
+    final isWithinBounds =
+        decoded.width <= _longestEdge && decoded.height <= _longestEdge;
+    if (isWithinBounds && isFreeOfMetadata(bytes)) return (encoded: null);
 
-    final resized = decoded.width >= decoded.height
+    final resized = isWithinBounds
+        ? decoded
+        : decoded.width >= decoded.height
         ? img.copyResize(decoded, width: _longestEdge)
         : img.copyResize(decoded, height: _longestEdge);
+    resized.exif = img.ExifData();
     return (encoded: img.encodeJpg(resized, quality: _jpegQuality));
   }
 }

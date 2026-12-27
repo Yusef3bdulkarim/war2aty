@@ -10,6 +10,7 @@ import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/launch_status.dart';
 import 'package:war2aty/app/notifications/reminder_notification_taps.dart';
 import 'package:war2aty/app/router/app_router.dart';
+import 'package:war2aty/app/share/shared_image_opener.dart';
 import 'package:war2aty/app/shell/scaffold_with_nav_bar.dart';
 import 'package:war2aty/core/accessibility/high_contrast_cubit.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
@@ -54,9 +55,11 @@ import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.da
 import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
+import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
 import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/capture/domain/usecases/pick_image_from_gallery.dart';
+import 'package:war2aty/features/capture/domain/usecases/receive_shared_image.dart';
 import 'package:war2aty/features/capture/domain/usecases/request_camera_permission.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cubit.dart';
 import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
@@ -228,7 +231,21 @@ void main() {
       ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
       ..registerLazySingleton<GoRouter>(
         () => createAppRouter(launchStatus: getIt()),
-      );
+      )
+      ..registerLazySingleton<SharedImageOpener>(() {
+        final service = FakeSharedImageService();
+        final readiness = CheckCaptureReadiness(
+          FakeConnectivityService(),
+          FakeUsageRepository(),
+        );
+        return SharedImageOpener(
+          service: service,
+          receiveSharedImage: ReceiveSharedImage(service, readiness),
+          checkCaptureReadiness: readiness,
+          cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
+          router: getIt(),
+        );
+      });
     if (hasReminderTap) getIt<ReminderNotificationTaps>().open('r1');
     if (settle) reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
