@@ -1,10 +1,10 @@
 # F45 · Share a paper from WhatsApp
 
-- **Status:** in progress. The owner agreed to the whole plan on 2026-12-27.
+- **Status:** done, 9 / 9, and walked on the phone. The PR into `develop` is open; the owner merges it.
 - **Branch:** `feature/share-from-whatsapp`, cut from `develop` at `27f732f` (the PR #50 merge).
 - **Depends on:** F39 (Crop and the waiting screen), F46 (the splash).
 - **Order after it:** F43 (the video), then F44 (the release).
-- **Progress:** 7 / 9
+- **Progress:** 9 / 9
 
 ## Why this feature exists
 
@@ -77,8 +77,8 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 
 ### Phase 3: the close
 
-- [ ] **T08** The full gate, and a review of the whole branch.
-- [ ] **T09** The device pass on the RMX2001: a real share from WhatsApp with the app closed and open, a second share during a read, no internet, Back from Crop, and reopening from the recent apps. Then one PR into `develop`; the owner merges it.
+- [x] **T08** The full gate, and a review of the whole branch. *(Full run: 2704 passed, and no analyzer error or warning. An independent review found one gap: a conversion that failed half way left its partial file until the next start. Fixed after the device pass; that build was compiled and installed, but the WebP share was not repeated on it.)*
+- [x] **T09** The device pass on the RMX2001: a real share from WhatsApp with the app closed and open, a second share during a read, no internet, Back from Crop, and reopening from the recent apps. Then one PR into `develop`; the owner merges it.
 
 ## The device pass (RMX2001, Android 11, 2026-12-27)
 

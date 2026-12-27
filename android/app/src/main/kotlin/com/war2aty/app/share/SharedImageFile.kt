@@ -79,8 +79,14 @@ class SharedImageFile(private val context: Context) {
                 Bitmap.CompressFormat.JPEG to "jpg"
             }
         val target = File(folder, "${file.name}.$extension")
-        target.outputStream().use { bitmap.compress(format, JPEG_QUALITY, it) }
+        val isSaved = runCatching {
+            target.outputStream().use { bitmap.compress(format, JPEG_QUALITY, it) }
+        }.getOrDefault(false)
         bitmap.recycle()
+        if (!isSaved) {
+            target.delete()
+            throw IOException("not saved")
+        }
         return target
     }
 
