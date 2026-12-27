@@ -25,6 +25,7 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
   final AudioPlayer _player;
   Completer<void>? _playToEndCompleter;
   bool _stopRequested = false;
+  bool _held = false;
   Object? _owner;
 
   @override
@@ -65,6 +66,7 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
     if (pending != null && !pending.isCompleted) pending.complete();
     _playToEndCompleter = null;
     _stopRequested = false;
+    _held = false;
     try {
       await _player.stop();
       await _player.setAsset(assetPath);
@@ -85,11 +87,7 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
       }
     });
 
-    unawaited(
-      _player.play().onError((_, _) {
-        if (!completer.isCompleted) completer.complete();
-      }),
-    );
+    if (!_held) _continueLine(completer);
 
     await completer.future;
     await subscription.cancel();
@@ -97,6 +95,29 @@ final class JustAudioFixedLinePlayer implements FixedLinePlayer {
       _playToEndCompleter = null;
     }
     return const Ok(null);
+  }
+
+  void _continueLine(Completer<void> line) {
+    unawaited(
+      _player.play().onError((_, _) {
+        if (!line.isCompleted) line.complete();
+      }),
+    );
+  }
+
+  @override
+  Future<void> pause({required Object owner}) async {
+    if (!identical(owner, _owner)) return;
+    _held = true;
+    await _player.pause();
+  }
+
+  @override
+  Future<void> resume({required Object owner}) async {
+    if (!identical(owner, _owner) || !_held) return;
+    _held = false;
+    final line = _playToEndCompleter;
+    if (line != null && !line.isCompleted) _continueLine(line);
   }
 
   @override

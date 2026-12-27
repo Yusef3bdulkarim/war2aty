@@ -112,6 +112,12 @@ final class EnStrings implements AppStrings {
   @override
   String get homeHowToSubtitle => 'A short video that shows you what to do';
   @override
+  String get videoPause => 'Pause the video';
+  @override
+  String get videoResume => 'Resume the video';
+  @override
+  String get videoSkip => 'Skip the video';
+  @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';
   @override

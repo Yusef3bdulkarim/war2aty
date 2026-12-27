@@ -107,6 +107,12 @@ final class ArStrings implements AppStrings {
   @override
   String get homeHowToSubtitle => 'فيديو صغير بيوريك تعمل إيه';
   @override
+  String get videoPause => 'وقّف الفيديو';
+  @override
+  String get videoResume => 'كمّل الفيديو';
+  @override
+  String get videoSkip => 'عدّي الفيديو';
+  @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
   @override

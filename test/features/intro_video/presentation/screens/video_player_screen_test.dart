@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
+import 'package:war2aty/features/intro_video/presentation/cubit/video_player_cubit.dart';
+import 'package:war2aty/features/intro_video/presentation/screens/video_player_screen.dart';
+
+import '../../../../support/fakes.dart';
+import '../../../../support/pump_app.dart';
+import '../../../../support/voice_fakes.dart';
+
+const _ar = ArStrings();
+
+void main() {
+  late Map<VideoScene, double> shown;
+  late int endedCount;
+
+  setUp(() {
+    shown = {};
+    endedCount = 0;
+  });
+
+  Future<void> pumpVideo(WidgetTester tester, {TextScaler? textScaler}) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final cubit = VideoPlayerCubit(
+      speak: speakerThrough(FakeFixedLinePlayer()),
+      getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
+      scenes: const [VideoScene.home, VideoScene.camera],
+    );
+    await pumpApp(
+      tester,
+      BlocProvider(
+        create: (_) => cubit..start(),
+        child: VideoPlayerScreen(
+          onEnded: () => endedCount++,
+          sceneBuilder: (scene, progress) => AnimatedBuilder(
+            animation: progress,
+            builder: (_, _) {
+              shown[scene] = progress.value;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+      settle: false,
+      textScaler: textScaler,
+    );
+    await tester.pump();
+  }
+
+  Future<void> play(WidgetTester tester, Duration duration) async {
+    for (var played = Duration.zero; played < duration;) {
+      const step = Duration(milliseconds: 100);
+      await tester.pump(step);
+      played += step;
+    }
+  }
+
+  testWidgets('the scenes play one after the other, then the video ends', (
+    tester,
+  ) async {
+    await pumpVideo(tester);
+    expect(shown.keys, [VideoScene.home]);
+
+    await play(tester, VideoScene.home.motion * 1.2);
+    expect(shown.keys, [VideoScene.home, VideoScene.camera]);
+    expect(endedCount, 0);
+
+    await play(tester, VideoScene.camera.motion * 1.2);
+    expect(endedCount, 1);
+  });
+
+  testWidgets('a paused scene stands still and goes on from its place', (
+    tester,
+  ) async {
+    await pumpVideo(tester);
+    await play(tester, const Duration(seconds: 1));
+
+    await tester.tap(find.bySemanticsLabel(_ar.videoPause));
+    await tester.pump();
+    final heldAt = shown[VideoScene.home]!;
+    await play(tester, const Duration(seconds: 5));
+    expect(shown[VideoScene.home], heldAt);
+
+    await tester.tap(find.bySemanticsLabel(_ar.videoResume));
+    await play(tester, const Duration(milliseconds: 500));
+    expect(shown[VideoScene.home], greaterThan(heldAt));
+    expect(shown.keys, [VideoScene.home]);
+  });
+
+  testWidgets('the skip button ends the video', (tester) async {
+    await pumpVideo(tester);
+
+    await tester.tap(find.bySemanticsLabel(_ar.videoSkip));
+    await tester.pump();
+
+    expect(endedCount, 1);
+  });
+
+  testWidgets('the back button of the phone ends the video', (tester) async {
+    await pumpVideo(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    expect(endedCount, 1);
+  });
+
+  testWidgets('reduced motion shows still scenes and still moves on', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    await pumpVideo(tester);
+    final still = shown[VideoScene.home];
+
+    await play(tester, const Duration(seconds: 1));
+    expect(shown[VideoScene.home], still);
+
+    await play(tester, VideoScene.home.motion);
+    expect(shown.keys, contains(VideoScene.camera));
+  });
+
+  testWidgets('it fits a phone with the largest text', (tester) async {
+    await pumpVideo(tester, textScaler: const TextScaler.linear(2));
+
+    expect(tester.takeException(), isNull);
+  });
+}

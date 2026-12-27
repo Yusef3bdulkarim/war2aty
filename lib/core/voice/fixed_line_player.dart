@@ -27,6 +27,10 @@ abstract interface class FixedLinePlayer {
     required Object owner,
   });
 
+  Future<void> pause({required Object owner});
+
+  Future<void> resume({required Object owner});
+
   Future<void> stop({required Object owner});
 
   /// Releases the platform player.

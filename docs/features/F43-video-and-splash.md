@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 5 / 14
+- **Progress:** 6 / 14
 
 ## Why this feature exists
 
@@ -101,7 +101,7 @@ One PR into `develop`, after the device pass.
 
 ### Phase 2: the video
 
-- [ ] **T05** The scene player: an ordered list of scenes, each lasting as long as its line; pause, skip and close; the app going to the background; reduced motion shows still frames with the same voice.
+- [x] **T05** The scene player: an ordered list of scenes, each lasting as long as its line; pause, skip and close; the app going to the background; reduced motion shows still frames with the same voice. *(In `lib/features/intro_video`. A scene ends when both its line and its motion have ended; a line that cannot be played leaves the motion to time it. The second button, and Back on the phone, end the whole video. Leaving the app pauses it, and coming back resumes it unless the user had paused it. The voice really pauses: `FixedLinePlayer` has `pause` and `resume` now. The scenes themselves come through `sceneBuilder`, so T06 to T08 only add widgets. Not in the injection modules yet: T09 to T11 register it. Not seen on the phone yet: that comes with the scenes of T06.)*
 - [ ] **T06** Scenes 2–6.
 - [ ] **T07** Scenes 8, 9 and 10.
 - [ ] **T08** Scene 7, with WhatsApp drawn (D8) and the steps the owner confirmed.

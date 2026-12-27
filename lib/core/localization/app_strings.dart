@@ -55,6 +55,9 @@ abstract interface class AppStrings {
   String get homePickImage;
   String get homeHowToTitle;
   String get homeHowToSubtitle;
+  String get videoPause;
+  String get videoResume;
+  String get videoSkip;
   String homeLastPapersLeft(int papers);
   String homePaperDue(int days);
 

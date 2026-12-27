@@ -1552,6 +1552,7 @@ final class FakeFixedLinePlayer implements FixedLinePlayer {
   Object? _owner;
   int stopCount = 0;
   int disposeCount = 0;
+  bool isPaused = false;
   AppFailure? failure;
   Completer<void>? playToEndGate;
 
@@ -1587,6 +1588,12 @@ final class FakeFixedLinePlayer implements FixedLinePlayer {
     playing = assetPath;
     return const Ok(null);
   }
+
+  @override
+  Future<void> pause({required Object owner}) async => isPaused = true;
+
+  @override
+  Future<void> resume({required Object owner}) async => isPaused = false;
 
   @override
   Future<void> stop({required Object owner}) async {
