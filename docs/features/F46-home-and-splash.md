@@ -5,7 +5,7 @@
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 5 / 10
+- **Progress:** 6 / 10
 
 ## Why this feature exists
 
@@ -67,7 +67,7 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 
 ### Phase 2: the first launch and the splash
 
-- [ ] **T06** The onboarding page, its route, gate, strings and tests go (D10). The stored `onboardingSeen` row of people who update is left alone.
+- [x] **T06** The onboarding page, its route, gate, strings and tests go (D10). The stored `onboardingSeen` row of people who update is left alone. *(The setting key stays, because «حذف كل بيانات التطبيق» still carries the old row over.)*
 - [ ] **T07** The native first frame: the dimmed logo on teal on Android 11 and below, on Android 12 and above, and on iOS, from `generate_brand_assets.dart`.
 - [ ] **T08** The light, then the teal shrinking into the camera tile (D9). When the app opens on another page (a reminder, a recovered photo), the teal fades instead. Reduced motion shows the lit logo, then fades.
 

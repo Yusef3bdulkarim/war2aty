@@ -69,29 +69,6 @@ final class ArStrings implements AppStrings {
   String get stateLoading => 'لحظة...';
 
   @override
-  String get onboardingTitle => 'افهم ورقتك في خطوات بسيطة';
-
-  @override
-  String get onboardingSubtitle =>
-      'صوّر أوراقك اليومية المطبوعة زي موعد أو فاتورة أو ورقة حكومية أو '
-      'تعليمية، وإحنا هنساعدك تفهم أهم ما فيها.';
-
-  @override
-  String get onboardingKindAppointment => 'موعد أو حجز';
-
-  @override
-  String get onboardingKindInvoice => 'فاتورة';
-
-  @override
-  String get onboardingKindGovernment => 'ورقة حكومية';
-
-  @override
-  String get onboardingKindEducation => 'ورقة تعليمية';
-
-  @override
-  String get onboardingStart => 'ابدأ الآن';
-
-  @override
   String get privacyTitle => 'خصوصيتك مهمة';
 
   @override

@@ -28,17 +28,6 @@ abstract interface class AppStrings {
   // Generic states
   String get stateLoading;
 
-  // Onboarding (first run)
-  String get onboardingTitle;
-  String get onboardingSubtitle;
-
-  /// The four document kinds shown as cards on the intro page.
-  String get onboardingKindAppointment;
-  String get onboardingKindInvoice;
-  String get onboardingKindGovernment;
-  String get onboardingKindEducation;
-
-  String get onboardingStart;
   String get privacyTitle;
 
   /// The four promises listed on the privacy page, in display order.

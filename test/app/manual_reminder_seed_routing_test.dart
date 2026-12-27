@@ -14,9 +14,6 @@ import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/reminders/presentation/cubit/reminder_form_cubit.dart';
 import 'package:war2aty/features/reminders/presentation/models/manual_reminder_seed.dart';
 
@@ -82,17 +79,7 @@ void main() {
       }, instanceName: manualReminderFormInstanceName);
 
     registerPaperCardsVoice();
-    final onboarding = OnboardingCubit(
-      hasSeenOnboarding: HasSeenOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-      completeOnboarding: CompleteOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-    );
-    await onboarding.load();
-
-    final router = createAppRouter(onboardingGate: onboarding);
+    final router = createAppRouter();
     addTearDown(router.dispose);
 
     reduceMotion(tester);

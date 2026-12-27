@@ -61,9 +61,6 @@ import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.d
 import 'package:war2aty/features/capture/presentation/cubit/gallery_picker_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/paper/presentation/screens/papers_list_screen.dart';
 import 'package:war2aty/features/reminders/presentation/screens/reminders_list_screen.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
@@ -83,13 +80,8 @@ void main() {
   var housekeepingRan = false;
   setUp(() => housekeepingRan = false);
 
-  /// Boots the real app widget. [onboarded] seeds the first-run flag.
-  Future<void> pumpShell(
-    WidgetTester tester, {
-    String? persisted,
-    bool onboarded = true,
-  }) async {
-    final onboarding = FakeOnboardingRepository(seen: onboarded);
+  /// Boots the real app widget.
+  Future<void> pumpShell(WidgetTester tester, {String? persisted}) async {
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
     registerPaperCardsVoice();
@@ -111,12 +103,6 @@ void main() {
               return const Ok(null);
             }, critical: false),
           ]),
-        ),
-      )
-      ..registerLazySingleton<OnboardingCubit>(
-        () => OnboardingCubit(
-          hasSeenOnboarding: HasSeenOnboarding(onboarding),
-          completeOnboarding: CompleteOnboarding(onboarding),
         ),
       )
       ..registerFactory<HomeCubit>(
@@ -234,7 +220,7 @@ void main() {
       )
       ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
       ..registerLazySingleton<GoRouter>(
-        () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
+        () => createAppRouter(launchStatus: getIt()),
       );
     reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
@@ -317,6 +303,14 @@ void main() {
       }
     });
   }
+
+  testWidgets('a first launch opens Home, with no page before it', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
 
   testWidgets('boots to a 4-tab shell in Arabic (RTL)', (tester) async {
     await pumpShell(tester);
@@ -489,39 +483,6 @@ void main() {
 
       expect(navBar(), findsOneWidget);
       expect(find.text(ar.homeTitle), findsOneWidget);
-    });
-  });
-
-  group('first-run gate', () {
-    const ar = ArStrings();
-
-    testWidgets('a first run opens onboarding instead of the shell', (
-      tester,
-    ) async {
-      await pumpShell(tester, onboarded: false);
-
-      expect(find.text(ar.onboardingTitle), findsOneWidget);
-      expect(navBar(), findsNothing);
-    });
-
-    // F35-T10: one tap, not two. The intro's CTA used to hand off to the
-    // privacy screen, which flipped the first-run flag; it now flips the flag
-    // itself, and the router lifts the redirect because it watches that cubit.
-    testWidgets('finishing onboarding lands on the shell', (tester) async {
-      await pumpShell(tester, onboarded: false);
-
-      await tester.tap(find.text(ar.onboardingStart));
-      await tester.pumpAndSettle();
-
-      expect(navBar(), findsOneWidget);
-      expect(find.text(ar.onboardingTitle), findsNothing);
-    });
-
-    testWidgets('a returning user never sees onboarding', (tester) async {
-      await pumpShell(tester);
-
-      expect(find.text(ar.onboardingTitle), findsNothing);
-      expect(navBar(), findsOneWidget);
     });
   });
 }

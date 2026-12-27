@@ -21,9 +21,6 @@ import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cu
 import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/screens/camera_permission_gate.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/reminders/presentation/cubit/reminders_cubit.dart';
 
 import '../support/fakes.dart';
@@ -102,17 +99,7 @@ void main() {
       });
 
     registerPaperCardsVoice();
-    final onboarding = OnboardingCubit(
-      hasSeenOnboarding: HasSeenOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-      completeOnboarding: CompleteOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-    );
-    await onboarding.load();
-
-    final router = createAppRouter(onboardingGate: onboarding);
+    final router = createAppRouter();
     addTearDown(router.dispose);
 
     reduceMotion(tester);

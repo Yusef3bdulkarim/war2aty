@@ -72,30 +72,6 @@ final class EnStrings implements AppStrings {
   String get stateLoading => 'One moment…';
 
   @override
-  String get onboardingTitle => 'Understand your paper in simple steps';
-
-  @override
-  String get onboardingSubtitle =>
-      'Photograph the everyday printed papers you get — an appointment, a '
-      'bill, a government or school letter — and we will help you understand '
-      'what matters in them.';
-
-  @override
-  String get onboardingKindAppointment => 'Appointment or booking';
-
-  @override
-  String get onboardingKindInvoice => 'Bill';
-
-  @override
-  String get onboardingKindGovernment => 'Government paper';
-
-  @override
-  String get onboardingKindEducation => 'School paper';
-
-  @override
-  String get onboardingStart => 'Get started';
-
-  @override
   String get privacyTitle => 'Your privacy matters';
 
   @override

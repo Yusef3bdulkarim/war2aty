@@ -182,11 +182,6 @@ import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
 import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import '../../features/explain/presentation/paper_retry_holder.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
-import '../../features/onboarding/data/repositories/drift_onboarding_repository.dart';
-import '../../features/onboarding/domain/repositories/onboarding_repository.dart';
-import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
-import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -231,7 +226,6 @@ Future<void> configureDependencies(
   _registerIdentity(env);
   _registerNetwork(env);
   _registerLaunch(env);
-  _registerOnboarding();
   _registerHome();
   _registerCapture();
   _registerEncryption();
@@ -525,22 +519,6 @@ Future<Result<void, AppFailure>> _reopenPhotoLostWithTheApp() async {
     unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(photo.path)));
   }
   return result.map<void>((_) {});
-}
-
-void _registerOnboarding() {
-  getIt
-    ..registerLazySingleton<OnboardingRepository>(
-      () => DriftOnboardingRepository(getIt()),
-    )
-    ..registerFactory<HasSeenOnboarding>(() => HasSeenOnboarding(getIt()))
-    ..registerFactory<CompleteOnboarding>(() => CompleteOnboarding(getIt()))
-    // App-scoped, not a factory: the router's redirect reads this one instance.
-    ..registerLazySingleton<OnboardingCubit>(
-      () => OnboardingCubit(
-        hasSeenOnboarding: getIt(),
-        completeOnboarding: getIt(),
-      ),
-    );
 }
 
 void _registerHome() {
@@ -1006,6 +984,6 @@ void _registerRouting() {
     // and the notification opener read it (F28-T07).
     ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
     ..registerLazySingleton<GoRouter>(
-      () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
+      () => createAppRouter(launchStatus: getIt()),
     );
 }

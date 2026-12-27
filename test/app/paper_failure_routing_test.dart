@@ -35,9 +35,6 @@ import 'package:war2aty/features/explain/presentation/cubit/paper_failure_cubit.
 import 'package:war2aty/features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import 'package:war2aty/features/explain/presentation/paper_retry_holder.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 
 import '../support/fakes.dart';
 import '../support/paper_cards_voice.dart';
@@ -125,17 +122,7 @@ void main() {
       );
 
     registerPaperCardsVoice();
-    final onboarding = OnboardingCubit(
-      hasSeenOnboarding: HasSeenOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-      completeOnboarding: CompleteOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-    );
-    await onboarding.load();
-
-    final router = createAppRouter(onboardingGate: onboarding);
+    final router = createAppRouter();
     reduceMotion(tester);
     await tester.pumpWidget(
       withReadingSpeed(

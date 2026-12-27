@@ -207,14 +207,6 @@ String _roundedRect(double x, double y, double w, double h, double r) =>
     'a$r $r 0 0 1 ${-r} ${-r}'
     'z';
 
-/// The document kinds, in the order the onboarding grid shows them.
-const List<StrokeGlyph> documentKindGlyphs = [
-  StrokeGlyph.appointment,
-  StrokeGlyph.invoice,
-  StrokeGlyph.government,
-  StrokeGlyph.education,
-];
-
 /// Each glyph's SVG `d` data, copied verbatim from `Waraqti.dc.html`.
 ///
 /// Kept as strings rather than hand-written [Path] calls so a glyph can be
