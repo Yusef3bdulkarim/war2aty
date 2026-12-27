@@ -22,13 +22,11 @@ void main() {
 
   var contentReady = false;
   var revealed = 0;
-  var lightOver = true;
   Rect? landingTile;
 
   setUp(() {
     contentReady = false;
     revealed = 0;
-    lightOver = true;
     landingTile = null;
   });
 
@@ -51,7 +49,6 @@ void main() {
             ),
             app: app,
             isContentReady: withContentGate ? () => contentReady : null,
-            isLightOver: () => lightOver,
             landingTile: () => landingTile,
             onRevealed: () => revealed++,
           ),
@@ -274,22 +271,6 @@ void main() {
           'With the planned floor it would still have been fully opaque here, '
           'and for another 200 ms after that',
     );
-  });
-
-  testWidgets('mounts the app only when the light is over', (tester) async {
-    contentReady = true;
-    lightOver = false;
-    await pumpHandOff(tester, app: theApp());
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(appKey), findsNothing);
-
-    lightOver = true;
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(appKey), findsOneWidget);
-
-    await finishReveal(tester);
-    expect(revealed, 1);
   });
 
   testWidgets('the teal shrinks onto the camera tile, then leaves', (

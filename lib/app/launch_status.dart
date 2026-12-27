@@ -14,7 +14,6 @@ import 'package:flutter/widgets.dart';
 /// not the fact being reported.
 final class LaunchStatus {
   bool _firstScreenReady = false;
-  bool _isLightOver = false;
   final ValueNotifier<bool> _handedOff = ValueNotifier(false);
 
   /// Whether the screen the app opens on has the content it opens with: Home
@@ -27,10 +26,6 @@ final class LaunchStatus {
 
   /// Called by the first screen. Only sets a flag — safe to call from a build.
   void markFirstScreenReady() => _firstScreenReady = true;
-
-  bool get isLightOver => _isLightOver;
-
-  void markLightOver() => _isLightOver = true;
 
   String? _recoveredPhotoPath;
 

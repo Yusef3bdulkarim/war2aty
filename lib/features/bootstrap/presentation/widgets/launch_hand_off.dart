@@ -40,17 +40,14 @@ const Duration kLaunchRevealDurationReduced = Duration(milliseconds: 120);
 /// twice. From the start of the reveal the launch screen ignores touches and
 /// screen readers.
 ///
-/// The app is mounted only once [isLightOver], so its long first frames fall
-/// after the light and never stutter it (F46). When [landingTile] knows where
-/// the camera tile is, the reveal shrinks the launch screen into it;
-/// otherwise the launch screen fades.
+/// When [landingTile] knows where the camera tile is, the reveal shrinks the
+/// launch screen into it; otherwise the launch screen fades (F46).
 class LaunchHandOff extends StatefulWidget {
   const LaunchHandOff({
     super.key,
     required this.launchScreen,
     this.app,
     this.isContentReady,
-    this.isLightOver,
     this.landingTile,
     this.onRevealed,
   });
@@ -64,8 +61,6 @@ class LaunchHandOff extends StatefulWidget {
   /// Whether the app's first screen has its content. `null` means it is ready
   /// as soon as it is built.
   final bool Function()? isContentReady;
-
-  final bool Function()? isLightOver;
 
   final Rect? Function()? landingTile;
 
@@ -102,8 +97,6 @@ class _LaunchHandOffState extends State<LaunchHandOff>
   /// Frame time of the first frame with the app mounted, for the cap.
   Duration? _buildStartedAt;
 
-  bool _isAwaitingLight = false;
-
   Rect? _landingTile;
 
   bool get _reducedMotion =>
@@ -113,7 +106,7 @@ class _LaunchHandOffState extends State<LaunchHandOff>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Launch can already be done by the time the hand-off first appears.
-    if (_phase == _Phase.launching && widget.app != null) _mountAfterLight();
+    if (_phase == _Phase.launching && widget.app != null) _mountApp();
   }
 
   @override
@@ -127,28 +120,11 @@ class _LaunchHandOffState extends State<LaunchHandOff>
       _reveal.reset();
       return;
     }
-    if (_phase == _Phase.launching) _mountAfterLight();
+    if (_phase == _Phase.launching) _mountApp();
   }
 
-  void _mountAfterLight() {
-    if (widget.isLightOver?.call() ?? true) return _mountApp();
-    if (_isAwaitingLight) return;
-    _isAwaitingLight = true;
-    _onNextFrame(_awaitLight);
-  }
-
-  void _awaitLight(Duration _) {
-    if (!mounted) return;
-    if (widget.app == null || _phase != _Phase.launching) {
-      _isAwaitingLight = false;
-    } else if (widget.isLightOver?.call() ?? true) {
-      _isAwaitingLight = false;
-      setState(_mountApp);
-    } else {
-      _onNextFrame(_awaitLight);
-    }
-  }
-
+  /// Always called from inside a build (`didChangeDependencies`,
+  /// `didUpdateWidget`), which picks up the phase it sets without `setState`.
   void _mountApp() {
     _phase = _Phase.building;
     _onNextFrame(_awaitContent);

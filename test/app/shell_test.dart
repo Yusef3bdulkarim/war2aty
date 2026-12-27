@@ -52,7 +52,6 @@ import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
-import 'package:war2aty/features/bootstrap/presentation/widgets/launch_light.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
@@ -315,7 +314,6 @@ void main() {
 
   Future<void> pumpUntilTealLeaves(WidgetTester tester) async {
     await tester.pump();
-    await tester.pump(kLaunchLightDuration);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }

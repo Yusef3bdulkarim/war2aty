@@ -83,7 +83,6 @@ class WaraqtiApp extends StatelessWidget {
                       return LaunchHandOff(
                         isContentReady: () =>
                             getIt<LaunchStatus>().firstScreenReady,
-                        isLightOver: () => getIt<LaunchStatus>().isLightOver,
                         landingTile: () =>
                             getIt<ReminderNotificationTaps>().hasPending ||
                                 getIt<LaunchStatus>().hasRecoveredPhoto
@@ -128,9 +127,7 @@ class WaraqtiApp extends StatelessWidget {
                           supportedLocales: AppLocalizations.supportedLocales,
                           localizationsDelegates: AppLocalizations.delegates,
                           localeResolutionCallback: AppLocalizations.resolve,
-                          home: LaunchScreen(
-                            onLightOver: getIt<LaunchStatus>().markLightOver,
-                          ),
+                          home: const LaunchScreen(),
                           builder: _appBuilder(textSize, highContrast),
                         ),
                       );

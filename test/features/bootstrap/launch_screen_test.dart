@@ -12,7 +12,6 @@ import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart'
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/screens/launch_screen.dart';
-import 'package:war2aty/features/bootstrap/presentation/widgets/launch_light.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_audit.dart';
@@ -32,7 +31,6 @@ void main() {
     required List<BootstrapStep> steps,
     Locale locale = const Locale('ar'),
     TextScaler? textScaler,
-    VoidCallback? onLightOver,
   }) async {
     final cubit = BootstrapCubit(InitializeApp(steps));
     addTearDown(cubit.close);
@@ -41,7 +39,7 @@ void main() {
       tester,
       BlocProvider<BootstrapCubit>.value(
         value: cubit,
-        child: LaunchScreen(onLightOver: onLightOver),
+        child: const LaunchScreen(),
       ),
       locale: locale,
       textScaler: textScaler,
@@ -120,41 +118,10 @@ void main() {
     expect(tester.getCenter(marks()), screen.center);
   });
 
-  testWidgets('the glint plays once and then everything is still', (
-    tester,
-  ) async {
-    var finished = 0;
-    await pumpLaunch(tester, steps: const [], onLightOver: () => finished++);
-
-    await tester.pump(kLaunchLightDuration ~/ 2);
-    expect(tester.hasRunningAnimations, isTrue);
-    expect(finished, 0);
-
-    await tester.pump(kLaunchLightDuration);
-    await tester.pump(const Duration(seconds: 5));
-
-    expect(finished, 1);
-    expect(tester.binding.transientCallbackCount, 0);
-  });
-
-  testWidgets('the logo keeps its size and place while the dots glint', (
-    tester,
-  ) async {
+  testWidgets('nothing on the launch frame moves', (tester) async {
     await pumpLaunch(tester, steps: const []);
-    final first = tester.getRect(marks());
+    await tester.pump(const Duration(seconds: 1));
 
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(kLaunchLightDuration ~/ 6);
-      expect(tester.getRect(marks()), first);
-    }
-  });
-
-  testWidgets('under reduced motion nothing glints', (tester) async {
-    reduceMotion(tester);
-    var finished = 0;
-    await pumpLaunch(tester, steps: const [], onLightOver: () => finished++);
-
-    expect(finished, 1);
     expect(tester.binding.transientCallbackCount, 0);
   });
 

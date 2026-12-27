@@ -6,7 +6,6 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../domain/entities/bootstrap_stage.dart';
 import '../cubit/bootstrap_cubit.dart';
 import '../cubit/bootstrap_state.dart';
-import '../widgets/launch_light.dart';
 import 'launch_error_screen.dart';
 
 /// The colour the native splash shows, and therefore the colour this screen's
@@ -40,12 +39,9 @@ const double kSplashMarkSize = 200;
 /// critical step fails.
 ///
 /// The launch frame is the background colour and the mark, and nothing else.
-/// Its first frame is the one the native splash already drew; [LaunchLight]
-/// then glints on the dots of the network (F46).
+/// It is the frame the native splash already drew, and nothing on it moves.
 class LaunchScreen extends StatelessWidget {
-  const LaunchScreen({this.onLightOver, super.key});
-
-  final VoidCallback? onLightOver;
+  const LaunchScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +54,6 @@ class LaunchScreen extends StatelessWidget {
         BootstrapInProgress() ||
         BootstrapSuccess() => _LaunchFrame(
           stage: state is BootstrapInProgress ? state.stage : null,
-          onLightOver: onLightOver,
         ),
       },
     );
@@ -66,9 +61,7 @@ class LaunchScreen extends StatelessWidget {
 }
 
 class _LaunchFrame extends StatelessWidget {
-  const _LaunchFrame({required this.stage, required this.onLightOver});
-
-  final VoidCallback? onLightOver;
+  const _LaunchFrame({required this.stage});
 
   /// The launch step in flight, announced to screen readers; `null` before the
   /// first one.
@@ -112,7 +105,12 @@ class _LaunchFrame extends StatelessWidget {
               Semantics(
                 label: context.strings.appName,
                 image: true,
-                child: LaunchLight(onFinished: onLightOver),
+                child: Image.asset(
+                  kBrandMarkAsset,
+                  width: kSplashMarkSize,
+                  height: kSplashMarkSize,
+                  excludeFromSemantics: true,
+                ),
               ),
               Semantics(
                 container: true,

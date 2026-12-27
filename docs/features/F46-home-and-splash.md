@@ -23,7 +23,7 @@ The owner's words on Home (2026-12-27): the main colour feels dark in the camera
 | **D6** | **«فاضلك ورقتين النهارده» sits under «صوّر ورقتك»** when two papers or fewer are left, as the rule is today. Otherwise the line there is «وأنا أقراهالك وأشرحها بصوتي». |
 | **D7** | **No paper is read or animated on Home.** This is why mockup-2 was rejected. |
 | **D8** | **The still picture of a letter stays in the photo card**, exactly as drawn (owner, 2026-12-27). It never moves. |
-| **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. **Changed on 2026-12-27, after he saw it on the phone:** the dim logo looked transparent at the start, so the logo is whole and lit from the first native frame, and never changes. Only the dots of its network glint once, 600 ms, then the teal shrinks as before. |
+| **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. **Changed on 2026-12-27, after he saw it on the phone:** the dim logo looked transparent at the start, so the logo is whole and lit from the first native frame, and never changes. Only the dots of its network glint once, 600 ms, then the teal shrinks as before. **Final, the same day:** he dropped the glint too. The logo stands still, with no light on it, and the teal shrinks as soon as Home is ready. |
 | **D10** | **There is no onboarding page** (owner, 2026-12-27): the app is for people who cannot read. The first launch goes from the splash straight to Home. The video of F43 takes over the teaching, and F43 decides how the first launch starts it. |
 
 ## Files kept for the work
@@ -110,3 +110,7 @@ Five cold launches of the build with the lit logo and the glint, timed the same 
 | Home stands still | 890 to 907 ms | 2066 to 2228 ms | 1586 to 1601 ms |
 
 The logo did not move or change brightness when Flutter took over. The native mark and the Flutter asset are the same bytes again, and `native_splash_test` holds them to it.
+
+### The final splash: no light (the same day)
+
+Four cold launches, timed the same way; the first one after the install is left out again (2545 ms). The teal leaves at 650 to 696 ms, and Home stands still at **980 to 1038 ms**, about 0.1 s more than before F46. The rest is the teal landing, which takes 550 ms where the old fade took 300 ms. `LaunchLight` is gone, and the app is mounted as soon as it is ready, with no waiting.
