@@ -36,10 +36,13 @@ final class SharedImageOpener {
   bool _isRetrying = false;
   int _openings = 0;
   int _newestShown = 0;
+  bool _hasShownArrival = false;
 
-  void start() {
+  bool get hasShownArrival => _hasShownArrival;
+
+  Future<void> start() async {
     _arrivals ??= _service.arrivals.listen((_) => unawaited(_openArrival()));
-    unawaited(_openArrival());
+    if (await _service.isImageWaiting()) await _openArrival();
   }
 
   Future<void> retryHeldPhoto() async {
@@ -55,6 +58,7 @@ final class SharedImageOpener {
   }
 
   void leave() {
+    _newestShown = ++_openings;
     _discardHeldPhoto();
     _router.go(AppRoutes.home);
   }
@@ -68,12 +72,15 @@ final class SharedImageOpener {
 
   Future<void> _openArrival() async {
     final opening = ++_openings;
-    final arrival = await _receiveSharedImage();
-    if (arrival == null) return;
-    if (opening < _newestShown) return _discard(arrival);
     _newestShown = opening;
+    _openFromHome(AppRoutes.sharedImage);
+    final arrival = await _receiveSharedImage();
+    _hasShownArrival = true;
+    if (opening < _newestShown) return _discard(arrival);
     _discardHeldPhoto();
     switch (arrival) {
+      case null:
+        _router.go(AppRoutes.home);
       case SharedImageReceived(:final photo, :final readiness):
         _open(photo, readiness);
       case SharedImageUnreadable():
@@ -81,7 +88,7 @@ final class SharedImageOpener {
     }
   }
 
-  void _discard(SharedImageArrival arrival) {
+  void _discard(SharedImageArrival? arrival) {
     if (arrival is SharedImageReceived) _delete(arrival.photo);
   }
 

@@ -484,6 +484,7 @@ final class FakeSharedImageService implements SharedImageService {
   final StreamController<void> _arrivals = StreamController<void>.broadcast();
   final List<Result<CapturedPhoto?, AppFailure>> _waiting = [];
 
+  Completer<void>? gate;
   int returnCount = 0;
 
   void hold(CapturedPhoto photo) => _waiting.add(Ok(photo));
@@ -505,8 +506,12 @@ final class FakeSharedImageService implements SharedImageService {
   Future<bool> isImageWaiting() async => _waiting.isNotEmpty;
 
   @override
-  Future<Result<CapturedPhoto?, AppFailure>> takeImage() async =>
-      _waiting.isEmpty ? const Ok(null) : _waiting.removeAt(0);
+  Future<Result<CapturedPhoto?, AppFailure>> takeImage() async {
+    if (_waiting.isEmpty) return const Ok(null);
+    final image = _waiting.removeAt(0);
+    await gate?.future;
+    return image;
+  }
 
   @override
   Future<void> returnToSender() async => returnCount++;

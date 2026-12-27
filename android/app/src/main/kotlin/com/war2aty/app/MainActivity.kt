@@ -21,12 +21,12 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         removeSystemSplashExitAnimation()
-        if (savedInstanceState == null) sharedImages?.receive(intent)
+        if (savedInstanceState == null) sharedImages?.receiveAtLaunch(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        sharedImages?.receive(intent)
+        sharedImages?.receiveWhileOpen(intent)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

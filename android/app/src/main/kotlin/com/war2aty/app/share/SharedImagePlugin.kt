@@ -31,12 +31,20 @@ class SharedImagePlugin(engine: FlutterEngine, private val activity: Activity) {
         }
     }
 
-    fun receive(intent: Intent) {
+    fun receiveAtLaunch(intent: Intent) {
+        if (isNewShare(intent)) copy(intent)
+    }
+
+    fun receiveWhileOpen(intent: Intent) {
         if (!isNewShare(intent)) return
+        copy(intent)
+        channel.invokeMethod("arrived", null)
+    }
+
+    private fun copy(intent: Intent) {
         waiting?.let(::discard)
         val uri = intent.clipData?.getItemAt(0)?.uri
         waiting = disk.submit(Callable { images.copyFrom(uri) })
-        channel.invokeMethod("arrived", null)
     }
 
     fun dispose() {

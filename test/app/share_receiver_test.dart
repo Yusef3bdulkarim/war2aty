@@ -74,10 +74,8 @@ void main() {
       ).readAsStringSync();
 
       expect(mainActivity, contains('SharedImagePlugin(flutterEngine, this)'));
-      expect(
-        'sharedImages?.receive(intent)'.allMatches(mainActivity),
-        hasLength(2),
-      );
+      expect(mainActivity, contains('sharedImages?.receiveAtLaunch(intent)'));
+      expect(mainActivity, contains('sharedImages?.receiveWhileOpen(intent)'));
     });
   });
 }

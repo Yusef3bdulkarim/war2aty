@@ -96,6 +96,10 @@ The dev release on staging, installed over the build of F46. The saved papers st
 
 **Not walked:** a HEIC image, and the service switched off.
 
+### After the owner tried it (the same day)
+
+He confirmed that Back returns to WhatsApp and that the speed is good. He also saw **Home for less than a second before Crop**. The app was copying the image and checking the internet while Home was on screen, and then Crop slid over it. Now a page in Crop's own dark color covers Home at once and Crop takes its place with no motion. When the share opens the app from closed, Crop is ready under the splash before it fades. Back on that page drops the image.
+
 ## Known risks
 
 - **The share sheet differs between phones.** Its order, and how it shows the name and icon, belong to the phone's maker. The RMX2001 shows only one of them.

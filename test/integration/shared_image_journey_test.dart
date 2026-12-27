@@ -1,11 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
+import 'package:war2aty/features/bootstrap/presentation/screens/launch_screen.dart';
 import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/presentation/screens/image_preview_screen.dart';
+import 'package:war2aty/features/capture/presentation/screens/shared_image_opening_screen.dart';
 import 'package:war2aty/features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
 import 'package:war2aty/features/explain/domain/entities/paper_failure_kind.dart';
 
@@ -81,6 +86,67 @@ void main() {
       expect(landed, isFalse);
     },
   );
+
+  journeyTest(
+    'a share that opens the app shows the crop as soon as the launch fades',
+    boot: (tester) =>
+        bootApp(tester, openedByShare: true, stopsAtFirstFrame: true),
+    (harness) async {
+      while (find.byType(LaunchScreen).evaluate().isNotEmpty) {
+        await harness.tester.pump(const Duration(milliseconds: 16));
+        final isFading = harness.tester
+            .widgetList<FadeTransition>(
+              find.ancestor(
+                of: find.byType(LaunchScreen),
+                matching: find.byType(FadeTransition),
+              ),
+            )
+            .any((fade) => fade.opacity.value < 1);
+        if (isFading) {
+          expect(find.byType(ImagePreviewScreen), findsOneWidget);
+          expect(find.text(_ar.homeScanTitle), findsNothing);
+        }
+      }
+
+      expect(find.byType(ImagePreviewScreen), findsOneWidget);
+    },
+  );
+
+  journeyTest('Home is gone from the first frame after a share arrives', (
+    harness,
+  ) async {
+    harness.sharedImages.gate = Completer<void>();
+    harness.sharedImages.share(_shared);
+    await harness.tester.pump();
+    await harness.tester.pump();
+
+    expect(find.byType(SharedImageOpeningScreen), findsOneWidget);
+    expect(find.text(_ar.homeScanTitle), findsNothing);
+
+    harness.sharedImages.gate!.complete();
+    await harness.tester.pump();
+    await harness.tester.pump();
+
+    expect(find.byType(ImagePreviewScreen), findsOneWidget);
+    expect(find.text(_ar.homeScanTitle), findsNothing);
+  });
+
+  journeyTest('Back while the image is still opening drops it', (
+    harness,
+  ) async {
+    harness.sharedImages.gate = Completer<void>();
+    harness.sharedImages.share(_shared);
+    await harness.tester.pump();
+    await harness.tester.pump();
+
+    await harness.pressBack();
+    harness.sharedImages.gate!.complete();
+    await harness.settleFrames();
+
+    expect(harness.location, AppRoutes.home);
+    expect(harness.sharedImages.returnCount, 1);
+    expect(harness.deletedFiles, [_shared.path]);
+  });
 
   journeyTest(
     'a share replaces a photo that was recovered at the same launch',

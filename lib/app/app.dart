@@ -74,7 +74,14 @@ class WaraqtiApp extends StatelessWidget {
             builder: (context, textSize) {
               return BlocBuilder<HighContrastCubit, bool>(
                 builder: (context, highContrast) {
-                  return BlocBuilder<BootstrapCubit, BootstrapState>(
+                  return BlocConsumer<BootstrapCubit, BootstrapState>(
+                    listenWhen: (previous, current) =>
+                        previous is! BootstrapSuccess &&
+                        current is BootstrapSuccess,
+                    listener: (_, _) =>
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => getIt<SharedImageOpener>().start(),
+                        ),
                     // Only the launch/ready switch matters here, not every
                     // stage tick.
                     buildWhen: (previous, current) =>
@@ -83,7 +90,9 @@ class WaraqtiApp extends StatelessWidget {
                     builder: (context, bootstrapState) {
                       return LaunchHandOff(
                         isContentReady: () =>
-                            getIt<LaunchStatus>().firstScreenReady,
+                            getIt<LaunchStatus>().opensSharedImage
+                            ? getIt<SharedImageOpener>().hasShownArrival
+                            : getIt<LaunchStatus>().firstScreenReady,
                         landingTile: () =>
                             getIt<ReminderNotificationTaps>().hasPending ||
                                 getIt<LaunchStatus>().hasRecoveredPhoto ||
@@ -96,7 +105,6 @@ class WaraqtiApp extends StatelessWidget {
                           // gone, before the housekeeping it no longer waits
                           // for.
                           getIt<LaunchStatus>().markHandedOff();
-                          getIt<SharedImageOpener>().start();
                           context.read<BootstrapCubit>().finishLaunch();
                         },
                         app: bootstrapState is BootstrapSuccess

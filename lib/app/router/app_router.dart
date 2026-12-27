@@ -24,6 +24,7 @@ import '../../features/capture/presentation/screens/camera_capture_screen.dart';
 import '../../features/capture/presentation/screens/camera_permission_gate.dart';
 import '../../features/capture/presentation/screens/gallery_picker_screen.dart';
 import '../../features/capture/presentation/screens/image_preview_screen.dart';
+import '../../features/capture/presentation/screens/shared_image_opening_screen.dart';
 import '../../features/explain/domain/entities/paper_failure_kind.dart';
 import '../../features/explain/domain/services/paper_explain_runner.dart';
 import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
@@ -68,6 +69,7 @@ abstract final class AppRoutes {
   static const String capture = '/capture';
   static const String preview = '/preview';
   static const String documentDetails = '/documents';
+  static const String sharedImage = '/shared-image';
   static const String paperFailure = '/paper-failure';
   static const String paperWaiting = '/paper-waiting';
   static const String paper = '/paper';
@@ -183,8 +185,15 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
       // Pushed on top of the capture route: retake pops back to the camera or
       // picker; confirm leaves the flow. Full-screen, outside the shell.
       GoRoute(
+        path: AppRoutes.sharedImage,
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const _BackToSender(child: SharedImageOpeningScreen()),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.preview,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final path = state.uri.queryParameters['path'] ?? '';
           final page = BlocProvider<ImagePreviewCubit>(
             create: (_) => getIt<ImagePreviewCubit>(param1: path),
@@ -197,7 +206,12 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
               onRetake: context.pop,
             ),
           );
-          return AppRoutes._isShared(state) ? _BackToSender(child: page) : page;
+          return AppRoutes._isShared(state)
+              ? NoTransitionPage(
+                  key: state.pageKey,
+                  child: _BackToSender(child: page),
+                )
+              : MaterialPage(key: state.pageKey, child: page);
         },
       ),
       GoRoute(
