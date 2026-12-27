@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 3 / 14
+- **Progress:** 4 / 14
 
 ## Why this feature exists
 
@@ -96,7 +96,7 @@ One PR into `develop`, after the device pass.
 
 ### Phase 1: prove it on the phone
 
-- [ ] **T03** The approved lines in both voices: rows in `F37-voice-lines.md`, `VoiceLine` values, and the sound files. `crop_continue` and `waiting_reading` are reused.
+- [x] **T03** The approved lines in both voices: rows in `F37-voice-lines.md`, `VoiceLine` values, and the sound files. `crop_continue` and `waiting_reading` are reused. *(Eight new lines, 14 to 21 in the table; about 240 KB for both voices. The owner has not heard them yet.)*
 - [ ] **T04** Scene 1 alone, with its voice, behind a development-only entry. Measured on the RMX2001: frames per second and late frames. **Stop: D1 stands or falls here.**
 
 ### Phase 2: the video

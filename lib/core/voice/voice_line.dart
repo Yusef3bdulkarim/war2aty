@@ -60,7 +60,23 @@ enum VoiceLine {
 
   explainPartial('explain_partial'),
 
-  voicePreview('voice_preview');
+  voicePreview('voice_preview'),
+
+  videoPaper('video_paper'),
+
+  videoCamera('video_camera'),
+
+  videoTakePhoto('video_take_photo'),
+
+  videoResult('video_result'),
+
+  videoWhatsapp('video_whatsapp'),
+
+  videoWatchAgain('video_watch_again'),
+
+  videoPlayer('video_player'),
+
+  videoPapers('video_papers');
 
   const VoiceLine(this.id);
 
