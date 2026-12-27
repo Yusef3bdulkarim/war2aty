@@ -92,7 +92,9 @@ The dev release on staging, installed over the build of F46. The saved papers st
 - Reopening from the recent apps, after leaving with Back, opens Home and not the old image.
 - A WebP image opens on Crop. A broken image shows «حصلت مشكلة».
 
-**Not walked:** a share from WhatsApp itself. It needs a photo inside a chat, and opening the owner's chats or sending a message from their number is theirs to do. Also not walked: a HEIC image, and the service switched off.
+**WhatsApp itself, by the owner on the same phone:** the shared photo opened the app as it should. He did not say whether Back returned to WhatsApp; from the gallery it returned.
+
+**Not walked:** a HEIC image, and the service switched off.
 
 ## Known risks
 
