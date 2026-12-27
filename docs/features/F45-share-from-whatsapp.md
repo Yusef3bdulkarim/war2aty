@@ -92,13 +92,15 @@ The dev release on staging, installed over the build of F46. The saved papers st
 - Reopening from the recent apps, after leaving with Back, opens Home and not the old image.
 - A WebP image opens on Crop. A broken image shows «حصلت مشكلة».
 
-**WhatsApp itself, by the owner on the same phone:** the shared photo opened the app as it should. He did not say whether Back returned to WhatsApp; from the gallery it returned.
+**WhatsApp itself, by the owner on the same phone:** the shared photo opened the app as it should. Back returned to WhatsApp.
 
-**Not walked:** a HEIC image, and the service switched off.
+**Walked later the same day:** a HEIC image was read, and its date came out right (20 January). With `explain_enabled` off on staging, the «حصلت مشكلة» page came before Crop when the app was open, and after «كمّل» when the share had opened the app. The flag was turned back on.
 
 ### After the owner tried it (the same day)
 
 He confirmed that Back returns to WhatsApp and that the speed is good. He also saw **Home for less than a second before Crop**. The app was copying the image and checking the internet while Home was on screen, and then Crop slid over it. Now a page in Crop's own dark color covers Home at once and Crop takes its place with no motion. When the share opens the app from closed, Crop is ready under the splash before it fades. Back on that page drops the image.
+
+Read frame by frame from a recording on the RMX2001: from closed, the splash fades into Crop and Home is never on screen. With the app open, Home is still seen for **about 0.28 s, fading into Crop**. That is Android's own picture of the app's last screen, shown whenever an app comes back to the front. Android 13 and later have a call that stops it; this phone has Android 11.
 
 ## Known risks
 
