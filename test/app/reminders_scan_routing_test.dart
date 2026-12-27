@@ -5,6 +5,7 @@ import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/reminders/usecases/complete_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/snooze_reminder.dart';
@@ -20,12 +21,10 @@ import 'package:war2aty/features/capture/presentation/cubit/camera_permission_cu
 import 'package:war2aty/features/capture/presentation/cubit/capture_gate_cubit.dart';
 import 'package:war2aty/features/capture/presentation/screens/camera_permission_gate.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/reminders/presentation/cubit/reminders_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
@@ -60,7 +59,10 @@ void main() {
       // Home is `createAppRouter`'s own `initialLocation`, so the shell has
       // to be able to build before anything can navigate off it.
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
+        () => HomeCubit(
+          watchDailyUsage: WatchDailyUsage(usage),
+          watchPapers: WatchPapers(FakePapersRepository()),
+        ),
       )
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
@@ -96,27 +98,20 @@ void main() {
         );
       });
 
-    final onboarding = OnboardingCubit(
-      hasSeenOnboarding: HasSeenOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-      completeOnboarding: CompleteOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-    );
-    await onboarding.load();
-
-    final router = createAppRouter(onboardingGate: onboarding);
+    registerPaperCardsVoice();
+    final router = createAppRouter();
     addTearDown(router.dispose);
 
     reduceMotion(tester);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.light(),
-        locale: AppLocalizations.arabic,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.delegates,
-        routerConfig: router,
+      withReadingSpeed(
+        MaterialApp.router(
+          theme: AppTheme.light(),
+          locale: AppLocalizations.arabic,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          routerConfig: router,
+        ),
       ),
     );
     router.go(AppRoutes.reminders);

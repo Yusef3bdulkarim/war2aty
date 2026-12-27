@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart';
 final class ReminderNotificationTaps extends ChangeNotifier {
   String? _pending;
 
+  bool get hasPending => _pending != null;
+
   /// Asks for [reminderId]'s details. A newer tap replaces one not yet
   /// shown — the user wants the reminder they tapped last.
   void open(String reminderId) {

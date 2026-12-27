@@ -2,8 +2,8 @@
 final class AppSettingKeys {
   const AppSettingKeys._();
 
-  /// See `DriftOnboardingRepository.settingKey` — the first-run gate, not a
-  /// user preference, so «حذف كل بيانات التطبيق» (F11-T11) preserves it
+  /// Written by versions before F46, which had a first-run page. Not a user
+  /// preference, so «حذف كل بيانات التطبيق» (F11-T11) preserves it
   /// rather than clearing it along with every other setting.
   static const String onboardingSeen = 'onboarding_seen';
 }

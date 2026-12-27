@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/audio/reading_speed_cubit.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
+import '../../core/papers/usecases/record_paper_reading.dart';
 import '../../core/reminders/reminder.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../core/widgets/user_activity_scope.dart';
@@ -33,15 +34,14 @@ import '../../features/explain/presentation/screens/paper_failure_screen.dart';
 import '../../features/explain/presentation/screens/paper_waiting_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
-import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
-import '../../features/onboarding/presentation/cubit/onboarding_state.dart';
-import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
 import '../../features/paper/presentation/cubit/phone_dialer_cubit.dart';
+import '../../features/paper/presentation/models/paper_list_card_view.dart';
 import '../../features/paper/presentation/screens/paper_screen.dart';
 import '../../features/paper/presentation/screens/papers_list_screen.dart';
+import '../../features/paper/presentation/widgets/paper_cards_player.dart';
 import '../../features/paper/presentation/widgets/paper_voice_starter.dart';
 import '../../features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import '../../features/reminders/presentation/cubit/reminder_form_cubit.dart';
@@ -59,7 +59,6 @@ import '../shell/scaffold_with_nav_bar.dart';
 
 /// Route path constants.
 abstract final class AppRoutes {
-  static const String onboarding = '/onboarding';
   static const String home = '/home';
   static const String saved = '/saved';
   static const String reminders = '/reminders';
@@ -73,9 +72,6 @@ abstract final class AppRoutes {
   static const String paper = '/paper';
   static const String reminderManual = '/reminders/manual';
   static const String reminderSuccess = '/reminders/success';
-
-  /// The first-run flow, which sits outside the bottom-nav shell.
-  static const Set<String> firstRun = {onboarding};
 
   /// One saved document's details (F08-T08), by its id.
   static String documentDetailsWith(String id) => '$documentDetails/$id';
@@ -115,39 +111,21 @@ abstract final class AppRoutes {
       '$preview?path=${Uri.encodeQueryComponent(imagePath)}';
 }
 
-/// Builds the app's [GoRouter]: the first-run flow, then a persistent
-/// 4-destination bottom-nav shell.
-///
-/// [onboardingGate] drives the first-run redirect. It is app-scoped, and the
-/// router re-evaluates the redirect whenever its state changes — so the
-/// intro's CTA lands on Home without any explicit `go` call (F35-T10).
+/// Builds the app's [GoRouter] around a persistent 4-destination bottom-nav
+/// shell.
 ///
 /// [launchStatus] hears from the first screen the app opens on once it has its
 /// content, so the launch screen lifts on a whole Home rather than a half-drawn
 /// one (F28-T07).
-GoRouter createAppRouter({
-  required OnboardingCubit onboardingGate,
-  LaunchStatus? launchStatus,
-}) {
+GoRouter createAppRouter({LaunchStatus? launchStatus}) {
   return GoRouter(
     initialLocation: AppRoutes.home,
-    refreshListenable: _CubitListenable(onboardingGate.stream),
-    redirect: (context, state) =>
-        _firstRunRedirect(onboardingGate.state, state.matchedLocation),
     // Lets a screen notice it has been popped back onto (see
     // `appRouteObserver`'s doc) — used by the camera and gallery capture
     // screens to re-arm themselves instead of showing a stale, already
     // hand-off-consumed state.
     observers: [appRouteObserver],
     routes: [
-      GoRoute(
-        path: AppRoutes.onboarding,
-        builder: (context, state) {
-          // A static page: its content is there as soon as it is built.
-          launchStatus?.markFirstScreenReady();
-          return const OnboardingScreen();
-        },
-      ),
       // Deliberately outside the shell: scanning is a task the user finishes
       // and leaves, not a place to browse, so it takes the whole screen and
       // the bottom bar goes away for its duration.
@@ -370,14 +348,19 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => BlocProvider<HomeCubit>(
-                  create: (_) => getIt<HomeCubit>()..start(),
-                  child: _CaptureGate(
-                    builder: (context, capture) => HomeScreen(
-                      onContentLoaded: launchStatus?.markFirstScreenReady,
-                      onScan: () => capture(CaptureSource.camera),
-                      onPickImage: () => capture(CaptureSource.gallery),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider<HomeCubit>(
+                      create: (_) => getIt<HomeCubit>()..start(),
                     ),
+                    _paperVoiceProvider(),
+                    BlocProvider<PaperVoiceFailureCubit>(
+                      create: (_) => getIt<PaperVoiceFailureCubit>(),
+                    ),
+                  ],
+                  child: _CaptureGate(
+                    builder: (context, capture) =>
+                        _homeWithLastPaper(context, capture, launchStatus),
                   ),
                 ),
               ),
@@ -451,20 +434,6 @@ GoRouter createAppRouter({
   );
 }
 
-/// Keeps the first-run flow and the shell mutually exclusive.
-///
-/// Returning `null` means "stay here". An unresolved gate is treated like a
-/// first run: the app only builds the router once the flag is known, so that
-/// branch is a safety net rather than a state the user can reach.
-String? _firstRunRedirect(OnboardingState gate, String location) {
-  final inFirstRun = AppRoutes.firstRun.contains(location);
-  return switch (gate) {
-    OnboardingUnknown() ||
-    OnboardingRequired() => inFirstRun ? null : AppRoutes.onboarding,
-    OnboardingCompleted() => inFirstRun ? AppRoutes.home : null,
-  };
-}
-
 void _handleFailureRetry(BuildContext context, CaptureSource? source) {
   final holder = getIt<PaperRetryHolder>();
   final photo = holder.photo;
@@ -478,6 +447,37 @@ void _handleFailureRetry(BuildContext context, CaptureSource? source) {
   } else {
     context.go(AppRoutes.home);
   }
+}
+
+Widget _homeWithLastPaper(
+  BuildContext context,
+  ValueChanged<CaptureSource> capture,
+  LaunchStatus? launchStatus,
+) {
+  return PaperCardsPlayer(
+    onScreenChanged: (isOnScreen) {
+      if (isOnScreen) context.read<HomeCubit>().shown();
+    },
+    onOpenPaper: (id) => context.push(AppRoutes.paperWith(id)),
+    onReadFinished: (id, outcome) =>
+        getIt<RecordPaperReading>()(id: id, outcome: outcome),
+    builder: (context, player) => HomeScreen(
+      onContentLoaded: launchStatus?.markFirstScreenReady,
+      cameraTileKey: launchStatus?.cameraTileKey,
+      onScan: () {
+        player.stopVoice();
+        capture(CaptureSource.camera);
+      },
+      onPickImage: () {
+        player.stopVoice();
+        capture(CaptureSource.gallery);
+      },
+      lastPaperBuilder: (context, paper, now) => player.buildCard(
+        paper,
+        PaperListCardView.onHome(paper, context.strings, now: now),
+      ),
+    ),
+  );
 }
 
 BlocProvider<VoicePlaybackCubit> _paperVoiceProvider() =>
@@ -604,21 +604,5 @@ class _BackToHome extends StatelessWidget {
       if (context.mounted) context.go(AppRoutes.home);
     });
     return const SizedBox.shrink();
-  }
-}
-
-/// Adapts a Cubit's [Stream] to the [Listenable] `GoRouter` expects, so gate
-/// changes re-run the redirect.
-final class _CubitListenable extends ChangeNotifier {
-  _CubitListenable(Stream<Object?> stream) {
-    _subscription = stream.listen((_) => notifyListeners());
-  }
-
-  late final StreamSubscription<Object?> _subscription;
-
-  @override
-  void dispose() {
-    unawaited(_subscription.cancel());
-    super.dispose();
   }
 }

@@ -63,7 +63,6 @@ import 'package:war2aty/features/capture/domain/services/image_picker_service.da
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
 import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
-import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
 import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
 import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
@@ -193,26 +192,6 @@ final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
 
   @override
   Future<void> writeSpeed(ReadingSpeed speed) async => _speed = speed;
-}
-
-/// In-memory [OnboardingRepository]; can be seeded as "already seen" or made
-/// to fail so the error path can be exercised.
-final class FakeOnboardingRepository implements OnboardingRepository {
-  FakeOnboardingRepository({this.seen = false, this.fails = false});
-
-  bool seen;
-  final bool fails;
-
-  @override
-  Future<Result<bool, AppFailure>> hasSeenOnboarding() async =>
-      fails ? const Err(LocalDatabaseFailure()) : Ok(seen);
-
-  @override
-  Future<Result<void, AppFailure>> markOnboardingSeen() async {
-    if (fails) return const Err(LocalDatabaseFailure());
-    seen = true;
-    return const Ok(null);
-  }
 }
 
 /// Captures written log fields for assertions.

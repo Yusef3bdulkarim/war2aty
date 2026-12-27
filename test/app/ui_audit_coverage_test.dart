@@ -45,7 +45,7 @@ void main() {
   test('every screen on disk was found', () {
     // A floor, not an exact count: the point is that the sweep below is
     // reading real files and not an empty directory listing.
-    expect(screens.length, greaterThanOrEqualTo(18), reason: '$screens');
+    expect(screens.length, greaterThanOrEqualTo(17), reason: '$screens');
   });
 
   test('every screen is in the F27-T15 layout sweep', () {

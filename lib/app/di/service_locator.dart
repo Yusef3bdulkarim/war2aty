@@ -182,11 +182,6 @@ import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
 import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import '../../features/explain/presentation/paper_retry_holder.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
-import '../../features/onboarding/data/repositories/drift_onboarding_repository.dart';
-import '../../features/onboarding/domain/repositories/onboarding_repository.dart';
-import '../../features/onboarding/domain/usecases/complete_onboarding.dart';
-import '../../features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import '../../features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -231,7 +226,6 @@ Future<void> configureDependencies(
   _registerIdentity(env);
   _registerNetwork(env);
   _registerLaunch(env);
-  _registerOnboarding();
   _registerHome();
   _registerCapture();
   _registerEncryption();
@@ -466,6 +460,11 @@ List<BootstrapStep> _buildLaunchSteps() {
       if (launchedBy != null) taps.open(launchedBy);
       return const Ok(null);
     }, critical: false),
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _findPhotoLostWithTheApp,
+      critical: false,
+    ),
   ];
 }
 
@@ -480,7 +479,7 @@ List<BootstrapStep> _buildDeferredSteps() {
   return [
     const BootstrapStep(
       BootstrapStage.cleanup,
-      _reopenPhotoLostWithTheApp,
+      _openRecoveredPhoto,
       critical: false,
     ),
     // First, because it is the app's first HTTPS request and so pays for the
@@ -518,29 +517,19 @@ List<BootstrapStep> _buildDeferredSteps() {
   ];
 }
 
-Future<Result<void, AppFailure>> _reopenPhotoLostWithTheApp() async {
+Future<Result<void, AppFailure>> _findPhotoLostWithTheApp() async {
   final result = await getIt<RecoverLostPhoto>()();
   final photo = result.valueOrNull;
-  if (photo != null) {
-    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(photo.path)));
-  }
+  if (photo != null) getIt<LaunchStatus>().holdRecoveredPhoto(photo.path);
   return result.map<void>((_) {});
 }
 
-void _registerOnboarding() {
-  getIt
-    ..registerLazySingleton<OnboardingRepository>(
-      () => DriftOnboardingRepository(getIt()),
-    )
-    ..registerFactory<HasSeenOnboarding>(() => HasSeenOnboarding(getIt()))
-    ..registerFactory<CompleteOnboarding>(() => CompleteOnboarding(getIt()))
-    // App-scoped, not a factory: the router's redirect reads this one instance.
-    ..registerLazySingleton<OnboardingCubit>(
-      () => OnboardingCubit(
-        hasSeenOnboarding: getIt(),
-        completeOnboarding: getIt(),
-      ),
-    );
+Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
+  final path = getIt<LaunchStatus>().takeRecoveredPhoto();
+  if (path != null) {
+    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(path)));
+  }
+  return const Ok(null);
 }
 
 void _registerHome() {
@@ -550,7 +539,9 @@ void _registerHome() {
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    ..registerFactory<HomeCubit>(() => HomeCubit(watchDailyUsage: getIt()));
+    ..registerFactory<HomeCubit>(
+      () => HomeCubit(watchDailyUsage: getIt(), watchPapers: getIt()),
+    );
 }
 
 void _registerCapture() {
@@ -1004,6 +995,6 @@ void _registerRouting() {
     // and the notification opener read it (F28-T07).
     ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
     ..registerLazySingleton<GoRouter>(
-      () => createAppRouter(onboardingGate: getIt(), launchStatus: getIt()),
+      () => createAppRouter(launchStatus: getIt()),
     );
 }

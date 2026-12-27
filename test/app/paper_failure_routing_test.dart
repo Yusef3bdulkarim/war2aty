@@ -11,6 +11,7 @@ import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
@@ -34,11 +35,9 @@ import 'package:war2aty/features/explain/presentation/cubit/paper_failure_cubit.
 import 'package:war2aty/features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import 'package:war2aty/features/explain/presentation/paper_retry_holder.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.dart';
-import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
-import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
@@ -79,7 +78,10 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
+        () => HomeCubit(
+          watchDailyUsage: WatchDailyUsage(usage),
+          watchPapers: WatchPapers(FakePapersRepository()),
+        ),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(
@@ -119,25 +121,18 @@ void main() {
         ),
       );
 
-    final onboarding = OnboardingCubit(
-      hasSeenOnboarding: HasSeenOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-      completeOnboarding: CompleteOnboarding(
-        FakeOnboardingRepository(seen: true),
-      ),
-    );
-    await onboarding.load();
-
-    final router = createAppRouter(onboardingGate: onboarding);
+    registerPaperCardsVoice();
+    final router = createAppRouter();
     reduceMotion(tester);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.light(),
-        locale: AppLocalizations.arabic,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.delegates,
-        routerConfig: router,
+      withReadingSpeed(
+        MaterialApp.router(
+          theme: AppTheme.light(),
+          locale: AppLocalizations.arabic,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

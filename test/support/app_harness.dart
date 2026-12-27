@@ -85,7 +85,6 @@ import 'package:war2aty/features/capture/domain/usecases/set_camera_flash.dart';
 import 'package:war2aty/features/capture/presentation/cubit/camera_capture_cubit.dart';
 import 'package:war2aty/features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
 import 'package:war2aty/features/explain/domain/services/paper_explain_runner.dart';
-import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:war2aty/features/voice/domain/services/speech_script_source.dart';
 import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
 
@@ -487,11 +486,11 @@ Future<AppHarness> bootApp(
   int usedToday = 0,
   bool analysisEnabled = true,
   bool explainEnabled = true,
-  bool seenOnboarding = true,
   bool photoLostWithTheApp = false,
+  bool stopsAtFirstFrame = false,
   DateTime? deadline,
 }) async {
-  reduceMotion(tester);
+  if (!stopsAtFirstFrame) reduceMotion(tester);
 
   final temp = Directory.systemTemp.createTempSync('war2aty-journey');
   addTearDown(() {
@@ -605,16 +604,12 @@ Future<AppHarness> bootApp(
       ),
     );
 
-  if (seenOnboarding) {
-    await getIt<OnboardingRepository>().markOnboardingSeen();
-  }
-
   // Installed on the app's own client, so the request still goes through
   // every real interceptor on its way here.
   getIt<Dio>().httpClientAdapter = backend;
 
   await tester.pumpWidget(const WaraqtiApp());
-  await tester.pumpAndSettle();
+  if (!stopsAtFirstFrame) await tester.pumpAndSettle();
 
   return AppHarness(
     tester: tester,
