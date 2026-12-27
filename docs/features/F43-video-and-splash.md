@@ -96,7 +96,7 @@ One PR into `develop`, after the device pass.
 
 ### Phase 1: prove it on the phone
 
-- [x] **T03** The approved lines in both voices: rows in `F37-voice-lines.md`, `VoiceLine` values, and the sound files. `crop_continue` and `waiting_reading` are reused. *(Eight new lines, 14 to 21 in the table; about 240 KB for both voices. The owner has not heard them yet.)*
+- [x] **T03** The approved lines in both voices: rows in `F37-voice-lines.md`, `VoiceLine` values, and the sound files. `crop_continue` and `waiting_reading` are reused. *(Eight new lines, 14 to 21 in the table; about 240 KB for both voices. The owner heard them the same day: «صوّرتها» and «نسيت» came out as "she", and are respelled in the table so the voice says "you".)*
 - [x] **T04** Scene 1 alone, with its voice, behind a development-only entry. Measured on the RMX2001: frames per second and late frames. **Stop: D1 stands or falls here.** *(D1 stands. The numbers are below.)*
 
 ### Phase 2: the video
