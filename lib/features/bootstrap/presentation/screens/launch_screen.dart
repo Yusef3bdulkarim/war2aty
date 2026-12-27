@@ -22,8 +22,8 @@ const Color kLaunchBackground = Color(0xFF0E7C86);
 /// `tool/branding/generate_brand_assets.dart` along with every other brand
 /// asset.
 ///
-/// The native splash draws this same mark at [kUnlitMarkOpacity].
-/// `native_splash_test` asserts it, density by density.
+/// At each density this file is **byte-identical** to the `splash_mark.png` the
+/// native splash draws. `native_splash_test` asserts it.
 const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 
 /// Side of the mark, in logical pixels.
@@ -36,14 +36,12 @@ const String kBrandMarkAsset = 'assets/images/brand_mark.png';
 /// them is a mark that changes size at the handover.
 const double kSplashMarkSize = 200;
 
-const double kUnlitMarkOpacity = 0.38;
-
 /// What the app shows while it is starting up, and instead of starting up if a
 /// critical step fails.
 ///
 /// The launch frame is the background colour and the mark, and nothing else.
 /// Its first frame is the one the native splash already drew; [LaunchLight]
-/// then lights the mark (F46).
+/// then glints on the dots of the network (F46).
 class LaunchScreen extends StatelessWidget {
   const LaunchScreen({this.onLightOver, super.key});
 

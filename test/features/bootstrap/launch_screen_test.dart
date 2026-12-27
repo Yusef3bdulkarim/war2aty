@@ -93,8 +93,6 @@ void main() {
   });
 
   Finder marks() => find.image(const AssetImage(kBrandMarkAsset));
-  double opacityOf(WidgetTester tester, Finder mark) =>
-      tester.widget<Image>(mark).opacity!.value;
 
   testWidgets('draws the mark at the size the native splash drew it', (
     tester,
@@ -103,7 +101,7 @@ void main() {
 
     final mark = marks();
     expect(mark, findsOneWidget);
-    expect(opacityOf(tester, mark), kUnlitMarkOpacity);
+    expect(tester.widget<Image>(mark).opacity, isNull);
     expect(
       tester.getSize(mark),
       const Size(kSplashMarkSize, kSplashMarkSize),
@@ -122,35 +120,41 @@ void main() {
     expect(tester.getCenter(marks()), screen.center);
   });
 
-  testWidgets('the light spreads until the whole mark is lit, once', (
+  testWidgets('the glint plays once and then everything is still', (
     tester,
   ) async {
-    var lit = 0;
-    await pumpLaunch(tester, steps: const [], onLightOver: () => lit++);
+    var finished = 0;
+    await pumpLaunch(tester, steps: const [], onLightOver: () => finished++);
 
-    await tester.pump(kLaunchLightDuration ~/ 3);
-    expect(find.byType(ShaderMask), findsOneWidget);
-    expect(lit, 0);
+    await tester.pump(kLaunchLightDuration ~/ 2);
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(finished, 0);
 
     await tester.pump(kLaunchLightDuration);
     await tester.pump(const Duration(seconds: 5));
 
-    expect(find.byType(ShaderMask), findsNothing);
-    expect(opacityOf(tester, marks().last), 1);
-    expect(lit, 1);
+    expect(finished, 1);
     expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets('under reduced motion the mark is lit from the start', (
+  testWidgets('the logo keeps its size and place while the dots glint', (
     tester,
   ) async {
-    reduceMotion(tester);
-    var lit = 0;
-    await pumpLaunch(tester, steps: const [], onLightOver: () => lit++);
+    await pumpLaunch(tester, steps: const []);
+    final first = tester.getRect(marks());
 
-    expect(find.byType(ShaderMask), findsNothing);
-    expect(opacityOf(tester, marks().last), 1);
-    expect(lit, 1);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(kLaunchLightDuration ~/ 6);
+      expect(tester.getRect(marks()), first);
+    }
+  });
+
+  testWidgets('under reduced motion nothing glints', (tester) async {
+    reduceMotion(tester);
+    var finished = 0;
+    await pumpLaunch(tester, steps: const [], onLightOver: () => finished++);
+
+    expect(finished, 1);
     expect(tester.binding.transientCallbackCount, 0);
   });
 

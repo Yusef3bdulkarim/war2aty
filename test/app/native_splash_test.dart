@@ -30,12 +30,12 @@ void main() {
 
   /// The box the non-transparent pixels of [path] occupy, as
   /// (left, top, width, height).
-  (int, int, int, int) inkBox(String path, {num clearBelow = 8}) {
+  (int, int, int, int) inkBox(String path) {
     final im = img.decodeImage(File(path).readAsBytesSync())!;
     var minX = im.width, minY = im.height, maxX = -1, maxY = -1;
     for (var y = 0; y < im.height; y++) {
       for (var x = 0; x < im.width; x++) {
-        if (im.getPixel(x, y).a <= clearBelow) continue;
+        if (im.getPixel(x, y).a <= 8) continue;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -61,8 +61,6 @@ void main() {
   final dartHex = RegExp(
     r'kLaunchBackground = Color\(0x([0-9A-Fa-f]{8})\)',
   ).firstMatch(launchScreen)?.group(1)?.toUpperCase();
-
-  const unlitOpacity = 0.38;
 
   /// 200 dp, at each Android density bucket.
   const markPx = {
@@ -180,7 +178,6 @@ void main() {
         const canvas = 288;
         final (left, top, width, height) = inkBox(
           'android/app/src/main/res/drawable-mdpi/splash_icon.png',
-          clearBelow: 8 * unlitOpacity,
         );
         final (_, _, markWidth, markHeight) = inkBox(
           'assets/images/brand_mark.png',
@@ -209,7 +206,7 @@ void main() {
           ).readAsBytesSync(),
         )!;
         final far = icon
-            .where((pixel) => pixel.a > 8 * unlitOpacity)
+            .where((pixel) => pixel.a > 8)
             .map((pixel) {
               final dx = pixel.x + 0.5 - canvas / 2;
               final dy = pixel.y + 0.5 - canvas / 2;
@@ -310,38 +307,19 @@ void main() {
       );
     });
 
-    test('the native mark is the Flutter mark, unlit', () {
-      final dartOpacity = RegExp(
-        r'kUnlitMarkOpacity = ([\d.]+)',
-      ).firstMatch(launchScreen)?.group(1);
-      expect(dartOpacity, '$unlitOpacity');
-
+    test('the Flutter asset and the native bitmap are the same bytes', () {
       const pairs = [
         ('assets/images/brand_mark.png', 'mdpi'),
         ('assets/images/2.0x/brand_mark.png', 'xhdpi'),
         ('assets/images/3.0x/brand_mark.png', 'xxhdpi'),
       ];
       for (final (flutterAsset, bucket) in pairs) {
-        final lit = img.decodeImage(File(flutterAsset).readAsBytesSync())!;
-        final unlit = img.decodeImage(
+        expect(
+          File(flutterAsset).readAsBytesSync(),
           File(
             'android/app/src/main/res/drawable-$bucket/splash_mark.png',
           ).readAsBytesSync(),
-        )!;
-        expect((unlit.width, unlit.height), (lit.width, lit.height));
-
-        var worst = 0.0;
-        for (final pixel in lit) {
-          final other = unlit.getPixel(pixel.x, pixel.y);
-          final distance = (pixel.a * unlitOpacity - other.a).abs().toDouble();
-          if (distance > worst) worst = distance;
-        }
-        expect(
-          worst,
-          lessThanOrEqualTo(0.5),
-          reason:
-              '$bucket: a native mark of another brightness is a flash when '
-              'Flutter takes over',
+          reason: '$bucket: the logo must not change when Flutter takes over',
         );
       }
     });

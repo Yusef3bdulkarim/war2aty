@@ -23,7 +23,7 @@ The owner's words on Home (2026-12-27): the main colour feels dark in the camera
 | **D6** | **«فاضلك ورقتين النهارده» sits under «صوّر ورقتك»** when two papers or fewer are left, as the rule is today. Otherwise the line there is «وأنا أقراهالك وأشرحها بصوتي». |
 | **D7** | **No paper is read or animated on Home.** This is why mockup-2 was rejected. |
 | **D8** | **The still picture of a letter stays in the photo card**, exactly as drawn (owner, 2026-12-27). It never moves. |
-| **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. |
+| **D9** | **The splash is «نور بيولّع»** (owner, 2026-12-27), motion 2 in [F46-splash-and-onboarding-mockup.html](../design/F46-splash-and-onboarding-mockup.html). Teal background, the app's logo, no name. The whole logo is there from the first frame, dim; light spreads from the centre of the network until all of it is lit; then the teal shrinks into the camera tile of Home. About two seconds, while the app loads behind it. **Changed on 2026-12-27, after he saw it on the phone:** the dim logo looked transparent at the start, so the logo is whole and lit from the first native frame, and never changes. Only the dots of its network glint once, 600 ms, then the teal shrinks as before. |
 | **D10** | **There is no onboarding page** (owner, 2026-12-27): the app is for people who cannot read. The first launch goes from the splash straight to Home. The video of F43 takes over the teaching, and F43 decides how the first launch starts it. |
 
 ## Files kept for the work
@@ -99,3 +99,14 @@ The light therefore costs about **1.2 seconds** on every cold launch. This is D9
 **Not walked on the phone:** Home before the first paper, because the phone has saved papers and they were not to be deleted; and a launch from a reminder or with a recovered photo. Tests cover all three.
 
 **Seen, and older than F46:** the server cuts a long title («دعوة اجتماع أولياء…»), so the cut shows on Home too.
+
+### After the splash changed (the same day)
+
+Five cold launches of the build with the lit logo and the glint, timed the same way. The first launch after the install is left out: it stood still at 2978 ms, because Android does extra work then.
+
+| | Before F46 | Dim logo, then light | Lit logo, then glint |
+|---|---|---|---|
+| The teal leaves | 523 to 571 ms | 1726 to 1888 ms | 1244 to 1261 ms |
+| Home stands still | 890 to 907 ms | 2066 to 2228 ms | 1586 to 1601 ms |
+
+The logo did not move or change brightness when Flutter took over. The native mark and the Flutter asset are the same bytes again, and `native_splash_test` holds them to it.

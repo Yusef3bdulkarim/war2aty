@@ -47,8 +47,6 @@ const Map<String, double> _densities = {
 /// as a jump at the handover.
 const double _splashMarkDp = 200;
 
-const double _unlitMarkOpacity = 0.38;
-
 /// Side of the canvas the Android 12+ system splash measures its icon
 /// against, in logical pixels.
 ///
@@ -738,7 +736,7 @@ void _writeNativeSplash(_Extraction art) {
     final px = (_splashMarkDp * scale).round();
     _save(
       '$android/drawable-$bucket/splash_mark.png',
-      _unlit(_resize(art.squareSymbol, px, px, sharpen: _markSharpen)),
+      _resize(art.squareSymbol, px, px, sharpen: _markSharpen),
     );
 
     // The Android 12+ system splash icon: the same mark at the same 200 dp,
@@ -749,13 +747,11 @@ void _writeNativeSplash(_Extraction art) {
     // `splash_mark` above, where the intrinsic size *is* the size.
     _save(
       '$android/drawable-$bucket/splash_icon.png',
-      _unlit(
-        _onCanvas(
-          art.squareSymbol,
-          (_splashIconCanvasDp * scale).round(),
-          px,
-          sharpen: _markSharpen,
-        ),
+      _onCanvas(
+        art.squareSymbol,
+        (_splashIconCanvasDp * scale).round(),
+        px,
+        sharpen: _markSharpen,
       ),
     );
   }
@@ -768,17 +764,9 @@ void _writeNativeSplash(_Extraction art) {
     final px = (_splashMarkDp * scale).round();
     _save(
       '$launch/LaunchImage$suffix.png',
-      _unlit(_resize(art.squareSymbol, px, px, sharpen: _markSharpen)),
+      _resize(art.squareSymbol, px, px, sharpen: _markSharpen),
     );
   }
-}
-
-img.Image _unlit(img.Image mark) {
-  final out = mark.clone();
-  for (final pixel in out) {
-    pixel.a = (pixel.a * _unlitMarkOpacity).round();
-  }
-  return out;
 }
 
 /// `assets/app_icon.png`: the full icon, kept in step with the launcher icon.
