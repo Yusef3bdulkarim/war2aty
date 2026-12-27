@@ -51,9 +51,10 @@ final class BuildPaperVoiceSegments {
     final number = phoneGroups(
       contact.phone,
     ).map((group) => group.split('').join(' ')).join('، ');
-    return name.startsWith(_forThePurposeOf)
+    final whoToCall = name.startsWith(_forThePurposeOf)
         ? '$name، اتصل على رقم $number.'
         : 'لو عايز تستفسر، كلّم $name على رقم $number.';
+    return '$whoToCall وعندك زرار تتصل بيه على طول.';
   }
 
   String _placeText(String text) {

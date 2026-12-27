@@ -111,14 +111,15 @@ void main() {
       expect(
         segments.last.text,
         'لو عايز تستفسر، كلّم شركة الكهرباء على رقم '
-        '0 1 0، 1 2 3، 4 5 6، 7 8.',
+        '0 1 0، 1 2 3، 4 5 6، 7 8. '
+        'وعندك زرار تتصل بيه على طول.',
       );
     });
 
     test('a short number is spoken digit by digit too', () {
       final segments = build(withContact('شركة الكهرباء', '121'));
 
-      expect(segments.last.text, endsWith('على رقم 1 2 1.'));
+      expect(segments.last.text, contains('على رقم 1 2 1. '));
     });
 
     test('a contact named by its purpose is not spoken as a person', () {
@@ -126,7 +127,8 @@ void main() {
 
       expect(
         segments.last.text,
-        'للاستفسار، اتصل على رقم 0 2 0، 0 0 0، 1 2 3 4.',
+        'للاستفسار، اتصل على رقم 0 2 0، 0 0 0، 1 2 3 4. '
+        'وعندك زرار تتصل بيه على طول.',
       );
     });
 
