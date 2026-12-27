@@ -1,5 +1,7 @@
 import '../../features/voice/domain/entities/voice_segment.dart';
+import 'paper_contact.dart';
 import 'paper_explanation.dart';
+import 'phone_groups.dart';
 
 final class BuildPaperVoiceSegments {
   const BuildPaperVoiceSegments();
@@ -27,12 +29,7 @@ final class BuildPaperVoiceSegments {
 
     final contact = explanation.contact;
     if (contact != null) {
-      segments.add(
-        VoiceSegment(
-          id: 'contact',
-          text: 'لو عايز تستفسر، كلّم ${contact.name}',
-        ),
-      );
+      segments.add(VoiceSegment(id: 'contact', text: _contactText(contact)));
     }
 
     final place = explanation.place;
@@ -49,10 +46,21 @@ final class BuildPaperVoiceSegments {
   String _cautionText(String text) =>
       text.startsWith(_beware) ? text : '$_beware. $text';
 
+  String _contactText(PaperContact contact) {
+    final name = contact.name;
+    final number = phoneGroups(
+      contact.phone,
+    ).map((group) => group.split('').join(' ')).join('، ');
+    return name.startsWith(_forThePurposeOf)
+        ? '$name، اتصل على رقم $number.'
+        : 'لو عايز تستفسر، كلّم $name على رقم $number.';
+  }
+
   String _placeText(String text) {
     final address = text.endsWith('.') ? text : '$text.';
     return 'هتروح فين؟ العنوان: $address وعندك زرار يكبّر العنوان للسواق.';
   }
 
   static const _beware = 'خلي بالك';
+  static const _forThePurposeOf = 'لل';
 }

@@ -97,12 +97,37 @@ void main() {
       expect(segments.last.text, 'خلي بالك من الميعاد.');
     });
 
-    test('the contact segment speaks the name only, never the phone', () {
-      final segments = build(buildFull());
+    PaperExplanation withContact(String name, String phone) => PaperExplanation(
+      title: 'إيصال',
+      status: PaperStatus.success,
+      paragraphs: const ['إيصال دفع.'],
+      todo: const PaperTodo(required: false, text: 'احفظه.'),
+      contact: PaperContact(name: name, phone: phone),
+    );
 
-      final contactSegment = segments.firstWhere((s) => s.id == 'contact');
-      expect(contactSegment.text, 'لو عايز تستفسر، كلّم شركة الكهرباء');
-      expect(contactSegment.text, isNot(contains('121')));
+    test('the contact segment says who to call, then the number', () {
+      final segments = build(withContact('شركة الكهرباء', '01012345678'));
+
+      expect(
+        segments.last.text,
+        'لو عايز تستفسر، كلّم شركة الكهرباء على رقم '
+        '0 1 0، 1 2 3، 4 5 6، 7 8.',
+      );
+    });
+
+    test('a short number is spoken digit by digit too', () {
+      final segments = build(withContact('شركة الكهرباء', '121'));
+
+      expect(segments.last.text, endsWith('على رقم 1 2 1.'));
+    });
+
+    test('a contact named by its purpose is not spoken as a person', () {
+      final segments = build(withContact('للاستفسار', '0200001234'));
+
+      expect(
+        segments.last.text,
+        'للاستفسار، اتصل على رقم 0 2 0، 0 0 0، 1 2 3 4.',
+      );
     });
 
     test(
