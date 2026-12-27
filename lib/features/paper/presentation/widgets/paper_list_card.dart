@@ -57,7 +57,7 @@ class PaperListCard extends StatelessWidget {
         label: [
           view.title,
           ?view.daysLeft,
-          view.savedOn,
+          ?view.savedOn,
           strings.paperDetailsAction,
         ].join('، '),
         onTap: onOpen,
@@ -83,7 +83,13 @@ class PaperListCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   runSpacing: 8,
                   children: [
-                    PaperListenButton(playback: playback, onPressed: onPlay),
+                    PaperListenButton(
+                      playback: playback,
+                      onPressed: onPlay,
+                      playText: view.isOnHome
+                          ? strings.paperRowPlayLabel
+                          : strings.paperListenAction,
+                    ),
                     ExcludeSemantics(
                       child: _DetailsLink(strings.paperDetailsAction),
                     ),
@@ -107,6 +113,7 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final daysLeft = view.daysLeft;
+    final savedOn = view.savedOn;
     final isTextLarge =
         MediaQuery.textScalerOf(context).scale(1) > _largeTextScale;
 
@@ -127,11 +134,14 @@ class _Summary extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (daysLeft != null) ClockChip(daysLeft),
-        Text(
-          view.savedOn,
-          textDirection: TextDirection.ltr,
-          style: AppTypography.labelMedium.copyWith(color: colors.textCaption),
-        ),
+        if (savedOn != null)
+          Text(
+            savedOn,
+            textDirection: TextDirection.ltr,
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.textCaption,
+            ),
+          ),
       ],
     );
 

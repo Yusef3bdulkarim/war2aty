@@ -132,6 +132,9 @@ final class ArStrings implements AppStrings {
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
+  @override
+  String homePaperDue(int days) =>
+      days < 2 ? paperDaysLeft(days) : 'بعد ${paperDaysLeft(days)}';
 
   @override
   String get cameraPermissionTitle => 'اسمح باستخدام الكاميرا';

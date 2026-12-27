@@ -67,6 +67,7 @@ abstract interface class AppStrings {
   String get homeHowToTitle;
   String get homeHowToSubtitle;
   String homeLastPapersLeft(int papers);
+  String homePaperDue(int days);
 
   // Capture — camera permission
   String get cameraPermissionTitle;

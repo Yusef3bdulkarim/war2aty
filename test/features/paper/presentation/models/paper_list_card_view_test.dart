@@ -32,6 +32,41 @@ void main() {
     });
   }
 
+  const wordsOnHomeByDays = {
+    0: 'النهارده',
+    1: 'بكرة',
+    2: 'بعد يومين',
+    3: 'بعد 3 أيام',
+    24: 'بعد 24 يوم',
+  };
+  for (final MapEntry(key: days, value: words) in wordsOnHomeByDays.entries) {
+    test('on Home a paper due in $days days says «$words»', () {
+      final view = PaperListCardView.onHome(
+        savedPaperWith(eventDay: DateTime.utc(2026, 12, 26 + days)),
+        strings,
+        now: now,
+      );
+
+      expect(view.daysLeft, words);
+    });
+  }
+
+  test('on Home a past date shows no days left', () {
+    final view = PaperListCardView.onHome(
+      savedPaperWith(eventDay: DateTime.utc(2026, 12, 20)),
+      strings,
+      now: now,
+    );
+
+    expect(view.daysLeft, isNull);
+  });
+
+  test('on Home the card carries neither the snippet nor the saved day', () {
+    final view = PaperListCardView.onHome(savedPaperWith(), strings, now: now);
+
+    expect((view.snippet, view.savedOn), ('', null));
+  });
+
   test('a past date shows no days left, only when the paper was saved', () {
     final view = PaperListCardView.from(
       savedPaperWith(

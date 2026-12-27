@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/papers/saved_paper.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../cubit/home_cubit.dart';
@@ -22,12 +23,15 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.onScan,
     required this.onPickImage,
+    required this.lastPaperBuilder,
     this.onContentLoaded,
     super.key,
   });
 
   final VoidCallback onScan;
   final VoidCallback onPickImage;
+  final Widget Function(BuildContext context, SavedPaper paper, DateTime now)
+  lastPaperBuilder;
   final VoidCallback? onContentLoaded;
 
   @override
@@ -59,14 +63,16 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: _cardGap),
                 GalleryRow(onPressed: onPickImage),
-                BlocSelector<HomeCubit, HomeState, bool>(
-                  selector: (state) => state.lastPaper is NoPapersYet,
-                  builder: (context, isBeforeFirstPaper) => isBeforeFirstPaper
-                      ? const Padding(
-                          padding: EdgeInsets.only(top: _cardGap),
-                          child: HowToCard(),
-                        )
-                      : const SizedBox.shrink(),
+                BlocSelector<HomeCubit, HomeState, LastPaperSection>(
+                  selector: (state) => state.lastPaper,
+                  builder: (context, lastPaper) => switch (lastPaper) {
+                    NoPapersYet() => const _BelowGallery(HowToCard()),
+                    LastPaperReady(:final paper, :final now) => _BelowGallery(
+                      lastPaperBuilder(context, paper, now),
+                    ),
+                    LastPaperLoading() ||
+                    LastPaperUnavailable() => const SizedBox.shrink(),
+                  },
                 ),
               ],
             ),
@@ -75,6 +81,18 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _BelowGallery extends StatelessWidget {
+  const _BelowGallery(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: _cardGap),
+    child: child,
+  );
 }
 
 class _Header extends StatelessWidget {

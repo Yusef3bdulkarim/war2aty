@@ -16,11 +16,13 @@ class PaperListenButton extends StatelessWidget {
   const PaperListenButton({
     required this.playback,
     required this.onPressed,
+    required this.playText,
     super.key,
   });
 
   final PaperPlayerView? playback;
   final VoidCallback onPressed;
+  final String playText;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +30,7 @@ class PaperListenButton extends StatelessWidget {
     final strings = context.strings;
 
     final (label, text, icon) = switch (playback) {
-      null => (
-        strings.paperRowPlayLabel,
-        strings.paperListenAction,
-        Icons.play_arrow_rounded,
-      ),
+      null => (strings.paperRowPlayLabel, playText, Icons.play_arrow_rounded),
       PaperPlayerView(preparing: true) => (
         strings.paperPlayerPreparingLabel,
         strings.paperStopListeningAction,
@@ -48,11 +46,7 @@ class PaperListenButton extends StatelessWidget {
         strings.paperStopListeningAction,
         Icons.pause_rounded,
       ),
-      _ => (
-        strings.audioReaderResumeLabel,
-        strings.paperListenAction,
-        Icons.play_arrow_rounded,
-      ),
+      _ => (strings.audioReaderResumeLabel, playText, Icons.play_arrow_rounded),
     };
 
     return Semantics(

@@ -1,16 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
-import 'package:war2aty/core/audio/reading_speed_cubit.dart';
-import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/next_reading_speed.dart';
-import 'package:war2aty/core/audio/usecases/open_system_tts_settings.dart';
-import 'package:war2aty/core/audio/usecases/set_default_reading_speed.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
@@ -28,7 +22,6 @@ import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
-import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -53,13 +46,12 @@ import 'package:war2aty/features/onboarding/domain/usecases/complete_onboarding.
 import 'package:war2aty/features/onboarding/domain/usecases/has_seen_onboarding.dart';
 import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
-import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
-import '../support/voice_playback_rig.dart';
 
 const _ar = ArStrings();
 const _imagePath = '/tmp/paper.jpg';
@@ -158,22 +150,8 @@ void main() {
       )
       ..registerFactory<PhoneDialerCubit>(
         () => PhoneDialerCubit(OpenPhoneDialer(FakeExternalLinkService())),
-      )
-      ..registerFactory<VoicePlaybackCubit>(() {
-        final rig = VoicePlaybackRig();
-        addTearDown(() => unawaited(rig.dispose()));
-        return rig.cubit;
-      })
-      ..registerFactory<PaperVoiceFailureCubit>(
-        () => PaperVoiceFailureCubit(
-          speakerThrough(FakeFixedLinePlayer()),
-          OpenSystemTtsSettings(
-            FakeSystemTtsSettings(),
-            FakeTextToSpeechService(),
-          ),
-        ),
       );
-    final speedStore = FakeDefaultReadingSpeedStore();
+    registerPaperCardsVoice();
 
     final onboarding = OnboardingCubit(
       hasSeenOnboarding: HasSeenOnboarding(
@@ -188,13 +166,8 @@ void main() {
     final router = createAppRouter(onboardingGate: onboarding);
     reduceMotion(tester);
     await tester.pumpWidget(
-      BlocProvider<ReadingSpeedCubit>(
-        create: (_) => ReadingSpeedCubit(
-          GetDefaultReadingSpeed(speedStore),
-          SetDefaultReadingSpeed(speedStore),
-          const NextReadingSpeed(),
-        ),
-        child: MaterialApp.router(
+      withReadingSpeed(
+        MaterialApp.router(
           theme: AppTheme.light(),
           locale: AppLocalizations.arabic,
           supportedLocales: AppLocalizations.supportedLocales,

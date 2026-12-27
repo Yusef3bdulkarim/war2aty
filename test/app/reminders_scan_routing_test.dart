@@ -27,6 +27,7 @@ import 'package:war2aty/features/onboarding/presentation/cubit/onboarding_cubit.
 import 'package:war2aty/features/reminders/presentation/cubit/reminders_cubit.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/voice_fakes.dart';
 
@@ -100,6 +101,7 @@ void main() {
         );
       });
 
+    registerPaperCardsVoice();
     final onboarding = OnboardingCubit(
       hasSeenOnboarding: HasSeenOnboarding(
         FakeOnboardingRepository(seen: true),
@@ -115,12 +117,14 @@ void main() {
 
     reduceMotion(tester);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.light(),
-        locale: AppLocalizations.arabic,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.delegates,
-        routerConfig: router,
+      withReadingSpeed(
+        MaterialApp.router(
+          theme: AppTheme.light(),
+          locale: AppLocalizations.arabic,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          routerConfig: router,
+        ),
       ),
     );
     router.go(AppRoutes.reminders);

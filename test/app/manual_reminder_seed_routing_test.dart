@@ -21,6 +21,7 @@ import 'package:war2aty/features/reminders/presentation/cubit/reminder_form_cubi
 import 'package:war2aty/features/reminders/presentation/models/manual_reminder_seed.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 
 /// F29-T06: `/reminders/manual` carries an optional [ManualReminderSeed].
@@ -80,6 +81,7 @@ void main() {
         );
       }, instanceName: manualReminderFormInstanceName);
 
+    registerPaperCardsVoice();
     final onboarding = OnboardingCubit(
       hasSeenOnboarding: HasSeenOnboarding(
         FakeOnboardingRepository(seen: true),
@@ -95,12 +97,14 @@ void main() {
 
     reduceMotion(tester);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.light(),
-        locale: AppLocalizations.arabic,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.delegates,
-        routerConfig: router,
+      withReadingSpeed(
+        MaterialApp.router(
+          theme: AppTheme.light(),
+          locale: AppLocalizations.arabic,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.delegates,
+          routerConfig: router,
+        ),
       ),
     );
     router.go(AppRoutes.reminderManual, extra: extra);

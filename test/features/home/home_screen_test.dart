@@ -54,6 +54,8 @@ void main() {
         onScan: () => scans++,
         onPickImage: () => picks++,
         onContentLoaded: () => loads++,
+        lastPaperBuilder: (_, paper, now) =>
+            Text('${paper.id} · ${now.day}/${now.month}'),
       ),
     ),
     locale: locale,
@@ -175,6 +177,14 @@ void main() {
 
     expect(find.byType(HowToButton), findsOneWidget);
     expect(find.byType(HowToCard), findsNothing);
+  });
+
+  testWidgets('shows the newest paper only', (tester) async {
+    papers.emit([savedPaperWith(id: 'p2'), savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.text('p2 · 27/12'), findsOneWidget);
+    expect(find.text('p1 · 27/12'), findsNothing);
   });
 
   testWidgets('papers that cannot be read leave the camera and the button', (

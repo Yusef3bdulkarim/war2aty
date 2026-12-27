@@ -70,6 +70,7 @@ import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
 import '../support/fakes.dart';
+import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
 import '../support/ui_audit.dart';
 import '../support/voice_fakes.dart';
@@ -91,6 +92,7 @@ void main() {
     final onboarding = FakeOnboardingRepository(seen: onboarded);
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
+    registerPaperCardsVoice();
     getIt
       ..registerFactory<LocaleCubit>(() {
         final store = FakeLocaleStore(persisted);

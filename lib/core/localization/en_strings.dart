@@ -138,6 +138,9 @@ final class EnStrings implements AppStrings {
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';
+  @override
+  String homePaperDue(int days) =>
+      days < 2 ? paperDaysLeft(days) : 'In ${paperDaysLeft(days)}';
 
   @override
   String get cameraPermissionTitle => 'Allow camera access';

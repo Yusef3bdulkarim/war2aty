@@ -308,6 +308,7 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'homeHowToTitle': (s) => s.homeHowToTitle,
   'homeHowToSubtitle': (s) => s.homeHowToSubtitle,
   'homeLastPapersLeft': (s) => s.homeLastPapersLeft(2),
+  'homePaperDue': (s) => s.homePaperDue(3),
   'paperDaysLeft': (s) => s.paperDaysLeft(3),
   'papersCount': (s) => s.papersCount(3),
   'paperListenAction': (s) => s.paperListenAction,
