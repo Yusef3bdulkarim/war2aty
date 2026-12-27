@@ -463,6 +463,7 @@ Widget _homeWithLastPaper(
         getIt<RecordPaperReading>()(id: id, outcome: outcome),
     builder: (context, player) => HomeScreen(
       onContentLoaded: launchStatus?.markFirstScreenReady,
+      cameraTileKey: launchStatus?.cameraTileKey,
       onScan: () {
         player.stopVoice();
         capture(CaptureSource.camera);

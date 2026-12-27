@@ -83,6 +83,11 @@ class WaraqtiApp extends StatelessWidget {
                       return LaunchHandOff(
                         isContentReady: () =>
                             getIt<LaunchStatus>().firstScreenReady,
+                        isLightOver: () => getIt<LaunchStatus>().isLightOver,
+                        landingTile: () =>
+                            getIt<ReminderNotificationTaps>().hasPending
+                            ? null
+                            : getIt<LaunchStatus>().cameraTileOnScreen,
                         onRevealed: () {
                           // Order matters: a notification tap that launched
                           // the app opens as soon as the launch screen is
@@ -122,7 +127,9 @@ class WaraqtiApp extends StatelessWidget {
                           supportedLocales: AppLocalizations.supportedLocales,
                           localizationsDelegates: AppLocalizations.delegates,
                           localeResolutionCallback: AppLocalizations.resolve,
-                          home: const LaunchScreen(),
+                          home: LaunchScreen(
+                            onLightOver: getIt<LaunchStatus>().markLightOver,
+                          ),
                           builder: _appBuilder(textSize, highContrast),
                         ),
                       );

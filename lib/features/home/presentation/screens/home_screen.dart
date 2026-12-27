@@ -25,6 +25,7 @@ class HomeScreen extends StatelessWidget {
     required this.onPickImage,
     required this.lastPaperBuilder,
     this.onContentLoaded,
+    this.cameraTileKey,
     super.key,
   });
 
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
   final Widget Function(BuildContext context, SavedPaper paper, DateTime now)
   lastPaperBuilder;
   final VoidCallback? onContentLoaded;
+  final Key? cameraTileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +60,11 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: _headerGapBelow),
                 BlocSelector<HomeCubit, HomeState, int?>(
                   selector: (state) => state.lastPapersLeft,
-                  builder: (context, left) =>
-                      PhotoCard(onPressed: onScan, lastPapersLeft: left),
+                  builder: (context, left) => PhotoCard(
+                    onPressed: onScan,
+                    lastPapersLeft: left,
+                    cameraTileKey: cameraTileKey,
+                  ),
                 ),
                 const SizedBox(height: _cardGap),
                 GalleryRow(onPressed: onPickImage),

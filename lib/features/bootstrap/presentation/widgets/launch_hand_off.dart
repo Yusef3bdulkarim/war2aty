@@ -1,6 +1,8 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'launch_landing.dart';
+
 /// How long the motionless launch screen waits for the first screen to report
 /// its content before revealing it anyway.
 ///
@@ -38,20 +40,18 @@ const Duration kLaunchRevealDurationReduced = Duration(milliseconds: 120);
 /// twice. From the start of the reveal the launch screen ignores touches and
 /// screen readers.
 ///
-/// **There is deliberately no minimum display time.** The plan for F28 carried
-/// a ~500 ms floor, on the reasoning that a splash appearing and vanishing too
-/// quickly reads as a glitch. That reasoning does not survive F28-T05: the
-/// native splash now draws this same frame, pixel for pixel, from ~100 ms, so
-/// there is no moment at which the launch screen *appears*. The user sees one
-/// continuous image, and a floor here would only hold it in place after the
-/// app behind it was ready. The launch is therefore as short as the work
-/// allows, which is what a floor would have been trading away.
+/// The app is mounted only once [isLightOver], so its long first frames fall
+/// after the light and never stutter it (F46). When [landingTile] knows where
+/// the camera tile is, the reveal shrinks the launch screen into it;
+/// otherwise the launch screen fades.
 class LaunchHandOff extends StatefulWidget {
   const LaunchHandOff({
     super.key,
     required this.launchScreen,
     this.app,
     this.isContentReady,
+    this.isLightOver,
+    this.landingTile,
     this.onRevealed,
   });
 
@@ -64,6 +64,10 @@ class LaunchHandOff extends StatefulWidget {
   /// Whether the app's first screen has its content. `null` means it is ready
   /// as soon as it is built.
   final bool Function()? isContentReady;
+
+  final bool Function()? isLightOver;
+
+  final Rect? Function()? landingTile;
 
   /// Called once, when the launch screen has left.
   final VoidCallback? onRevealed;
@@ -91,10 +95,16 @@ class _LaunchHandOffState extends State<LaunchHandOff>
     end: 0,
   ).animate(_curve);
 
+  final GlobalKey _launchScreenKey = GlobalKey();
+
   _Phase _phase = _Phase.launching;
 
   /// Frame time of the first frame with the app mounted, for the cap.
   Duration? _buildStartedAt;
+
+  bool _isAwaitingLight = false;
+
+  Rect? _landingTile;
 
   bool get _reducedMotion =>
       MediaQueryData.fromView(View.of(context)).disableAnimations;
@@ -103,7 +113,7 @@ class _LaunchHandOffState extends State<LaunchHandOff>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Launch can already be done by the time the hand-off first appears.
-    if (_phase == _Phase.launching && widget.app != null) _mountApp();
+    if (_phase == _Phase.launching && widget.app != null) _mountAfterLight();
   }
 
   @override
@@ -117,11 +127,28 @@ class _LaunchHandOffState extends State<LaunchHandOff>
       _reveal.reset();
       return;
     }
-    if (_phase == _Phase.launching) _mountApp();
+    if (_phase == _Phase.launching) _mountAfterLight();
   }
 
-  /// Always called from inside a build (`didChangeDependencies`,
-  /// `didUpdateWidget`), which picks up the phase it sets without `setState`.
+  void _mountAfterLight() {
+    if (widget.isLightOver?.call() ?? true) return _mountApp();
+    if (_isAwaitingLight) return;
+    _isAwaitingLight = true;
+    _onNextFrame(_awaitLight);
+  }
+
+  void _awaitLight(Duration _) {
+    if (!mounted) return;
+    if (widget.app == null || _phase != _Phase.launching) {
+      _isAwaitingLight = false;
+    } else if (widget.isLightOver?.call() ?? true) {
+      _isAwaitingLight = false;
+      setState(_mountApp);
+    } else {
+      _onNextFrame(_awaitLight);
+    }
+  }
+
   void _mountApp() {
     _phase = _Phase.building;
     _onNextFrame(_awaitContent);
@@ -141,9 +168,12 @@ class _LaunchHandOffState extends State<LaunchHandOff>
   }
 
   void _startReveal() {
+    _landingTile = _reducedMotion ? null : widget.landingTile?.call();
     _reveal.duration = _reducedMotion
         ? kLaunchRevealDurationReduced
-        : kLaunchRevealDuration;
+        : _landingTile == null
+        ? kLaunchRevealDuration
+        : kLaunchLandingDuration;
     setState(() => _phase = _Phase.revealing);
     _reveal.forward();
   }
@@ -169,6 +199,9 @@ class _LaunchHandOffState extends State<LaunchHandOff>
     _reveal.dispose();
     super.dispose();
   }
+
+  Widget get _launchScreen =>
+      KeyedSubtree(key: _launchScreenKey, child: widget.launchScreen);
 
   @override
   Widget build(BuildContext context) {
@@ -196,10 +229,13 @@ class _LaunchHandOffState extends State<LaunchHandOff>
               ignoring: revealing,
               child: ExcludeSemantics(
                 excluding: revealing,
-                child: FadeTransition(
-                  opacity: _opacity,
-                  child: widget.launchScreen,
-                ),
+                child: _landingTile == null
+                    ? FadeTransition(opacity: _opacity, child: _launchScreen)
+                    : LaunchLanding(
+                        progress: _reveal,
+                        tile: _landingTile!,
+                        launchScreen: _launchScreen,
+                      ),
               ),
             ),
           ),

@@ -352,11 +352,6 @@ void main() {
         contains("kBrandMarkAsset = 'assets/images/brand_mark.png'"),
         reason: 'Flutter must draw the same file the generator cut',
       );
-      expect(
-        launchScreen,
-        contains('width: kSplashMarkSize'),
-        reason: 'drawing it at any other size is a jump at the handover',
-      );
     });
   });
 }

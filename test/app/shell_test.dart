@@ -46,10 +46,13 @@ import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
+import 'package:war2aty/core/widgets/camera_tile.dart';
 import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
+import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
+import 'package:war2aty/features/bootstrap/presentation/widgets/launch_light.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
@@ -81,7 +84,12 @@ void main() {
   setUp(() => housekeepingRan = false);
 
   /// Boots the real app widget.
-  Future<void> pumpShell(WidgetTester tester, {String? persisted}) async {
+  Future<void> pumpShell(
+    WidgetTester tester, {
+    String? persisted,
+    bool hasReminderTap = false,
+    bool settle = true,
+  }) async {
     final usage = FakeUsageRepository();
     addTearDown(usage.dispose);
     registerPaperCardsVoice();
@@ -222,9 +230,10 @@ void main() {
       ..registerLazySingleton<GoRouter>(
         () => createAppRouter(launchStatus: getIt()),
       );
-    reduceMotion(tester);
+    if (hasReminderTap) getIt<ReminderNotificationTaps>().open('r1');
+    if (settle) reduceMotion(tester);
     await tester.pumpWidget(const WaraqtiApp());
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   TextDirection navDirection(WidgetTester tester) =>
@@ -303,6 +312,37 @@ void main() {
       }
     });
   }
+
+  Future<void> pumpUntilTealLeaves(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(kLaunchLightDuration);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  testWidgets('the launch lands on the camera tile of Home', (tester) async {
+    await pumpShell(tester, settle: false);
+    await pumpUntilTealLeaves(tester);
+
+    final landing = tester.widget<LaunchLanding>(find.byType(LaunchLanding));
+    expect(landing.tile, tester.getRect(find.byType(CameraTile)));
+
+    await tester.pumpAndSettle();
+    expect(find.byType(LaunchLanding), findsNothing);
+  });
+
+  testWidgets('a launch from a reminder fades instead of landing', (
+    tester,
+  ) async {
+    await pumpShell(tester, settle: false, hasReminderTap: true);
+    await pumpUntilTealLeaves(tester);
+
+    expect(find.byType(CameraTile), findsOneWidget);
+    expect(find.byType(LaunchLanding), findsNothing);
+    getIt<ReminderNotificationTaps>().take();
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('a first launch opens Home, with no page before it', (
     tester,

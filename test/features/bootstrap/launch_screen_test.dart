@@ -12,6 +12,7 @@ import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart'
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/screens/launch_screen.dart';
+import 'package:war2aty/features/bootstrap/presentation/widgets/launch_light.dart';
 
 import '../../support/pump_app.dart';
 import '../../support/ui_audit.dart';
@@ -31,6 +32,7 @@ void main() {
     required List<BootstrapStep> steps,
     Locale locale = const Locale('ar'),
     TextScaler? textScaler,
+    VoidCallback? onLightOver,
   }) async {
     final cubit = BootstrapCubit(InitializeApp(steps));
     addTearDown(cubit.close);
@@ -39,7 +41,7 @@ void main() {
       tester,
       BlocProvider<BootstrapCubit>.value(
         value: cubit,
-        child: const LaunchScreen(),
+        child: LaunchScreen(onLightOver: onLightOver),
       ),
       locale: locale,
       textScaler: textScaler,
@@ -90,14 +92,18 @@ void main() {
     );
   });
 
+  Finder marks() => find.image(const AssetImage(kBrandMarkAsset));
+  double opacityOf(WidgetTester tester, Finder mark) =>
+      tester.widget<Image>(mark).opacity!.value;
+
   testWidgets('draws the mark at the size the native splash drew it', (
     tester,
   ) async {
     await pumpLaunch(tester, steps: const []);
-    await tester.pump();
 
-    final mark = find.image(const AssetImage(kBrandMarkAsset));
+    final mark = marks();
     expect(mark, findsOneWidget);
+    expect(opacityOf(tester, mark), kUnlitMarkOpacity);
     expect(
       tester.getSize(mark),
       const Size(kSplashMarkSize, kSplashMarkSize),
@@ -111,29 +117,41 @@ void main() {
     tester,
   ) async {
     await pumpLaunch(tester, steps: const []);
-    await tester.pump();
 
     final screen = tester.getRect(find.byType(Scaffold));
-    expect(
-      tester.getCenter(find.image(const AssetImage(kBrandMarkAsset))),
-      screen.center,
-    );
+    expect(tester.getCenter(marks()), screen.center);
   });
 
-  testWidgets('nothing on the launch frame moves, ever', (tester) async {
-    await pumpLaunch(tester, steps: const []);
-    await tester.pump();
-    // Well past any entrance the old splash would have been playing.
+  testWidgets('the light spreads until the whole mark is lit, once', (
+    tester,
+  ) async {
+    var lit = 0;
+    await pumpLaunch(tester, steps: const [], onLightOver: () => lit++);
+
+    await tester.pump(kLaunchLightDuration ~/ 3);
+    expect(find.byType(ShaderMask), findsOneWidget);
+    expect(lit, 0);
+
+    await tester.pump(kLaunchLightDuration);
     await tester.pump(const Duration(seconds: 5));
 
-    expect(
-      tester.binding.transientCallbackCount,
-      0,
-      reason:
-          'a still screen is the design (F28 decision 1). The old splash ran '
-          'a 1.8 s entrance and then breathed forever, and that entrance was '
-          'most of the ~775 ms before the mark was solid (F27-T18, D-2)',
-    );
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(opacityOf(tester, marks().last), 1);
+    expect(lit, 1);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('under reduced motion the mark is lit from the start', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    var lit = 0;
+    await pumpLaunch(tester, steps: const [], onLightOver: () => lit++);
+
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(opacityOf(tester, marks().last), 1);
+    expect(lit, 1);
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
   testWidgets('carries no text while launching', (tester) async {

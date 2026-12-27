@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/camera_tile.dart';
 import '../../../../core/widgets/clock_chip.dart';
 import 'home_card.dart';
 import 'letter_sheet.dart';
@@ -21,21 +21,20 @@ const double _frameHeight = 220;
 const double _frameArm = 26;
 const double _frameRadius = 12;
 const double _frameStroke = 4;
-const double _cameraSize = 112;
-const double _cameraRadius = 34;
 const double _cameraRim = 6;
 const double _cameraOverDesk = 62;
-const double _cameraIcon = 58;
 
 class PhotoCard extends StatelessWidget {
   const PhotoCard({
     required this.onPressed,
     required this.lastPapersLeft,
+    this.cameraTileKey,
     super.key,
   });
 
   final VoidCallback onPressed;
   final int? lastPapersLeft;
+  final Key? cameraTileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +69,7 @@ class PhotoCard extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const _CameraTile(),
+                  _RimmedCameraTile(cameraTileKey),
                   const SizedBox(height: 2),
                   Text(
                     strings.homeScanTitle,
@@ -140,8 +139,10 @@ class _Desk extends StatelessWidget {
   }
 }
 
-class _CameraTile extends StatelessWidget {
-  const _CameraTile();
+class _RimmedCameraTile extends StatelessWidget {
+  const _RimmedCameraTile(this.tileKey);
+
+  final Key? tileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -150,25 +151,11 @@ class _CameraTile extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(_cameraRadius + _cameraRim),
+        borderRadius: BorderRadius.circular(kCameraTileRadius + _cameraRim),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_cameraRim),
-        child: Container(
-          width: _cameraSize,
-          height: _cameraSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.brandPrimary,
-            borderRadius: BorderRadius.circular(_cameraRadius),
-          ),
-          child: StrokeIcon(
-            StrokeGlyph.camera,
-            color: colors.onBrand,
-            size: _cameraIcon,
-            strokeWidth: 1.7,
-          ),
-        ),
+        child: CameraTile(key: tileKey),
       ),
     );
   }

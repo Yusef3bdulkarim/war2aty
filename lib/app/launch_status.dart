@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// The two facts the end of the launch turns on (F28-T07).
 ///
@@ -13,11 +14,11 @@ import 'package:flutter/foundation.dart';
 /// not the fact being reported.
 final class LaunchStatus {
   bool _firstScreenReady = false;
+  bool _isLightOver = false;
   final ValueNotifier<bool> _handedOff = ValueNotifier(false);
 
   /// Whether the screen the app opens on has the content it opens with: Home
-  /// once each of its sections has loaded, a static first-run page as soon as
-  /// it is built.
+  /// once each of its sections has loaded.
   ///
   /// The hand-off waits for this so the launch screen never lifts on a
   /// half-drawn Home. It is a plain flag rather than a listenable because the
@@ -26,6 +27,20 @@ final class LaunchStatus {
 
   /// Called by the first screen. Only sets a flag — safe to call from a build.
   void markFirstScreenReady() => _firstScreenReady = true;
+
+  bool get isLightOver => _isLightOver;
+
+  void markLightOver() => _isLightOver = true;
+
+  final GlobalKey cameraTileKey = GlobalKey();
+
+  Rect? get cameraTileOnScreen {
+    final context = cameraTileKey.currentContext;
+    if (context == null || !TickerMode.valuesOf(context).enabled) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
 
   /// Whether the launch screen has finished fading off the app.
   ///

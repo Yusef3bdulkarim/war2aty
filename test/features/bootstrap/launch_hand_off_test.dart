@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/features/bootstrap/presentation/widgets/launch_hand_off.dart';
+import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
+
+import '../../support/pump_app.dart';
 
 /// F28-T07. These cover the two defects the hand-off exists to prevent, not
 /// the shape of the code that prevents them:
@@ -18,10 +22,14 @@ void main() {
 
   var contentReady = false;
   var revealed = 0;
+  var lightOver = true;
+  Rect? landingTile;
 
   setUp(() {
     contentReady = false;
     revealed = 0;
+    lightOver = true;
+    landingTile = null;
   });
 
   /// Pumps the hand-off with [app] (null until launch is done).
@@ -43,6 +51,8 @@ void main() {
             ),
             app: app,
             isContentReady: withContentGate ? () => contentReady : null,
+            isLightOver: () => lightOver,
+            landingTile: () => landingTile,
             onRevealed: () => revealed++,
           ),
         ),
@@ -264,5 +274,74 @@ void main() {
           'With the planned floor it would still have been fully opaque here, '
           'and for another 200 ms after that',
     );
+  });
+
+  testWidgets('mounts the app only when the light is over', (tester) async {
+    contentReady = true;
+    lightOver = false;
+    await pumpHandOff(tester, app: theApp());
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(appKey), findsNothing);
+
+    lightOver = true;
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(appKey), findsOneWidget);
+
+    await finishReveal(tester);
+    expect(revealed, 1);
+  });
+
+  testWidgets('the teal shrinks onto the camera tile, then leaves', (
+    tester,
+  ) async {
+    contentReady = true;
+    landingTile = const Rect.fromLTWH(300, 200, 112, 112);
+    await pumpHandOff(tester, app: theApp());
+    await tester.pump();
+    await tester.pump();
+
+    Path clip() {
+      final box = tester.renderObject<RenderClipPath>(find.byType(ClipPath));
+      return box.clipper!.getClip(box.size);
+    }
+
+    expect(clip().getBounds(), Offset.zero & const Size(800, 600));
+
+    await tester.pump(kLaunchLandingDuration - const Duration(milliseconds: 1));
+    final landed = clip().getBounds();
+    expect(landed.left, closeTo(landingTile!.left, 1));
+    expect(landed.top, closeTo(landingTile!.top, 1));
+    expect(landed.width, closeTo(landingTile!.width, 1));
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(launchKey), findsNothing);
+    expect(revealed, 1);
+  });
+
+  testWidgets('without a camera tile on screen the teal fades', (tester) async {
+    contentReady = true;
+    await pumpHandOff(tester, app: theApp());
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(kLaunchRevealDuration ~/ 2);
+
+    expect(find.byType(LaunchLanding), findsNothing);
+    expect(launchOpacity(tester), lessThan(1));
+  });
+
+  testWidgets('under reduced motion the teal fades even over the tile', (
+    tester,
+  ) async {
+    contentReady = true;
+    landingTile = const Rect.fromLTWH(300, 200, 112, 112);
+    reduceMotion(tester);
+    await pumpHandOff(tester, app: theApp(), reducedMotion: true);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(LaunchLanding), findsNothing);
+    await finishReveal(tester);
+    expect(revealed, 1);
   });
 }
