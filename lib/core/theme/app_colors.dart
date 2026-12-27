@@ -15,6 +15,7 @@ final class AppColors {
     required this.textSecondary,
     required this.textMuted,
     required this.bgBase,
+    required this.photoDesk,
     required this.surface,
     required this.surfaceAlt,
     required this.card,
@@ -64,6 +65,7 @@ final class AppColors {
   final Color textMuted;
 
   final Color bgBase;
+  final Color photoDesk;
   final Color surface;
   final Color surfaceAlt;
 
@@ -154,6 +156,7 @@ final class AppColors {
     textSecondary: Color(0xFF5A686E),
     textMuted: Color(0xFF8A969B),
     bgBase: Color(0xFFE9E6DF),
+    photoDesk: Color(0xFFE9E6DF),
     surface: Color(0xFFF5F4EF),
     surfaceAlt: Color(0xFFF2EFE8),
     card: Color(0xFFFFFFFF),
@@ -211,6 +214,7 @@ final class AppColors {
     textSecondary: Color(0xFF2E3A3F),
     textMuted: Color(0xFF465257),
     bgBase: Color(0xFFFFFFFF),
+    photoDesk: Color(0xFFC9D0D3),
     surface: Color(0xFFF5F4EF),
     surfaceAlt: Color(0xFFECE9E1),
     card: Color(0xFFFFFFFF),

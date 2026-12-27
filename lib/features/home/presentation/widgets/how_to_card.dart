@@ -77,7 +77,7 @@ class _Picture extends StatelessWidget {
       child: Container(
         width: _pictureSize.width,
         height: _pictureSize.height,
-        color: colors.bgBase,
+        color: colors.photoDesk,
         child: Stack(
           alignment: Alignment.center,
           children: [

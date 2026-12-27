@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/theme/app_colors.dart';
 import 'package:war2aty/core/theme/app_typography.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/widgets/clock_chip.dart';
@@ -87,6 +88,23 @@ void main() {
     usage.emit(usageWith(limit: 5, remaining: 2));
     return pumpHome(tester, locale: locale, textScaler: scaler);
   });
+
+  auditScreenLayout(
+    'HomeScreen, on a very small phone',
+    (tester, locale, scaler) =>
+        pumpHome(tester, locale: locale, textScaler: scaler),
+    size: const Size(320, 568),
+  );
+
+  for (final (name, colors) in [
+    ('the normal', AppColors.light),
+    ('the high contrast', AppColors.highContrast),
+  ]) {
+    test('the letter stands out from its desk in $name palette', () {
+      expect(colors.photoDesk, isNot(colors.card));
+      expect(colors.photoDesk, isNot(colors.surface));
+    });
+  }
 
   testWidgets('the title is as large as the titles of the other tabs', (
     tester,

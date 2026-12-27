@@ -112,7 +112,7 @@ class _Desk extends StatelessWidget {
     final colors = AppColors.of(context);
 
     return ColoredBox(
-      color: colors.bgBase,
+      color: colors.photoDesk,
       child: ClipRect(
         child: Stack(
           children: [
