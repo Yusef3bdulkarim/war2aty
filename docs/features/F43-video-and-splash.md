@@ -1,6 +1,6 @@
 # F43 · The video, the «؟» clips and the splash
 
-- **Status:** direction agreed in words with the owner on 2026-12-27. The storyboard (T01) comes next; no code before the owner approves it.
+- **Status:** paused on 2026-12-27 by the owner. The design of Home and of the splash comes first (F46), then F45, then this feature. A draft of T01 is in `docs/design/F43-storyboard.html`: scenes 1 and 8 are drawn, the other eight wait for screenshots of the new screens.
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (Home, مستنداتي), F42 (the voices and the line generator). Scene 8 shows F45, see D4.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
@@ -109,6 +109,6 @@ One PR into `develop`, after the device pass.
 
 ### Phase 4: the splash and the close
 
-- [ ] **T12** The splash (D3), continuing from Android 12's own icon screen without a jump. Launch time and late frames measured before and after.
+- [ ] **T12** Moved to F46: the owner rejected the four splash frames of the draft and wants a new design. What was here: the splash (D3), continuing from Android 12's own icon screen without a jump. Launch time and late frames measured before and after.
 - [ ] **T13** The full gate, then a review of the whole branch. The APK size before and after is written here.
 - [ ] **T14** The device pass on the RMX2001: a first launch, an update over a build that has seen the old page, Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
