@@ -123,13 +123,18 @@ export function statesUnprintedTime(
   );
 }
 
-export function withTimeWordedAs(text: string, time: string, words: string): string {
+export function withTimeReworded(
+  text: string,
+  time: string,
+  reword: (written: string) => string,
+): string {
   const wanted = minutesOfDay(time);
   return printedClocks(text)
     .filter((clock) => clock.marker !== null || clock.hour > 12)
     .filter((clock) => hourOnDayClock(clock) * 60 + clock.minute === wanted)
     .reduceRight(
-      (reworded, { start, end }) => reworded.slice(0, start) + words + reworded.slice(end),
+      (reworded, { start, end }) =>
+        reworded.slice(0, start) + reword(text.slice(start, end)) + reworded.slice(end),
       text,
     );
 }

@@ -334,8 +334,8 @@ Deno.test("the end of a printed time range keeps the date text as written", () =
 for (
   const [written, spoken] of [
     ["الاجتماع ٢٠ نوفمبر الساعة ٤ مساءً", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
-    ["الاجتماع ٢٠ نوفمبر الساعة 4:00 م", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
-    ["الاجتماع ٢٠ نوفمبر الساعة 16:00", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر"],
+    ["الاجتماع ٢٠ نوفمبر الساعة 4:00 م", "الاجتماع ٢٠ نوفمبر الساعة 4 العصر"],
+    ["الاجتماع ٢٠ نوفمبر الساعة 16:00", "الاجتماع ٢٠ نوفمبر الساعة 4 العصر"],
     ["الاجتماع ٢٠ نوفمبر ٤ مساءًا في المدرسة", "الاجتماع ٢٠ نوفمبر الساعة ٤ العصر في المدرسة"],
     ["الاجتماع 20/11/2026 الساعة ٤ مساءً.", "الاجتماع 20/11/2026 الساعة ٤ العصر."],
   ]
@@ -349,6 +349,33 @@ for (
     assertEquals(report.dateTextsRebuilt, 0);
   });
 }
+
+Deno.test("every card the voice reads says the hour in the words of the date card", () => {
+  const { explanation } = ground(
+    {
+      explain: ["المدرسة عاملة اجتماع الساعة 4:00 مساءً."],
+      todo: { required: true, text: "روح الاجتماع الساعة 4:00 مساءً في المكتبة." },
+      date: { date: "2026-11-20", time: "16:00", text: "الاجتماع ٢٠ نوفمبر" },
+      caution: { text: "الباب بيتقفل الساعة ٤ مساءً." },
+    },
+    "اجتماع 20/11/2026 الساعة 4:00 مساءً",
+  );
+  assertEquals(explanation.explain, ["المدرسة عاملة اجتماع الساعة 4 العصر."]);
+  assertEquals(explanation.todo.text, "روح الاجتماع الساعة 4 العصر في المكتبة.");
+  assertEquals(explanation.caution?.text, "الباب بيتقفل الساعة ٤ العصر.");
+});
+
+Deno.test("with no hour on the date card the paper's own words stay", () => {
+  const text = "روح الاجتماع الساعة 4:00 مساءً.";
+  const { explanation } = ground(
+    {
+      todo: { required: true, text },
+      date: { date: "2026-11-20", time: null, text: "الاجتماع ٢٠ نوفمبر" },
+    },
+    "اجتماع 20/11/2026 الساعة 4:00 مساءً",
+  );
+  assertEquals(explanation.todo.text, text);
+});
 
 Deno.test("only the hour of the card is reworded, not the end of its range", () => {
   const { explanation } = ground(

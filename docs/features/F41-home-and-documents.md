@@ -258,9 +258,10 @@ At the owner's request the table was walked from the computer on the RMX2001: ei
 
 The first two points left open above, as three fixes. Each has a test that failed first.
 
-1. **The voice says the hour in the card's words.** `explain-grounding.ts` rewords the hour of `date.text` that equals the grounded `time`: «الساعة ٤ مساءً» becomes «الساعة ٤ العصر». The rest of the paper's sentence stays.
+1. **The voice says the hour in the card's words.** `explain-grounding.ts` rewords every hour that equals the grounded `time`: «الساعة ٤ مساءً» becomes «الساعة ٤ العصر». The rest of the sentence stays, and so does the script of its digits.
+   - **Found on the phone:** the first version (staging v7) changed only `date.text`. On a real run the date text had no hour at all, while «أعمل إيه؟» showed and said «الساعة 4:00 مساءً» above a date card that said «العصر». The rule now covers `explain`, `todo`, `date` and `caution`.
    - Only an hour with a part of the day beside it, or one written the 24-hour way, is reworded. «الساعة ٤ بعد صلاة العصر» stays, or it would say العصر twice. The end of a range stays too, because the card does not show it.
-   - A sentence in `explain` that repeats the date text is matched against the wording before the change as well, or the voice would say it twice.
+   - The rewording runs before the repeats are removed, so a sentence that two cards share still matches.
    - An hour written in letters («الساعة الرابعة مساءً») is not reworded.
    - Papers explained before the deploy keep their old text and their saved voice.
 2. **A photo chosen while Android had closed the app is not lost.** The first deferred launch step calls `retrieveLostData` and opens the crop screen on that photo. Leaving the crop screen lands on Home, since the picker is not under it any more.
