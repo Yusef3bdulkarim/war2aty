@@ -466,11 +466,13 @@ final class FakeCameraService implements CameraService {
 final class FakeImagePickerService implements ImagePickerService {
   FakeImagePickerService({
     this.photo = const CapturedPhoto('/tmp/picked.jpg'),
+    this.lostPhoto,
     this.cancelled = false,
     this.fails = false,
   });
 
   final CapturedPhoto photo;
+  CapturedPhoto? lostPhoto;
   bool cancelled;
   bool fails;
 
@@ -487,6 +489,14 @@ final class FakeImagePickerService implements ImagePickerService {
     if (gate != null) await gate.future;
     if (fails) return const Err(GalleryAccessFailure());
     return Ok(cancelled ? null : photo);
+  }
+
+  @override
+  Future<Result<CapturedPhoto?, AppFailure>> takePhotoLostWithTheApp() async {
+    if (fails) return const Err(GalleryAccessFailure());
+    final photo = lostPhoto;
+    lostPhoto = null;
+    return Ok(photo);
   }
 }
 

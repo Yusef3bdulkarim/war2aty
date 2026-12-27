@@ -488,6 +488,7 @@ Future<AppHarness> bootApp(
   bool analysisEnabled = true,
   bool explainEnabled = true,
   bool seenOnboarding = true,
+  bool photoLostWithTheApp = false,
   DateTime? deadline,
 }) async {
   reduceMotion(tester);
@@ -540,7 +541,10 @@ Future<AppHarness> bootApp(
     explainBody: journeyExplainBody(deadline: paperDeadline),
   );
   final camera = FakeCameraService(photo: CapturedPhoto(photo.path));
-  final picker = FakeImagePickerService(photo: CapturedPhoto(photo.path));
+  final picker = FakeImagePickerService(
+    photo: CapturedPhoto(photo.path),
+    lostPhoto: photoLostWithTheApp ? CapturedPhoto(photo.path) : null,
+  );
   final permissionService = FakePermissionService(outcome: permissions);
   final connectivityService = FakeConnectivityService(connected: connected);
   final notifications = FakeLocalNotificationsPort();

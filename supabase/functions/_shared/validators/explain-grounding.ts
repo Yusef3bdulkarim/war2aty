@@ -62,7 +62,7 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
-import { isTimePrinted, statesUnprintedTime } from "./printed-clock.ts";
+import { isTimePrinted, statesUnprintedTime, withTimeReworded } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
 /** §33.6: `partial` is the server's word, so the grounded status is wider than the model's. */
@@ -283,6 +283,13 @@ function spokenTime(time: string): string {
   return `الساعة ${arabicIndicDigits(clock)} ${partOfDay(hour)}`;
 }
 
+function withHourOfTheDateCard(text: string, time: string): string {
+  return withTimeReworded(text, time, (written) => {
+    const words = spokenTime(time);
+    return /\d/.test(written) ? normaliseDigits(words) : words;
+  });
+}
+
 function rebuiltDateText(label: string, isoDate: string, time: string | null): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   const spokenDate = `${arabicIndicDigits(String(day))} ${MONTH_NAMES[month - 1]} ${
@@ -411,6 +418,15 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
 
   let caution = model.caution === null ? null : { text: clean(model.caution.text) };
   if (caution !== null && caution.text.length === 0) caution = null;
+
+  const cardTime = date?.time ?? null;
+  if (cardTime !== null) {
+    const reworded = (text: string) => withHourOfTheDateCard(text, cardTime);
+    explain = explain.map(reworded);
+    todo = { ...todo, text: reworded(todo.text) };
+    if (date !== null) date = { ...date, text: reworded(date.text) };
+    if (caution !== null) caution = { text: reworded(caution.text) };
+  }
 
   let contact = model.contact;
   if (contact !== null) {

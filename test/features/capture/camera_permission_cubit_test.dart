@@ -190,6 +190,51 @@ void main() {
       expect(cubit.state, const CameraPermissionGranted());
     });
 
+    group('when only a request can tell that the camera is blocked', () {
+      late FakeCameraPermissionRepository repository;
+      late CameraPermissionCubit cubit;
+
+      setUp(() async {
+        repository = FakeCameraPermissionRepository(
+          status: PermissionOutcome.denied,
+          afterRequest: PermissionOutcome.permanentlyDenied,
+        );
+        cubit = cubitFor(repository);
+        await cubit.refresh();
+        await cubit.allow();
+        repository.status = PermissionOutcome.denied;
+      });
+
+      tearDown(() => cubit.close());
+
+      test('the resume after the request keeps the way to settings', () async {
+        await cubit.refresh();
+
+        expect(cubit.state, const CameraPermissionBlocked());
+      });
+
+      test('the next tap opens settings', () async {
+        await cubit.refresh();
+        await cubit.allow();
+
+        expect(repository.openSettingsCount, 1);
+      });
+
+      test('coming back from settings offers the prompt again', () async {
+        await cubit.allow();
+        await cubit.refresh();
+
+        expect(cubit.state, const CameraPermissionDenied());
+      });
+
+      test('a grant is still picked up', () async {
+        repository.status = PermissionOutcome.granted;
+        await cubit.refresh();
+
+        expect(cubit.state, const CameraPermissionGranted());
+      });
+    });
+
     test('a second tap does not fire a second prompt', () async {
       final repository = FakeCameraPermissionRepository(
         status: PermissionOutcome.denied,

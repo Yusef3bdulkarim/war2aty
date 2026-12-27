@@ -1129,6 +1129,12 @@ the v2 pipeline uses.
 - The reading itself is **never returned**. It exists only inside the request,
   to ground these values. There is no `ocr_text` field, by design, and nothing
   in the response may be derived verbatim from it beyond grounded values.
+- In `explain`, `todo.text`, `date.text` and `caution.text`, an hour that equals
+  the grounded `date.time` is said in the words the app draws on the ميعاد card:
+  الصبح, الضهر, العصر or بالليل. So «الساعة ٤ مساءً» leaves the server as
+  «الساعة ٤ العصر», and the voice and the card agree. The digits keep the script
+  they were written in. An hour with no part of the day beside it, and any other
+  hour (the end of a range), stays as written.
 
 ### §33.5 · No repetition
 
