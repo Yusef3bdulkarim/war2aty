@@ -141,6 +141,7 @@ import '../../features/capture/data/services/image_package_cropper.dart';
 import '../../features/capture/data/services/image_package_downscaler.dart';
 import '../../features/capture/data/services/image_package_rotator.dart';
 import '../../features/capture/data/services/io_capture_file_cleanup.dart';
+import '../../features/capture/data/services/method_channel_shared_image_service.dart';
 import '../../features/capture/data/services/platform_camera_service.dart';
 import '../../features/capture/data/services/system_image_picker_service.dart';
 import '../../features/capture/domain/entities/captured_photo.dart';
@@ -150,6 +151,7 @@ import '../../features/capture/domain/services/image_cropper.dart';
 import '../../features/capture/domain/services/image_downscaler.dart';
 import '../../features/capture/domain/services/image_picker_service.dart';
 import '../../features/capture/domain/services/image_rotator.dart';
+import '../../features/capture/domain/services/shared_image_service.dart';
 import '../../features/capture/domain/usecases/capture_photo.dart';
 import '../../features/capture/domain/usecases/check_capture_readiness.dart';
 import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -161,6 +163,7 @@ import '../../features/capture/domain/usecases/get_camera_permission.dart';
 import '../../features/capture/domain/usecases/initialize_camera.dart';
 import '../../features/capture/domain/usecases/open_permission_settings.dart';
 import '../../features/capture/domain/usecases/pick_image_from_gallery.dart';
+import '../../features/capture/domain/usecases/receive_shared_image.dart';
 import '../../features/capture/domain/usecases/recover_lost_photo.dart';
 import '../../features/capture/domain/usecases/request_camera_permission.dart';
 import '../../features/capture/domain/usecases/rotate_image.dart';
@@ -210,6 +213,7 @@ import '../../features/voice/domain/usecases/synthesize_page.dart';
 import '../launch_status.dart';
 import '../notifications/reminder_notification_taps.dart';
 import '../router/app_router.dart';
+import '../share/shared_image_opener.dart';
 
 /// Global service locator.
 final GetIt getIt = GetIt.instance;
@@ -465,6 +469,11 @@ List<BootstrapStep> _buildLaunchSteps() {
       _findPhotoLostWithTheApp,
       critical: false,
     ),
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _noticeSharedImage,
+      critical: false,
+    ),
   ];
 }
 
@@ -522,6 +531,16 @@ Future<Result<void, AppFailure>> _findPhotoLostWithTheApp() async {
   final photo = result.valueOrNull;
   if (photo != null) getIt<LaunchStatus>().holdRecoveredPhoto(photo.path);
   return result.map<void>((_) {});
+}
+
+Future<Result<void, AppFailure>> _noticeSharedImage() async {
+  if (!await getIt<SharedImageService>().isImageWaiting()) {
+    return const Ok(null);
+  }
+  final launch = getIt<LaunchStatus>()..expectSharedImage();
+  final recovered = launch.takeRecoveredPhoto();
+  if (recovered != null) await getIt<CleanupCaptureFiles>()([recovered]);
+  return const Ok(null);
 }
 
 Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
@@ -583,6 +602,12 @@ void _registerCapture() {
     ..registerLazySingleton<ImagePickerService>(SystemImagePickerService.new)
     ..registerFactory<PickImageFromGallery>(() => PickImageFromGallery(getIt()))
     ..registerFactory<RecoverLostPhoto>(() => RecoverLostPhoto(getIt()))
+    ..registerLazySingleton<SharedImageService>(
+      MethodChannelSharedImageService.new,
+    )
+    ..registerFactory<ReceiveSharedImage>(
+      () => ReceiveSharedImage(getIt(), getIt()),
+    )
     ..registerFactory<GalleryPickerCubit>(
       () => GalleryPickerCubit(pickImageFromGallery: getIt()),
     )
@@ -996,5 +1021,15 @@ void _registerRouting() {
     ..registerLazySingleton<LaunchStatus>(LaunchStatus.new)
     ..registerLazySingleton<GoRouter>(
       () => createAppRouter(launchStatus: getIt()),
+    )
+    ..registerLazySingleton<SharedImageOpener>(
+      () => SharedImageOpener(
+        service: getIt(),
+        receiveSharedImage: getIt(),
+        checkCaptureReadiness: getIt(),
+        cleanupFiles: getIt(),
+        router: getIt(),
+      ),
+      dispose: (opener) => opener.dispose(),
     );
 }

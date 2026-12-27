@@ -21,6 +21,7 @@ import 'di/service_locator.dart';
 import 'launch_status.dart';
 import 'notifications/reminder_notification_opener.dart';
 import 'notifications/reminder_notification_taps.dart';
+import 'share/shared_image_opener.dart';
 
 /// Root widget.
 ///
@@ -85,7 +86,8 @@ class WaraqtiApp extends StatelessWidget {
                             getIt<LaunchStatus>().firstScreenReady,
                         landingTile: () =>
                             getIt<ReminderNotificationTaps>().hasPending ||
-                                getIt<LaunchStatus>().hasRecoveredPhoto
+                                getIt<LaunchStatus>().hasRecoveredPhoto ||
+                                getIt<LaunchStatus>().opensSharedImage
                             ? null
                             : getIt<LaunchStatus>().cameraTileOnScreen,
                         onRevealed: () {
@@ -94,6 +96,7 @@ class WaraqtiApp extends StatelessWidget {
                           // gone, before the housekeeping it no longer waits
                           // for.
                           getIt<LaunchStatus>().markHandedOff();
+                          getIt<SharedImageOpener>().start();
                           context.read<BootstrapCubit>().finishLaunch();
                         },
                         app: bootstrapState is BootstrapSuccess

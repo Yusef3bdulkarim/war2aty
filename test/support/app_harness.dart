@@ -77,6 +77,7 @@ import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
 import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
+import 'package:war2aty/features/capture/domain/services/shared_image_service.dart';
 import 'package:war2aty/features/capture/domain/usecases/capture_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/dispose_camera.dart';
 import 'package:war2aty/features/capture/domain/usecases/focus_camera.dart';
@@ -374,6 +375,7 @@ final class AppHarness {
     required this.sessions,
     required this.database,
     required this.photoPath,
+    required this.sharedImages,
     required this.deadline,
   });
 
@@ -387,6 +389,7 @@ final class AppHarness {
   final FakeTextToSpeechService tts;
   final FakePaperImageStore paperImages;
   final FakeCaptureFileCleanup cleanup;
+  final FakeSharedImageService sharedImages;
   final FakeFixedLinePlayer fixedLines;
   final VoicePlaybackRig voice;
   final TempAnalysisSessionStorage sessions;
@@ -487,6 +490,7 @@ Future<AppHarness> bootApp(
   bool analysisEnabled = true,
   bool explainEnabled = true,
   bool photoLostWithTheApp = false,
+  bool openedByShare = false,
   bool stopsAtFirstFrame = false,
   DateTime? deadline,
 }) async {
@@ -544,6 +548,8 @@ Future<AppHarness> bootApp(
     photo: CapturedPhoto(photo.path),
     lostPhoto: photoLostWithTheApp ? CapturedPhoto(photo.path) : null,
   );
+  final sharedImages = FakeSharedImageService();
+  if (openedByShare) sharedImages.hold(CapturedPhoto(photo.path));
   final permissionService = FakePermissionService(outcome: permissions);
   final connectivityService = FakeConnectivityService(connected: connected);
   final notifications = FakeLocalNotificationsPort();
@@ -569,6 +575,7 @@ Future<AppHarness> bootApp(
     ..registerLazySingleton<LocalNotificationsPort>(() => notifications)
     ..registerLazySingleton<TextToSpeechService>(() => tts)
     ..registerLazySingleton<ImagePickerService>(() => picker)
+    ..registerLazySingleton<SharedImageService>(() => sharedImages)
     ..registerLazySingleton<ImageRotator>(FakeImageRotator.new)
     ..registerLazySingleton<ImageDownscaler>(
       () => FakeImageDownscaler(output: CapturedPhoto(photo.path)),
@@ -627,6 +634,7 @@ Future<AppHarness> bootApp(
     sessions: sessions,
     database: database,
     photoPath: photo.path,
+    sharedImages: sharedImages,
     deadline: paperDeadline,
   );
 }

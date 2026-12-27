@@ -4,7 +4,7 @@
 - **Branch:** `feature/share-from-whatsapp`, cut from `develop` at `27f732f` (the PR #50 merge).
 - **Depends on:** F39 (Crop and the waiting screen), F46 (the splash).
 - **Order after it:** F43 (the video), then F44 (the release).
-- **Progress:** 5 / 9
+- **Progress:** 7 / 9
 
 ## Why this feature exists
 
@@ -70,8 +70,8 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 ### Phase 2: from the door to Crop
 
 - [x] **T03** `SharedImageService` in the capture feature: the interface in domain, the method channel in data, errors turned into `AppFailure`, and nothing on iOS. A test holds the channel name equal on both sides, as with the voice channel.
-- [ ] **T04** The opener: a shared image waits for the splash to end, then Home, then Crop (D2, D7, D8). The splash fades. A voice that is playing stops. Journey tests cover the app closed, open, and on each of camera, Crop, waiting and result.
-- [ ] **T05** No internet, or the service off (D11): the failure page keeps the image, «جرّب تاني» checks again and opens Crop, and leaving deletes the copy. D9 uses the same page. Back on Crop follows D12.
+- [x] **T04** The opener: a shared image waits for the splash to end, then Home, then Crop (D2, D7, D8). The splash fades. A voice that is playing stops. Journey tests cover the app closed, open, and on each of camera, Crop, waiting and result. *(`SharedImageOpener` in `lib/app/share`. If a photo was recovered at the same launch, the share wins and the recovered file is deleted.)*
+- [x] **T05** No internet, or the service off (D11): the failure page keeps the image, «جرّب تاني» checks again and opens Crop, and leaving deletes the copy. D9 uses the same page. Back on Crop follows D12. *(Back on the failure page goes to Home, like its own button; only Back on Crop returns to WhatsApp. Found on the way: `PaperFailureScreen` asked to go Home a second time while it was already leaving, whenever it had been pushed over Home. Fixed there, for every failure page.)*
 - [x] **T06** A second paper while one is being read (D10, finding 2). The first test reproduces today's bug: two photos, and the first paper's result opens for the second. *(`PaperExplainRunner.start` queues a new photo behind the one being read, and joins only when it is the same photo. If the first fails, the second is still read, and nobody is told about the first.)*
 - [x] **T07** No EXIF leaves the phone (finding 4), for shared, gallery and camera photos alike. An image that carries none is not re-encoded, and a photo taken sideways still comes out upright. The first test reproduces the leak. *(Confirmed: GPS survived every step before this. `ImagePackageDownscaler` now writes a clean JPEG whenever the file carries EXIF, XMP, comments or PNG text, so it is also not in the saved copy. A format that is neither JPEG nor PNG is written as JPEG too, instead of being sent under the wrong name.)*
 
