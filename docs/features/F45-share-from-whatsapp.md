@@ -4,7 +4,7 @@
 - **Branch:** `feature/share-from-whatsapp`, cut from `develop` at `27f732f` (the PR #50 merge).
 - **Depends on:** F39 (Crop and the waiting screen), F46 (the splash).
 - **Order after it:** F43 (the video), then F44 (the release).
-- **Progress:** 0 / 9
+- **Progress:** 1 / 9
 
 ## Why this feature exists
 
@@ -64,8 +64,8 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 
 ### Phase 1: the door
 
-- [ ] **T01** `ShareReceiverActivity` and its `ACTION_SEND` + `image/*` filter; it passes the share to the one `MainActivity` and closes. A manifest test guards it: images only, one at a time, and no new permission. *Done when:* on the phone, sharing with the app closed, open, on the camera and in the gallery picker always leaves **one** `MainActivity` that can read the image. The look of the sheet is captured for D13. **First, because everything else depends on it.**
-- [ ] **T02** The image is copied into a private cache folder off the main thread: JPEG and PNG as they are, anything else Android can open converted to JPEG. Refused: addresses that are not `content://`, the app's own addresses, and files over 30 MB. A share replayed from the recent apps is ignored. The folder is emptied when a new share arrives and at a launch without one.
+- [x] **T01** `ShareReceiverActivity` and its `ACTION_SEND` + `image/*` filter; it passes the share to the one `MainActivity` and closes. A manifest test guards it: images only, one at a time, and no new permission. *Done when:* on the phone, sharing with the app closed, open, on the camera and in the gallery picker always leaves **one** `MainActivity` that can read the image. The look of the sheet is captured for D13. **First, because everything else depends on it.** *(Shared from the gallery of the RMX2001 with the app closed, on Home, in the gallery picker and on the camera page: one `MainActivity` every time, and it read the whole image. The icon and «ورقتي» show in the sheet and stay as they are; there the dev build is brown and the store build is dark green. That gallery draws a sheet of its own, with the app on its third page.)*
+- [ ] **T02** The image is copied into a private cache folder off the main thread: JPEG and PNG as they are, anything else Android can open converted to JPEG. Refused: addresses that are not `content://`, the app's own addresses, and files over 30 MB. A share replayed from the recent apps is ignored. The folder is emptied whenever the app starts, and not when a new share arrives, because a paper still being read may need its file (D10).
 
 ### Phase 2: from the door to Crop
 
