@@ -85,7 +85,8 @@ class WaraqtiApp extends StatelessWidget {
                             getIt<LaunchStatus>().firstScreenReady,
                         isLightOver: () => getIt<LaunchStatus>().isLightOver,
                         landingTile: () =>
-                            getIt<ReminderNotificationTaps>().hasPending
+                            getIt<ReminderNotificationTaps>().hasPending ||
+                                getIt<LaunchStatus>().hasRecoveredPhoto
                             ? null
                             : getIt<LaunchStatus>().cameraTileOnScreen,
                         onRevealed: () {

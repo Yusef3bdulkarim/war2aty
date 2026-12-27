@@ -1,11 +1,11 @@
 # F46 · The design of Home and the splash
 
-- **Status:** every design was settled with the owner on 2026-12-27. The work runs without stops; he sees Home and the splash together at the end. The code is on the branch, task by task.
+- **Status:** the code is done (T01 to T09). T10, the phone, waits for the owner to say it is free.
 - **Branch:** `feature/home-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 8 / 10
+- **Progress:** 9 / 10
 
 ## Why this feature exists
 
@@ -73,5 +73,5 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 
 ### Phase 3: the close
 
-- [ ] **T09** The full gate, and a review of the whole branch.
+- [x] **T09** The full gate, and a review of the whole branch. *(The review found one gap: a recovered photo was looked up only after the splash, so the teal landed on the tile and then the crop page opened. It is looked up during the light now, and the teal fades. Full run: 2657 passed.)*
 - [ ] **T10** The device pass on the RMX2001, only when the owner says the phone is free: launch time and late frames before and after, both states of Home, the voice stopping when Home is left. Then one PR into `develop`; the owner merges it.

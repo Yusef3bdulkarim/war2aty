@@ -460,6 +460,11 @@ List<BootstrapStep> _buildLaunchSteps() {
       if (launchedBy != null) taps.open(launchedBy);
       return const Ok(null);
     }, critical: false),
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _findPhotoLostWithTheApp,
+      critical: false,
+    ),
   ];
 }
 
@@ -474,7 +479,7 @@ List<BootstrapStep> _buildDeferredSteps() {
   return [
     const BootstrapStep(
       BootstrapStage.cleanup,
-      _reopenPhotoLostWithTheApp,
+      _openRecoveredPhoto,
       critical: false,
     ),
     // First, because it is the app's first HTTPS request and so pays for the
@@ -512,13 +517,19 @@ List<BootstrapStep> _buildDeferredSteps() {
   ];
 }
 
-Future<Result<void, AppFailure>> _reopenPhotoLostWithTheApp() async {
+Future<Result<void, AppFailure>> _findPhotoLostWithTheApp() async {
   final result = await getIt<RecoverLostPhoto>()();
   final photo = result.valueOrNull;
-  if (photo != null) {
-    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(photo.path)));
-  }
+  if (photo != null) getIt<LaunchStatus>().holdRecoveredPhoto(photo.path);
   return result.map<void>((_) {});
+}
+
+Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
+  final path = getIt<LaunchStatus>().takeRecoveredPhoto();
+  if (path != null) {
+    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(path)));
+  }
+  return const Ok(null);
 }
 
 void _registerHome() {

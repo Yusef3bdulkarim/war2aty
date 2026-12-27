@@ -32,6 +32,18 @@ final class LaunchStatus {
 
   void markLightOver() => _isLightOver = true;
 
+  String? _recoveredPhotoPath;
+
+  bool get hasRecoveredPhoto => _recoveredPhotoPath != null;
+
+  void holdRecoveredPhoto(String path) => _recoveredPhotoPath = path;
+
+  String? takeRecoveredPhoto() {
+    final path = _recoveredPhotoPath;
+    _recoveredPhotoPath = null;
+    return path;
+  }
+
   final GlobalKey cameraTileKey = GlobalKey();
 
   Rect? get cameraTileOnScreen {

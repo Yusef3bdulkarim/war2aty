@@ -487,9 +487,10 @@ Future<AppHarness> bootApp(
   bool analysisEnabled = true,
   bool explainEnabled = true,
   bool photoLostWithTheApp = false,
+  bool stopsAtFirstFrame = false,
   DateTime? deadline,
 }) async {
-  reduceMotion(tester);
+  if (!stopsAtFirstFrame) reduceMotion(tester);
 
   final temp = Directory.systemTemp.createTempSync('war2aty-journey');
   addTearDown(() {
@@ -608,7 +609,7 @@ Future<AppHarness> bootApp(
   getIt<Dio>().httpClientAdapter = backend;
 
   await tester.pumpWidget(const WaraqtiApp());
-  await tester.pumpAndSettle();
+  if (!stopsAtFirstFrame) await tester.pumpAndSettle();
 
   return AppHarness(
     tester: tester,
