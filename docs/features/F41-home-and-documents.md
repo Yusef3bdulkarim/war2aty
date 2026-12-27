@@ -284,7 +284,11 @@ The first two points left open above, as three fixes. Each has a test that faile
 | Refused twice, so really blocked | the first tap says it is blocked, the second opens Settings |
 | «Ask every time» chosen in Settings, then back | «السماح بالكاميرا» again |
 
-**Still owed:** the staging deploy of `explain-document` for the first fix, and hearing it on the phone.
+| An invented invitation for «10/1/2027 الساعة 4:00 مساءً», explained and recorded on staging v8 | «الساعة 4 العصر» on «أعمل إيه؟» and on the date card, and the voice says it both times |
+
+**Deployed to staging** (`explain-document` v7, then v8) with the owner's permission each time. Production was not touched; F44 deploys it.
+
+**Found on the way, not fixed here (older than F41): the day and the month can be swapped.** On one of two runs of that invitation the model returned `2027-10-01` for «10/1/2027», so the card and the voice said 1 October instead of 10 January. `isDateTraceable` only asks that the year, the month and the day appear somewhere in the reading, so a swapped date passes; `contradictsDate` then sees the paper's own date as the wrong one and rebuilds the text from the swapped date. `develop` gives the same result.
 
 ## Risks
 
