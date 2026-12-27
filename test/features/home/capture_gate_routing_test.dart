@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
@@ -30,7 +31,10 @@ CaptureGateCubit _gateCubit({
 
 HomeCubit _homeCubit() {
   final usage = FakeUsageRepository();
-  return HomeCubit(watchDailyUsage: WatchDailyUsage(usage))..start();
+  return HomeCubit(
+    watchDailyUsage: WatchDailyUsage(usage),
+    watchPapers: WatchPapers(FakePapersRepository()),
+  )..start();
 }
 
 GoRouter _routerWith(CaptureGateCubit gate) {

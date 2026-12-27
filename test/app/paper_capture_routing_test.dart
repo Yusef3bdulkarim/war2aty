@@ -21,6 +21,7 @@ import 'package:war2aty/core/papers/usecases/load_paper_image.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/papers/usecases/watch_paper.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/usecases/open_phone_dialer.dart';
 import 'package:war2aty/core/theme/app_theme.dart';
@@ -95,7 +96,10 @@ void main() {
 
     getIt
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
+        () => HomeCubit(
+          watchDailyUsage: WatchDailyUsage(usage),
+          watchPapers: WatchPapers(FakePapersRepository()),
+        ),
       )
       ..registerLazySingleton<PaperRetryHolder>(PaperRetryHolder.new)
       ..registerLazySingleton<PaperExplainRunner>(

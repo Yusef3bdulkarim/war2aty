@@ -1,11 +1,11 @@
 # F46 · The design of Home and the splash
 
-- **Status:** every design was settled with the owner on 2026-12-27. The work runs without stops; he sees Home and the splash together at the end. No code yet.
+- **Status:** every design was settled with the owner on 2026-12-27. The work runs without stops; he sees Home and the splash together at the end. The code is on the branch, task by task.
 - **Branch:** `feature/home-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F41 (Home and مستنداتي as they are now).
 - **Blocks:** F43 (the video). Its scenes 2 and 10 are taken from this Home, and its splash task (T12) moved here. The F43 plan and draft storyboard are on `feature/video-and-splash`.
 - **Design:** [F46-home-mockup.html](../design/F46-home-mockup.html), approved. Rejected: [mockup-2](../design/F46-home-mockup-2.html) and [mockup-3](../design/F46-home-mockup-3.html).
-- **Progress:** 0 / 10
+- **Progress:** 1 / 10
 
 ## Why this feature exists
 
@@ -59,7 +59,7 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 
 ### Phase 1: Home
 
-- [ ] **T01** `HomeCubit` also watches the saved papers and gives the newest one, with its loading and failed states. A failure hides the card and leaves the camera usable.
+- [x] **T01** `HomeCubit` also watches the saved papers and gives the newest one, with its loading and failed states. A failure hides the card and leaves the camera usable. *(Both streams are cancelled together: one after the other left Drift's second cancel waiting for a clock that no longer runs, and the journey tests hung.)*
 - [ ] **T02** The header and the photo card with the letter (D1, D2, D6, D8). `ShutterButton` and `CaptureControls` go, with their tests.
 - [ ] **T03** The gallery row and the two forms of «شوف إزاي» (D3, D5). `IntroVideoCircle` goes. The buttons stay disabled until F43.
 - [ ] **T04** The last paper (D4), playing, pausing and stopping as in «مستنداتي».

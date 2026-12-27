@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
@@ -15,18 +16,21 @@ void main() {
   const ar = ArStrings();
 
   late FakeUsageRepository usage;
+  late FakePapersRepository papers;
   late int scans;
   late int picks;
   late int loads;
 
   setUp(() {
     usage = FakeUsageRepository();
+    papers = FakePapersRepository();
     scans = 0;
     picks = 0;
     loads = 0;
   });
   tearDown(() async {
     await usage.dispose();
+    await papers.dispose();
   });
 
   Future<void> pumpMovingHome(
@@ -37,8 +41,10 @@ void main() {
   }) => pumpApp(
     tester,
     BlocProvider<HomeCubit>(
-      create: (_) =>
-          HomeCubit(watchDailyUsage: WatchDailyUsage(usage))..start(),
+      create: (_) => HomeCubit(
+        watchDailyUsage: WatchDailyUsage(usage),
+        watchPapers: WatchPapers(papers),
+      )..start(),
       child: HomeScreen(
         onScan: () => scans++,
         onPickImage: () => picks++,

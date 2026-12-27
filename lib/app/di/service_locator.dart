@@ -550,7 +550,9 @@ void _registerHome() {
     // than `WatchDailyUsage`'s live stream, registered next to it.
     ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
-    ..registerFactory<HomeCubit>(() => HomeCubit(watchDailyUsage: getIt()));
+    ..registerFactory<HomeCubit>(
+      () => HomeCubit(watchDailyUsage: getIt(), watchPapers: getIt()),
+    );
 }
 
 void _registerCapture() {

@@ -4,6 +4,7 @@ import 'package:war2aty/app/di/service_locator.dart';
 import 'package:war2aty/app/router/app_router.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/request_notification_permission.dart';
 import 'package:war2aty/core/reminders/usecases/create_manual_reminder.dart';
@@ -45,7 +46,10 @@ void main() {
       // Home is `createAppRouter`'s own `initialLocation`, so the shell has
       // to be able to build before anything can navigate off it.
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(watchDailyUsage: WatchDailyUsage(usage)),
+        () => HomeCubit(
+          watchDailyUsage: WatchDailyUsage(usage),
+          watchPapers: WatchPapers(FakePapersRepository()),
+        ),
       )
       ..registerFactory<CaptureGateCubit>(
         () => CaptureGateCubit(
