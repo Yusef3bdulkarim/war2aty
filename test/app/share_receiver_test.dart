@@ -45,4 +45,39 @@ void main() {
       expect(source, contains('FLAG_ACTIVITY_$flag'));
     }
   });
+
+  group('the shared image channel', () {
+    final native = File(
+      'android/app/src/main/kotlin/com/war2aty/app/share/SharedImagePlugin.kt',
+    ).readAsStringSync();
+    final dart = File(
+      'lib/features/capture/data/services/'
+      'method_channel_shared_image_service.dart',
+    ).readAsStringSync();
+
+    for (final name in [
+      'com.war2aty.app/shared_image',
+      'isWaiting',
+      'take',
+      'returnToSender',
+      'arrived',
+    ]) {
+      test('"$name" is spelled the same on both sides', () {
+        expect(native, contains('"$name"'));
+        expect(dart, contains("'$name'"));
+      });
+    }
+
+    test('MainActivity hands every new share to the plugin', () {
+      final mainActivity = File(
+        'android/app/src/main/kotlin/com/war2aty/app/MainActivity.kt',
+      ).readAsStringSync();
+
+      expect(mainActivity, contains('SharedImagePlugin(flutterEngine, this)'));
+      expect(
+        'sharedImages?.receive(intent)'.allMatches(mainActivity),
+        hasLength(2),
+      );
+    });
+  });
 }

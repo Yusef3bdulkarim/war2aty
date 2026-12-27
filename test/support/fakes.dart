@@ -61,6 +61,7 @@ import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
 import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
+import 'package:war2aty/features/capture/domain/services/shared_image_service.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
 import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
 import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
@@ -477,6 +478,38 @@ final class FakeImagePickerService implements ImagePickerService {
     lostPhoto = null;
     return Ok(photo);
   }
+}
+
+final class FakeSharedImageService implements SharedImageService {
+  final StreamController<void> _arrivals = StreamController<void>.broadcast();
+  final List<Result<CapturedPhoto?, AppFailure>> _waiting = [];
+
+  int returnCount = 0;
+
+  void hold(CapturedPhoto photo) => _waiting.add(Ok(photo));
+
+  void share(CapturedPhoto photo) {
+    hold(photo);
+    _arrivals.add(null);
+  }
+
+  void shareUnreadable() {
+    _waiting.add(const Err(ImageProcessingFailure()));
+    _arrivals.add(null);
+  }
+
+  @override
+  Stream<void> get arrivals => _arrivals.stream;
+
+  @override
+  Future<bool> isImageWaiting() async => _waiting.isNotEmpty;
+
+  @override
+  Future<Result<CapturedPhoto?, AppFailure>> takeImage() async =>
+      _waiting.isEmpty ? const Ok(null) : _waiting.removeAt(0);
+
+  @override
+  Future<void> returnToSender() async => returnCount++;
 }
 
 /// Scriptable [ImageRotator] — records the requested turns, returns a fixed

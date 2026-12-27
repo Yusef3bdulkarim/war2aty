@@ -4,7 +4,7 @@
 - **Branch:** `feature/share-from-whatsapp`, cut from `develop` at `27f732f` (the PR #50 merge).
 - **Depends on:** F39 (Crop and the waiting screen), F46 (the splash).
 - **Order after it:** F43 (the video), then F44 (the release).
-- **Progress:** 3 / 9
+- **Progress:** 5 / 9
 
 ## Why this feature exists
 
@@ -65,11 +65,11 @@ One commit per task, pushed, with the task ticked here in the same commit. No co
 ### Phase 1: the door
 
 - [x] **T01** `ShareReceiverActivity` and its `ACTION_SEND` + `image/*` filter; it passes the share to the one `MainActivity` and closes. A manifest test guards it: images only, one at a time, and no new permission. *Done when:* on the phone, sharing with the app closed, open, on the camera and in the gallery picker always leaves **one** `MainActivity` that can read the image. The look of the sheet is captured for D13. **First, because everything else depends on it.** *(Shared from the gallery of the RMX2001 with the app closed, on Home, in the gallery picker and on the camera page: one `MainActivity` every time, and it read the whole image. The icon and «ورقتي» show in the sheet and stay as they are; there the dev build is brown and the store build is dark green. That gallery draws a sheet of its own, with the app on its third page.)*
-- [ ] **T02** The image is copied into a private cache folder off the main thread: JPEG and PNG as they are, anything else Android can open converted to JPEG. Refused: addresses that are not `content://`, the app's own addresses, and files over 30 MB. A share replayed from the recent apps is ignored. The folder is emptied whenever the app starts, and not when a new share arrives, because a paper still being read may need its file (D10).
+- [x] **T02** The image is copied into a private cache folder off the main thread: JPEG and PNG as they are, anything else Android can open converted to JPEG. Refused: addresses that are not `content://`, the app's own addresses, and files over 30 MB. A share replayed from the recent apps is ignored. The folder is emptied whenever the app starts, and not when a new share arrives, because a paper still being read may need its file (D10). *(The copy runs on one background thread. Transparent images become PNG, not JPEG, so dark text is not lost on black.)*
 
 ### Phase 2: from the door to Crop
 
-- [ ] **T03** `SharedImageService` in the capture feature: the interface in domain, the method channel in data, errors turned into `AppFailure`, and nothing on iOS. A test holds the channel name equal on both sides, as with the voice channel.
+- [x] **T03** `SharedImageService` in the capture feature: the interface in domain, the method channel in data, errors turned into `AppFailure`, and nothing on iOS. A test holds the channel name equal on both sides, as with the voice channel.
 - [ ] **T04** The opener: a shared image waits for the splash to end, then Home, then Crop (D2, D7, D8). The splash fades. A voice that is playing stops. Journey tests cover the app closed, open, and on each of camera, Crop, waiting and result.
 - [ ] **T05** No internet, or the service off (D11): the failure page keeps the image, «جرّب تاني» checks again and opens Crop, and leaving deletes the copy. D9 uses the same page. Back on Crop follows D12.
 - [x] **T06** A second paper while one is being read (D10, finding 2). The first test reproduces today's bug: two photos, and the first paper's result opens for the second. *(`PaperExplainRunner.start` queues a new photo behind the one being read, and joins only when it is the same photo. If the first fails, the second is still read, and nobody is told about the first.)*

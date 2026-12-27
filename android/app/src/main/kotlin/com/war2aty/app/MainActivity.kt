@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import com.war2aty.app.share.SharedImagePlugin
 import com.war2aty.app.voice.VoiceAudioPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -15,14 +16,29 @@ class MainActivity : FlutterActivity() {
     /** Must match the channel name in `MethodChannelSystemTtsSettings`. */
     private val systemSettingsChannel = "com.war2aty.app/system_settings"
 
+    private var sharedImages: SharedImagePlugin? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         removeSystemSplashExitAnimation()
+        if (savedInstanceState == null) sharedImages?.receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        sharedImages?.receive(intent)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        sharedImages?.dispose()
+        sharedImages = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         VoiceAudioPlugin(flutterEngine, this)
+        sharedImages = SharedImagePlugin(flutterEngine, this)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             systemSettingsChannel
