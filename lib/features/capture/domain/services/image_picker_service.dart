@@ -11,4 +11,6 @@ abstract interface class ImagePickerService {
   /// Opens the OS picker for one image and returns the chosen photo, or `null`
   /// when the user cancelled.
   Future<Result<CapturedPhoto?, AppFailure>> pickSingleImage();
+
+  Future<Result<CapturedPhoto?, AppFailure>> takePhotoLostWithTheApp();
 }

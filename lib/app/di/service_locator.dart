@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
@@ -159,6 +161,7 @@ import '../../features/capture/domain/usecases/get_camera_permission.dart';
 import '../../features/capture/domain/usecases/initialize_camera.dart';
 import '../../features/capture/domain/usecases/open_permission_settings.dart';
 import '../../features/capture/domain/usecases/pick_image_from_gallery.dart';
+import '../../features/capture/domain/usecases/recover_lost_photo.dart';
 import '../../features/capture/domain/usecases/request_camera_permission.dart';
 import '../../features/capture/domain/usecases/rotate_image.dart';
 import '../../features/capture/domain/usecases/set_camera_flash.dart';
@@ -475,6 +478,11 @@ List<BootstrapStep> _buildLaunchSteps() {
 /// a stage — there is no splash left to announce it to.
 List<BootstrapStep> _buildDeferredSteps() {
   return [
+    const BootstrapStep(
+      BootstrapStage.cleanup,
+      _reopenPhotoLostWithTheApp,
+      critical: false,
+    ),
     // First, because it is the app's first HTTPS request and so pays for the
     // TLS setup the rest reuses. Measured on an RMX2001, that blocked the UI
     // isolate for 154–216 ms; during the splash it froze the animation, and
@@ -508,6 +516,15 @@ List<BootstrapStep> _buildDeferredSteps() {
       return result.map<void>((_) {});
     }, critical: false),
   ];
+}
+
+Future<Result<void, AppFailure>> _reopenPhotoLostWithTheApp() async {
+  final result = await getIt<RecoverLostPhoto>()();
+  final photo = result.valueOrNull;
+  if (photo != null) {
+    unawaited(getIt<GoRouter>().push(AppRoutes.previewWith(photo.path)));
+  }
+  return result.map<void>((_) {});
 }
 
 void _registerOnboarding() {
@@ -574,6 +591,7 @@ void _registerCapture() {
     })
     ..registerLazySingleton<ImagePickerService>(SystemImagePickerService.new)
     ..registerFactory<PickImageFromGallery>(() => PickImageFromGallery(getIt()))
+    ..registerFactory<RecoverLostPhoto>(() => RecoverLostPhoto(getIt()))
     ..registerFactory<GalleryPickerCubit>(
       () => GalleryPickerCubit(pickImageFromGallery: getIt()),
     )
