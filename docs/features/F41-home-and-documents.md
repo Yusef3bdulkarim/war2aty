@@ -254,6 +254,37 @@ At the owner's request the table was walked from the computer on the RMX2001: ei
 - A long title comes from the server already cut («دعوة اجتماع أولياء…»).
 - A past date (a payment, a purchase) still gets the «ميعاد» card with a reminder button.
 
+## After the merge (branch `fix/f41-followups`, 2026-12-27)
+
+The first two points left open above, as three fixes. Each has a test that failed first.
+
+1. **The voice says the hour in the card's words.** `explain-grounding.ts` rewords the hour of `date.text` that equals the grounded `time`: «الساعة ٤ مساءً» becomes «الساعة ٤ العصر». The rest of the paper's sentence stays.
+   - Only an hour with a part of the day beside it, or one written the 24-hour way, is reworded. «الساعة ٤ بعد صلاة العصر» stays, or it would say العصر twice. The end of a range stays too, because the card does not show it.
+   - A sentence in `explain` that repeats the date text is matched against the wording before the change as well, or the voice would say it twice.
+   - An hour written in letters («الساعة الرابعة مساءً») is not reworded.
+   - Papers explained before the deploy keep their old text and their saved voice.
+2. **A photo chosen while Android had closed the app is not lost.** The first deferred launch step calls `retrieveLostData` and opens the crop screen on that photo. Leaving the crop screen lands on Home, since the picker is not under it any more.
+   - Android only: the plugin throws on iOS, which does not close the app behind the picker.
+   - The step uses `BootstrapStage.cleanup`: deferred steps show no stage, and a new one would need a launch line nobody sees.
+3. **After «المرة دي بس» the sheet offers the prompt again.** `permission_handler` guesses `permanentlyDenied` from «refused once before» and «no rationale to show», which is also how an expired one-time grant looks. On Android, `PermissionHandlerService.check` now reports the camera as `denied`, and only the answer of `request()` can say it is blocked.
+   - The cost: someone who really blocked the camera sees «السماح بالكاميرا» first, and the first tap changes the sheet to «افتح الإعدادات». Android offers no way to know without asking.
+   - **Found on the phone:** with only that change, a camera that really was blocked got a button that did nothing. The request answered "blocked", and the check on the resume right after it answered `denied` and wiped the answer. `CameraPermissionCubit` now keeps a request's "blocked" until the user is sent to Settings or the camera is granted.
+   - **Known limit:** closing the system prompt with Back, without choosing, after an expired one-time grant makes the plugin answer "blocked" too, exactly as a real block does. The sheet then says «افتح الإعدادات», which still works, and it offers the prompt again the next time it opens.
+   - The camera row in Settings follows the same rule, so on Android it no longer says the camera is blocked.
+   - iOS and the notification permission are unchanged.
+
+**Walked over adb on the RMX2001 on 2026-12-27**, on staging:
+
+| Check | Result |
+|---|---|
+| The old build, one-time grant expired | «الكاميرا مقفولة من إعدادات الموبايل»: the bug |
+| The new build over it, same permission state | «السماح بالكاميرا»; the system prompt opens, and «Only this time» opens the camera |
+| Gallery left open until Android closed the app (56 seconds, "one-time permission revoked"), then a photo chosen | the app starts again and opens the crop screen on that photo; Back lands on Home |
+| Refused twice, so really blocked | the first tap says it is blocked, the second opens Settings |
+| «Ask every time» chosen in Settings, then back | «السماح بالكاميرا» again |
+
+**Still owed:** the staging deploy of `explain-document` for the first fix, and hearing it on the phone.
+
 ## Risks
 
 - **Decrypting photos while scrolling** is no longer a risk: the list shows no photo since T26. Row 15 still checks the scrolling itself.
