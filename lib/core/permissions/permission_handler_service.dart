@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
 import 'permission_service.dart';
@@ -10,8 +11,16 @@ final class PermissionHandlerService implements PermissionService {
   const PermissionHandlerService();
 
   @override
-  Future<PermissionOutcome> check(AppPermission permission) async =>
-      _map(await _plugin(permission).status);
+  Future<PermissionOutcome> check(AppPermission permission) async {
+    final outcome = _map(await _plugin(permission).status);
+    final onlyARequestCanTellItIsBlocked =
+        permission == AppPermission.camera &&
+        defaultTargetPlatform == TargetPlatform.android;
+    return onlyARequestCanTellItIsBlocked &&
+            outcome == PermissionOutcome.permanentlyDenied
+        ? PermissionOutcome.denied
+        : outcome;
+  }
 
   @override
   Future<PermissionOutcome> request(AppPermission permission) async =>

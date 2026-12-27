@@ -42,6 +42,8 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
   /// resume read is skipped rather than left to overwrite it.
   bool _prompting = false;
 
+  bool _requestSaidBlocked = false;
+
   /// Reads the current state without prompting. Call on entering the flow,
   /// and again whenever the app is resumed — the user may have granted the
   /// camera in Settings while away.
@@ -54,7 +56,9 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
     final result = await _getCameraPermission();
     if (isClosed) return;
 
-    _show(result.fold(_stateFor, _deniedOn));
+    final next = result.fold(_stateFor, _deniedOn);
+    if (_requestSaidBlocked && next is CameraPermissionDenied) return;
+    _show(next);
   }
 
   /// The sheet's primary action.
@@ -70,6 +74,7 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
     unawaited(_speakFixedLine.stop());
 
     if (state is CameraPermissionBlocked) {
+      _requestSaidBlocked = false;
       await _openPermissionSettings();
       // No emit: the answer arrives when the app resumes and [refresh] runs.
       return;
@@ -82,7 +87,9 @@ final class CameraPermissionCubit extends Cubit<CameraPermissionState> {
 
       // Emitted with the flag still set: nothing a listener does in reaction
       // can slip a refresh in between the answer and the state it produces.
-      emit(result.fold(_stateFor, _deniedOn));
+      final answer = result.fold(_stateFor, _deniedOn);
+      _requestSaidBlocked = answer is CameraPermissionBlocked;
+      emit(answer);
     } finally {
       _prompting = false;
     }
