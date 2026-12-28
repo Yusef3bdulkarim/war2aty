@@ -566,3 +566,63 @@ Deno.test("the report holds counts and a boolean, never a value from the page", 
   assert(!text.includes("900"));
   assertStringIncludes(text, "ungroundedPhones");
 });
+
+const PERIOD_READING = [
+  "مكتب التموين",
+  "الحضور خلال الفترة من ١/١٢/٢٠٢٥ حتى ٣١/١٢/٢٠٢٥",
+  "تاريخ الإصدار ١٥/١١/٢٠٢٥",
+].join("\n");
+
+const periodText = (text: string) =>
+  ground({ date: { date: "2025-12-01", time: null, text } }, PERIOD_READING).explanation.date?.text;
+
+Deno.test("a period keeps both of its ends when the paper prints them", () => {
+  for (
+    const text of [
+      "ميعاد التحديث من ١ ديسمبر ٢٠٢٥ لحد ٣١ ديسمبر ٢٠٢٥",
+      "تروح من ١/١٢/٢٠٢٥ لحد ٣١/١٢/٢٠٢٥",
+      "تروح من ١ لحد ٣١ ديسمبر ٢٠٢٥",
+      "تروح من ١ ديسمبر لحد ٣١ ديسمبر",
+    ]
+  ) {
+    assertEquals(periodText(text), text);
+  }
+});
+
+Deno.test("a second date the paper does not print is still removed", () => {
+  assertEquals(periodText("تروح من ١ ديسمبر ٢٠٢٥ لحد ٢٨ ديسمبر ٢٠٢٥"), "١ ديسمبر ٢٠٢٥");
+  assertEquals(periodText("تروح من ١ ديسمبر ٢٠٢٥ لحد ٣١ ديسمبر ٢٠٢٦"), "١ ديسمبر ٢٠٢٥");
+});
+
+Deno.test("a text that names only another date of the paper is rebuilt", () => {
+  assertEquals(periodText("آخر ميعاد ٣١ ديسمبر ٢٠٢٥"), "١ ديسمبر ٢٠٢٥");
+});
+
+Deno.test("a period across two days and two hours is kept", () => {
+  const reading = "قطع المياه من الساعة ١٠ مساءً يوم ٢٢/١/٢٠٢٦ وحتى الساعة ٨ صباحاً يوم ٢٣/١/٢٠٢٦";
+  const text =
+    "الميه هتقطع من الساعة ١٠ بالليل يوم ٢٢ يناير ٢٠٢٦ لحد الساعة ٨ الصبح يوم ٢٣ يناير ٢٠٢٦";
+
+  const { explanation } = ground({ date: { date: "2026-01-22", time: "22:00", text } }, reading);
+
+  assertEquals(explanation.date, { date: "2026-01-22", time: "22:00", text });
+});
+
+Deno.test("an amount read with a comma for its piastres still counts as printed", () => {
+  const page = "الإجمالي: ٤٥١,٤٧ جنيه والمصاريف ١٢,٥٠٠ جنيه";
+  const todo = (text: string) =>
+    ground({ todo: { required: true, text }, date: null, contact: null }, page).explanation.todo
+      .text;
+
+  for (
+    const text of [
+      "ادفع ٤٥١.٤٧ جنيه.",
+      "ادفع ٤٥١,٤٧ جنيه.",
+      "ادفع ١٢٥٠٠ جنيه.",
+      "ادفع ١٢,٥٠٠ جنيه.",
+    ]
+  ) {
+    assertEquals(todo(text), text);
+  }
+  assertEquals(todo("ادفع ٤٥٢.٤٧ جنيه."), EMPTY_TODO_TEXT);
+});

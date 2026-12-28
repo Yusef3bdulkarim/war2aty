@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 6 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** 7 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -93,7 +93,7 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 - [ ] **T07** The prompt: **amounts are always digits, copied from the paper, never written out in words**; a date's text says what the paper says it is for; a start date is never called a deadline; a period says both ends; the title limit is stated next to an example; a paper that cannot be read is refused. *Accept:* on T01's papers no model is worse than its baseline, and the electricity bill and the bank letter are right in 5 runs of 5 on each model. **If Gemini still writes a wrong amount, it does not go first:** stop and tell the owner.
 - [ ] **T08** The title is cleaned on the server: stray quotes, commas and brackets at its ends are removed before the 24-character cut. *Test:* the title Gemma returned, `قبول مدرسة النيل الدولية', `, comes out clean, and a normal title does not change.
-- [ ] **T13** The date card keeps a period (added by T01). `contradictsDate` in `explain-grounding.ts` treats any second date as a contradiction and replaces the whole sentence with the bare first date. «من ١ ديسمبر ٢٠٢٥ لحد ٣١ ديسمبر ٢٠٢٥» reaches the user as «١ ديسمبر ٢٠٢٥». A second date that is printed on the paper is kept. *Tests:* the ration card and the water cut keep both ends; a second date that is not printed is still removed.
+- [x] **T13** The date card keeps a period, and an amount read with a comma survives (both added by the measurements). `contradictsDate` in `explain-grounding.ts` treats any second date as a contradiction and replaces the whole sentence with the bare first date. «من ١ ديسمبر ٢٠٢٥ لحد ٣١ ديسمبر ٢٠٢٥» reaches the user as «١ ديسمبر ٢٠٢٥». A second date that is printed on the paper is kept. *Tests:* the ration card and the water cut keep both ends; a second date that is not printed is still removed. Also, a photo read as «٤٥١,٤٧» made the server delete a correct «٤٥١.٤٧» from the page; a comma before exactly two digits now counts as a decimal point.
 
 ### Phase 3: the limit and closing
 
