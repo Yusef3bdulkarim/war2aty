@@ -86,6 +86,15 @@ export function geminiOptionsFromEnv(
   return { baseUrl: GEMINI_BASE_URL, apiKey, model };
 }
 
+export function geminiExplainOptionsFromEnv(
+  environment: Environment = Deno.env,
+): GeminiOptions {
+  const apiKey = apiKeyFrom(environment);
+  const model = environment.get("GEMINI_EXPLAIN_MODEL")?.trim();
+  if (!model) throw new Error("GEMINI_EXPLAIN_MODEL is not set.");
+  return { baseUrl: GEMINI_BASE_URL, apiKey, model };
+}
+
 /**
  * Credentials without a model: the key and root every reading leg shares. The
  * ids travel separately, one per leg (see {@link GeminiReadingOptions}).

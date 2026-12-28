@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 
 import {
   countFormalWords,
@@ -8,7 +8,6 @@ import {
   type PaperFacts,
   scoreFacts,
 } from "../../tools/benchmark/explain-facts.ts";
-import { explainLeg, withoutThinking } from "../../tools/benchmark/explain-legs.ts";
 import { EXPLAIN_PAPERS } from "../../tools/benchmark/explain-papers.ts";
 
 const PAGE: ExplainedPage = {
@@ -141,38 +140,4 @@ Deno.test("every paper can be scored and no two share an id", () => {
     assert(paper.mustSay.length > 0, paper.id);
     assert(paper.dates.length > 0, paper.id);
   }
-});
-
-Deno.test("thinking is switched off without losing the rest of the request", async () => {
-  let sent: Record<string, unknown> = {};
-  const fake: typeof fetch = (_input, init) => {
-    sent = JSON.parse(String(init?.body));
-    return Promise.resolve(new Response("{}"));
-  };
-
-  await withoutThinking(fake)("https://example.test", {
-    method: "POST",
-    body: JSON.stringify({ model: "m", max_tokens: 5 }),
-  });
-
-  assertEquals(sent, {
-    model: "m",
-    max_tokens: 5,
-    chat_template_kwargs: { enable_thinking: false },
-  });
-});
-
-Deno.test("a missing Cloudflare value is named and nothing else is said", () => {
-  const environment = (values: Record<string, string>) => ({ get: (key: string) => values[key] });
-
-  assertThrows(
-    () => explainLeg("cloudflare", fetch, environment({})),
-    Error,
-    "CLOUDFLARE_ACCOUNT_ID is not set.",
-  );
-  assertThrows(
-    () => explainLeg("cloudflare", fetch, environment({ CLOUDFLARE_ACCOUNT_ID: "abc" })),
-    Error,
-    "CLOUDFLARE_API_TOKEN is not set.",
-  );
 });

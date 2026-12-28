@@ -9,13 +9,6 @@
  * come from runtime config, which an operator can change without a redeploy.
  * Everything else is built once per worker so a missing environment variable
  * fails at startup.
- *
- * ── Gemma (leg 3 of explaining) is deliberately absent ───────────────────
- * T11 marks it optional: the premise that Gemma 4 honours
- * `responseJsonSchema` on the native API is unmeasured (trap #2), and T18's
- * benchmark is where it is measured. Until then the chain is two legs
- * (Groq → Mistral), which is an acceptable outcome. If T18 confirms, add
- * the leg here with `gemmaOptionsFromEnv` and `createGemmaNativeClient`.
  */
 
 import { createExplainHandler } from "../_shared/explain/explain-handler.ts";
@@ -23,8 +16,12 @@ import { createSupabaseTokenVerifier } from "../_shared/auth/supabase-token-veri
 import { loadRuntimeConfig } from "../_shared/config/supabase-runtime-config.ts";
 import { createChatClient } from "../_shared/ai/openai-compatible-client.ts";
 import { GROQ_REASONING_EFFORT, groqOptionsFromEnv } from "../_shared/ai/groq-config.ts";
-import { mistralOptionsFromEnv } from "../_shared/ai/mistral-config.ts";
-import { geminiReadingOptionsFromEnv } from "../_shared/ai/gemini-config.ts";
+import { cloudflareOptionsFromEnv } from "../_shared/ai/cloudflare-config.ts";
+import { createGeminiChatClient } from "../_shared/ai/gemini-chat-client.ts";
+import {
+  geminiExplainOptionsFromEnv,
+  geminiReadingOptionsFromEnv,
+} from "../_shared/ai/gemini-config.ts";
 import { createReadingChain } from "../_shared/ai/reading-chain.ts";
 import { createExplainChain } from "../_shared/ai/explain-chain.ts";
 import { createEndpoint } from "../_shared/http/endpoint.ts";
@@ -53,25 +50,14 @@ function createReader(stageSeconds: number, requestId: string) {
   });
 }
 
-/**
- * Builds the explaining chain for one request.
- *
- * Credentials are read HERE, eagerly, for the same reason as the reading
- * chain: a missing Mistral or Groq key is a deploy fault that costs no slot.
- *
- * Groq first, Mistral on a fallback-eligible failure — the same order as
- * `analyze-document`, but over a different prompt and schema. Groq keeps its
- * `reasoning_effort`; Mistral is not a reasoning model and gets none.
- *
- * Gemma is absent: see the file header.
- */
 function createExplainer(stageSeconds: number, requestId: string) {
   return createExplainChain({
-    mistral: { client: createChatClient(mistralOptionsFromEnv()) },
+    gemini: { client: createGeminiChatClient(geminiExplainOptionsFromEnv()) },
     groq: {
       client: createChatClient(groqOptionsFromEnv()),
       reasoningEffort: GROQ_REASONING_EFFORT,
     },
+    cloudflare: { client: createChatClient(cloudflareOptionsFromEnv()) },
     totalSeconds: stageSeconds,
     requestId,
   });

@@ -1,6 +1,11 @@
+import { cloudflareOptionsFromEnv } from "../../functions/_shared/ai/cloudflare-config.ts";
 import { createExplainLeg, type ExplainLeg } from "../../functions/_shared/ai/explain-chain.ts";
+import { createGeminiChatClient } from "../../functions/_shared/ai/gemini-chat-client.ts";
+import {
+  GEMINI_BASE_URL,
+  geminiExplainOptionsFromEnv,
+} from "../../functions/_shared/ai/gemini-config.ts";
 import { gemmaOptionsFromEnv } from "../../functions/_shared/ai/gemma-config.ts";
-import { createGemmaNativeClient } from "../../functions/_shared/ai/gemma-native-client.ts";
 import {
   GROQ_REASONING_EFFORT,
   groqOptionsFromEnv,
@@ -41,26 +46,6 @@ export const KEY_VARIABLES: Readonly<Record<ExplainerName, string>> = {
 
 type Environment = { get(key: string): string | undefined };
 
-function required(environment: Environment, name: string): string {
-  const value = environment.get(name)?.trim();
-  if (!value) throw new Error(`${name} is not set.`);
-  return value;
-}
-
-function optional(environment: Environment, name: string, fallback: string): string {
-  return environment.get(name)?.trim() || fallback;
-}
-
-export function withoutThinking(inner: typeof fetch): typeof fetch {
-  return (input, init) => {
-    const body = JSON.parse(String(init?.body));
-    return inner(input, {
-      ...init,
-      body: JSON.stringify({ ...body, chat_template_kwargs: { enable_thinking: false } }),
-    });
-  };
-}
-
 export function explainLeg(
   name: ExplainerName,
   fetchImpl: typeof fetch = fetch,
@@ -69,9 +54,8 @@ export function explainLeg(
   switch (name) {
     case "gemini":
       return createExplainLeg({
-        client: createGemmaNativeClient({
-          apiKey: required(environment, "GEMINI_API_KEY"),
-          model: optional(environment, "GEMINI_EXPLAIN_MODEL", "gemini-3.5-flash-lite"),
+        client: createGeminiChatClient({
+          ...geminiExplainOptionsFromEnv(environment),
           fetchImpl,
         }),
       });
@@ -80,21 +64,10 @@ export function explainLeg(
         client: createChatClient({ ...groqOptionsFromEnv(environment), fetchImpl }),
         reasoningEffort: GROQ_REASONING_EFFORT,
       });
-    case "cloudflare": {
-      const account = required(environment, "CLOUDFLARE_ACCOUNT_ID");
+    case "cloudflare":
       return createExplainLeg({
-        client: createChatClient({
-          baseUrl: `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1`,
-          apiKey: required(environment, "CLOUDFLARE_API_TOKEN"),
-          model: optional(
-            environment,
-            "CLOUDFLARE_EXPLAIN_MODEL",
-            "@cf/google/gemma-4-26b-a4b-it",
-          ),
-          fetchImpl: withoutThinking(fetchImpl),
-        }),
+        client: createChatClient({ ...cloudflareOptionsFromEnv(environment), fetchImpl }),
       });
-    }
     case "mistral":
       return createExplainLeg({
         client: createChatClient({ ...mistralOptionsFromEnv(environment), fetchImpl }),
@@ -104,7 +77,12 @@ export function explainLeg(
       const native = environment.get("GEMMA_ENDPOINT")?.trim() === "native";
       return createExplainLeg({
         client: native
-          ? createGemmaNativeClient({ apiKey: options.apiKey, model: options.model, fetchImpl })
+          ? createGeminiChatClient({
+            baseUrl: GEMINI_BASE_URL,
+            apiKey: options.apiKey,
+            model: options.model,
+            fetchImpl,
+          })
           : createChatClient({ ...options, fetchImpl }),
       });
     }

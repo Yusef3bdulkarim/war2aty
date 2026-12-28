@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 3 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** 6 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -85,9 +85,9 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 ### Phase 1: the chain
 
 - [x] **T03** `leg-chain.ts`: a leg may carry its own `attemptCapMs`; without one it uses the chain's. The reading cap becomes 6 s (D6), and a chain may decide which failures move on (Q1). *Tests:* each leg gets its own cap; the stage's deadline still wins; the `analyze-document` chain behaves as before.
-- [ ] **T04** The Cloudflare leg: `cloudflare-config.ts` reads `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_EXPLAIN_MODEL`, and `openai-compatible-client.ts` can send `chat_template_kwargs`. *Tests:* a missing or blank value fails by name and never prints the value; an account id that is not 32 hex characters is refused; Groq's request body is unchanged; the used-up day (429, code 3036) is `rate_limited`.
-- [ ] **T05** The Gemini leg: `gemma-native-client.ts` becomes `gemini-chat-client.ts`, since it was measured with Flash-Lite as it is, and `GEMINI_EXPLAIN_MODEL` joins `gemini-config.ts`. *Tests:* the schema is sent, thought parts are skipped, 429 and 503 move to the next leg.
-- [ ] **T06** Wire the order in `explain-chain.ts` and `explain-document/index.ts` with D2's caps, and remove Mistral and the unused Gemma leg from both. The log names become `gemini_explain`, `groq` and `cloudflare`. Q1 goes in here. *Tests:* the order; a used-up first and second leg reach the third; all three failing gives the right error and releases the user's slot; a missing key costs no slot.
+- [x] **T04** The Cloudflare leg: `cloudflare-config.ts` reads `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_EXPLAIN_MODEL`, and `openai-compatible-client.ts` can send `chat_template_kwargs`. *Tests:* a missing or blank value fails by name and never prints the value; an account id that is not 32 hex characters is refused; Groq's request body is unchanged; the used-up day (429, code 3036) is `rate_limited`.
+- [x] **T05** The Gemini leg: `gemma-native-client.ts` becomes `gemini-chat-client.ts`, since it was measured with Flash-Lite as it is, and `GEMINI_EXPLAIN_MODEL` joins `gemini-config.ts`. *Tests:* the schema is sent, thought parts are skipped, 429 and 503 move to the next leg.
+- [x] **T06** Wire the order in `explain-chain.ts` and `explain-document/index.ts` with D2's caps, and remove Mistral and the unused Gemma leg from both. The log names become `gemini_explain`, `groq` and `cloudflare`. Q1 goes in here. *Tests:* the order; a used-up first and second leg reach the third; all three failing gives the right error and releases the user's slot; a missing key costs no slot.
 
 ### Phase 2: the words
 
