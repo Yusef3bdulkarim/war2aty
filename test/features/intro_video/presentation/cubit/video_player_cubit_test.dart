@@ -3,21 +3,27 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/features/intro_video/domain/entities/film_sound.dart';
 import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
+import 'package:war2aty/features/intro_video/domain/usecases/play_film_sound.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_cubit.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_state.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/voice_fakes.dart';
+import '../../film_sound_fakes.dart';
 
 void main() {
   late FakeFixedLinePlayer lines;
+  late FakeFilmSoundPlayer sounds;
   late VideoPlayerCubit cubit;
 
   setUp(() {
     lines = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+    sounds = FakeFilmSoundPlayer();
     cubit = VideoPlayerCubit(
       speak: speakerThrough(lines),
+      playSound: PlayFilmSound(sounds),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
       scenes: const [VideoScene.app, VideoScene.openCamera],
     );
@@ -38,6 +44,37 @@ void main() {
     cubit.motionEnded(showing().index);
     await endLine();
   }
+
+  test('the sounds are ready before the first one is reached', () async {
+    await cubit.start();
+
+    expect(sounds.prepareCount, 1);
+  });
+
+  test('a sound the film reaches is played', () async {
+    await cubit.start();
+
+    cubit.soundReached(FilmSound.shutter);
+
+    expect(sounds.played, [FilmSound.shutter]);
+  });
+
+  test('nothing sounds after the video was skipped', () async {
+    await cubit.start();
+    cubit.skip();
+
+    cubit.soundReached(FilmSound.tap);
+
+    expect(sounds.played, isEmpty);
+  });
+
+  test('closing the video releases its sounds', () async {
+    await cubit.start();
+
+    await cubit.close();
+
+    expect(sounds.disposeCount, 1);
+  });
 
   test('the first scene is spoken when the video starts', () async {
     await cubit.start();

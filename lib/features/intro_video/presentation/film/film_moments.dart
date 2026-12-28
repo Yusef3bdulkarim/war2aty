@@ -10,6 +10,22 @@ abstract final class FilmMoments {
   static const double letterConfirmed = 16.483;
   static const double letterWaits = 16.623;
   static const double letterExplained = 20.116;
+  static const double notificationArrives = 36.155;
+  static const double notificationPressed = 37.905;
+  static const double chatOpens = 38.045;
+  static const double photoPressed = 39.836;
+  static const double photoOpens = 39.956;
+  static const double dotsPressed = 40.636;
+  static const double sharePressed = 42.036;
+  static const double appPressed = 43.909;
+  static const double billLands = 44.049;
+  static const double billConfirmed = 44.859;
+  static const double billWaits = 44.999;
+  static const double billExplained = 45.959;
+  static const double backPressed = 47.009;
+  static const double homeReturns = 47.149;
+  static const double howToPulses = 49.009;
+  static const double howToPressed = 51.105;
 }
 
 double filmTimeOf(VideoScene scene, double progress) {

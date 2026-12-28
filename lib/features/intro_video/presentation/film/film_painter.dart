@@ -8,6 +8,7 @@ import 'film_brush.dart';
 import 'film_moments.dart';
 import 'film_page.dart';
 import 'film_reel.dart';
+import 'pages/whatsapp_page.dart';
 
 const Color _white = Color(0xFFFFFFFF);
 const double _mostStretch = 1.06;
@@ -79,6 +80,7 @@ void paintFilm(FilmBrush brush, double time) {
     );
   }
   _paintFlash(brush, time);
+  paintWhatsappNotification(brush, time);
 }
 
 void _paintFlash(FilmBrush brush, double time) {

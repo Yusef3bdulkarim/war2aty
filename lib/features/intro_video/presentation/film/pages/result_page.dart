@@ -255,3 +255,12 @@ const ResultPage letterResultPage = ResultPage(
     SpokenCard(top: 1005, height: 181, from: 13.902, to: 15.539, scroll: 482),
   ],
 );
+
+const ResultPage billResultPage = ResultPage(
+  header: FilmPicture.billHeader,
+  cards: FilmPicture.billCards,
+  cardsLit: FilmPicture.billCardsLit,
+  cardCount: 3,
+  length: 3,
+  spoken: [SpokenCard(top: 148, height: 150, from: 0.1, to: 3)],
+);

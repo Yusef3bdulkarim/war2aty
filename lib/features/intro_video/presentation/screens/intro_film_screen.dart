@@ -92,8 +92,12 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
       listener: (_, state) => _prepareAfter(state),
       child: VideoPlayerScreen(
         onEnded: widget.onEnded,
-        sceneBuilder: (scene, progress) =>
-            FilmScene(scene: scene, progress: progress, reel: reel),
+        sceneBuilder: (scene, progress) => FilmScene(
+          scene: scene,
+          progress: progress,
+          reel: reel,
+          onSound: context.read<VideoPlayerCubit>().soundReached,
+        ),
       ),
     );
   }

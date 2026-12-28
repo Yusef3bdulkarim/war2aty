@@ -5,15 +5,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/voice/usecases/get_narrator_voice.dart';
 import '../../../../core/voice/usecases/speak_fixed_line.dart';
 import '../../../voice/domain/entities/narrator_voice.dart';
+import '../../domain/entities/film_sound.dart';
 import '../../domain/entities/video_scene.dart';
+import '../../domain/usecases/play_film_sound.dart';
 import 'video_player_state.dart';
 
 final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   VideoPlayerCubit({
     required SpeakFixedLine speak,
+    required PlayFilmSound playSound,
     required GetNarratorVoice getNarratorVoice,
     required List<VideoScene> scenes,
   }) : _speak = speak,
+       _playSound = playSound,
        _getNarratorVoice = getNarratorVoice,
        _scenes = scenes,
        super(
@@ -25,6 +29,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
        );
 
   final SpeakFixedLine _speak;
+  final PlayFilmSound _playSound;
   final GetNarratorVoice _getNarratorVoice;
   final List<VideoScene> _scenes;
 
@@ -36,6 +41,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   bool _motionEnded = false;
 
   Future<void> start() async {
+    unawaited(_playSound.prepare());
     _voice = await _getNarratorVoice();
     _speakSceneLine();
   }
@@ -60,6 +66,10 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
     if (current is! VideoPlayerShowing || current.index != index) return;
     _motionEnded = true;
     _advanceWhenSceneIsOver();
+  }
+
+  void soundReached(FilmSound sound) {
+    if (state is VideoPlayerShowing) unawaited(_playSound(sound));
   }
 
   void skip() => _end();
@@ -131,6 +141,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   @override
   Future<void> close() async {
     await _speak.stop();
+    await _playSound.release();
     return super.close();
   }
 }

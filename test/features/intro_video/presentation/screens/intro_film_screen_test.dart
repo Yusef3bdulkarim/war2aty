@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
+import 'package:war2aty/features/intro_video/domain/entities/film_sound.dart';
 import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
+import 'package:war2aty/features/intro_video/domain/usecases/play_film_sound.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_cubit.dart';
 import 'package:war2aty/features/intro_video/presentation/screens/intro_film_screen.dart';
 import 'package:war2aty/features/intro_video/presentation/widgets/film_scene.dart';
@@ -14,6 +16,7 @@ import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
+import '../../film_sound_fakes.dart';
 
 const _ar = ArStrings();
 
@@ -24,8 +27,12 @@ class _EmptyBundle extends CachingAssetBundle {
 
 void main() {
   late int endedCount;
+  late FakeFilmSoundPlayer sounds;
 
-  setUp(() => endedCount = 0);
+  setUp(() {
+    endedCount = 0;
+    sounds = FakeFilmSoundPlayer();
+  });
 
   Future<void> pumpFilm(
     WidgetTester tester, {
@@ -37,6 +44,7 @@ void main() {
     final film = BlocProvider(
       create: (_) => VideoPlayerCubit(
         speak: speakerThrough(FakeFixedLinePlayer()),
+        playSound: PlayFilmSound(sounds),
         getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
         scenes: scenes,
       ),
@@ -106,6 +114,33 @@ void main() {
     await tester.pump(VideoScene.openCamera.motion * 0.95);
     await tester.pump();
     expect(statusIcons(tester), Brightness.light);
+  });
+
+  testWidgets('a press on the film is heard once', (tester) async {
+    await pumpFilm(tester, scenes: const [VideoScene.openCamera]);
+    await loadPictures(tester);
+
+    await tester.pump(VideoScene.openCamera.motion * 0.8);
+    expect(sounds.played, isEmpty);
+
+    await tester.pump(VideoScene.openCamera.motion * 0.1);
+    expect(sounds.played, [FilmSound.tap]);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(sounds.played, [FilmSound.tap]);
+  });
+
+  testWidgets('reduced motion shows the film without its presses', (
+    tester,
+  ) async {
+    reduceMotion(tester);
+    await pumpFilm(tester, scenes: const [VideoScene.openCamera]);
+    await loadPictures(tester);
+
+    await tester.pump(VideoScene.openCamera.motion * 0.95);
+
+    expect(find.byType(FilmScene), findsOneWidget);
+    expect(sounds.played, isEmpty);
   });
 
   testWidgets('the skip button sits above the film', (tester) async {

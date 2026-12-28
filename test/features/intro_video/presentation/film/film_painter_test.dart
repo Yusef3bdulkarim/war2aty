@@ -116,4 +116,36 @@ void main() {
       expect(late.at(107, 749.5), isSameColorAs(teal, threshold: 0.1));
     });
   });
+
+  test('the notification comes down over the page and goes away', () async {
+    final before = await frameAt(FilmMoments.notificationArrives - 0.1);
+    final resting = await frameAt(FilmMoments.notificationArrives + 1);
+    final after = await frameAt(FilmMoments.notificationPressed + 0.8);
+
+    const whatsappGreen = Color(0xFF25D366);
+    expect(before.at(314, 64), isNot(isSameColorAs(whatsappGreen)));
+    expect(resting.at(300, 78), isSameColorAs(whatsappGreen, threshold: 0.03));
+    expect(after.at(300, 78), isNot(isSameColorAs(whatsappGreen)));
+  });
+
+  test('the share sheet covers the lower half of the photo', () async {
+    final photo = await frameAt(FilmMoments.dotsPressed - 0.05);
+    final sheet = await frameAt(FilmMoments.sharePressed + 1);
+
+    expect(photo.lightAt(20, 790), lessThan(0.1));
+    expect(sheet.lightAt(20, 790), greaterThan(0.8));
+  });
+
+  test('the button that replays the film swells twice', () async {
+    const besideButton = Offset(153, 56);
+    final resting = await frameAt(FilmMoments.howToPulses - 0.1);
+    final first = await frameAt(FilmMoments.howToPulses + 0.3);
+    final between = await frameAt(FilmMoments.howToPulses + 0.7);
+    final second = await frameAt(FilmMoments.howToPulses + 1.05);
+
+    final empty = resting.at(besideButton.dx, besideButton.dy);
+    expect(first.at(besideButton.dx, besideButton.dy), isNot(empty));
+    expect(between.at(besideButton.dx, besideButton.dy), empty);
+    expect(second.at(besideButton.dx, besideButton.dy), isNot(empty));
+  });
 }

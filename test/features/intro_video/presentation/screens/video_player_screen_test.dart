@@ -5,6 +5,7 @@ import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
+import 'package:war2aty/features/intro_video/domain/usecases/play_film_sound.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_cubit.dart';
 import 'package:war2aty/features/intro_video/presentation/screens/video_player_screen.dart';
 
@@ -12,6 +13,7 @@ import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
+import '../../film_sound_fakes.dart';
 
 const _ar = ArStrings();
 
@@ -31,6 +33,7 @@ void main() {
   }) async {
     final cubit = VideoPlayerCubit(
       speak: speakerThrough(FakeFixedLinePlayer()),
+      playSound: PlayFilmSound(FakeFilmSoundPlayer()),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
       scenes: const [VideoScene.app, VideoScene.openCamera],
     );

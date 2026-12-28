@@ -111,6 +111,7 @@ flutter:
     - assets/voice_lines/female/
     - assets/voice_lines/male/
     - assets/voice_model/
+    - assets/sounds/intro_video/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 8 / 14 (T03 and T05 redone for the approved film)
+- **Progress:** 9 / 14 (T09 cancelled; T03 and T05 redone for the approved film)
 
 ## Why this feature exists
 
@@ -12,8 +12,8 @@ The app is for people who cannot read, so nothing written can teach them how to 
 
 At the end of F43:
 
-1. The first launch plays a short video once, after the splash.
-2. «شوف إزاي» on Home plays the whole video.
+1. «شوف إزاي» on Home plays the whole video. It never plays by itself: the app opens as it does today.
+2. *(Dropped on 2026-12-28: the first launch playing it once.)*
 3. «؟» on the crop and result screens plays the scenes about that screen.
 
 ## The look
@@ -31,9 +31,9 @@ At the end of F43:
 | # | Decision |
 |---|---|
 | **D1** | **The scenes are Flutter animation inside the app, not a video file.** It costs little size, needs no new package, stays sharp, follows the chosen voice, and a clip is simply one of the scenes. The risk is dropped frames on a weak phone, so T04 proves one scene on the RMX2001 before the rest is built. If it fails there, the fallback is a rendered silent video file with the same voice lines. |
-| **D2** | **The first launch plays scenes 1–8 by itself, once,** after the splash, with a way to skip; then Home. People who update see it once too. It does not play over a launch that opens a shared paper, a reminder or a recovered photo: it waits for the next ordinary launch. |
+| **D2** | **The film never plays by itself** (owner, 2026-12-28). It opens only when the user presses «شوف إزاي» on Home; the launch stays as it is. This replaces the earlier decision to play it once on the first launch, so no "seen" flag is needed. |
 | **D3** | **The splash is not part of this feature.** F46 closed it. |
-| **D4** | **There is one film.** The first launch and «شوف إزاي» on Home both play it. The two scenes that only the longer video had (the player, and مستنداتي) are gone. |
+| **D4** | **There is one film.** «شوف إزاي» on Home plays it. The two scenes that only the longer video had (the player, and مستنداتي) are gone. |
 | **D5** | **No line names a button by its text.** Someone who cannot read cannot find «كمّل» (owner, 2026-11-14, F37). A line says where the button is, or the touch mark shows it. |
 | **D6** | **The voice is the app's own**, generated in both voices by `supabase/tools/generate-fixed-lines.ts`, and it follows the voice chosen in Settings. |
 | **D7** | **The film is the approved one** (owner, 2026-12-28), described above. |
@@ -41,7 +41,7 @@ At the end of F43:
 | **D9** | **One small «تخطّي» at the top, and a touch anywhere else pauses and resumes** (owner, 2026-12-28). |
 | **D10** | **The gallery row of Home is not in the film,** to keep it short. |
 
-D1 and D2 were proposed to the owner and not objected to. D4 follows from the approved film; he was told when it was written here.
+D1 was proposed to the owner and not objected to. D4 follows from the approved film; he was told when it was written here.
 
 ## The film, step by step
 
@@ -71,7 +71,7 @@ The stills of every page are in `docs/design/F43-film/stills`, and the scripts t
 ## What the code showed (2026-12-27)
 
 1. **A new stored flag is needed,** "the first-launch video was seen". F46 removed the onboarding page and its gate; the old `onboardingSeen` row of people who update must not be read as having seen this video (D2).
-2. **The end and the skip must both set the flag,** or the video plays at every launch.
+2. **The end and the skip must both set the flag,** or the video plays at every launch. *(1 and 2 are no longer needed: the film does not play on the first launch, D2.)*
 3. **`VoiceLine` is tested both ways** against `F37-voice-lines.md`, so each new line needs its row, its enum value and both sound files in the same commit.
 4. **Four controls are drawn as disabled:** `HowToCard` and `HowToButton` on Home, `PaperHelpButton`, and the crop screen's `_CircleButton` with `onTap: null`. Home shows the card before the first paper and the small button after it.
 5. **The crop and result screens speak by themselves.** A clip opened from «؟» has to stop that voice first, and say what happens to it when the clip closes.
@@ -112,11 +112,11 @@ One PR into `develop`, after the device pass.
 - [x] **T05** The player. *(In `lib/features/intro_video`. A step ends when both its line and its motion have ended; a line that cannot be played leaves the motion to time it. Skip and Back end the film. Leaving the app pauses it, and coming back resumes it unless the user had paused it. Reduced motion shows still frames with the same voice. Redone on 2026-12-28 for D9: full screen, no marks, no fades. The pictures come through `sceneBuilder`, a function of the step and its progress. Not in the injection modules yet.)*
 - [x] **T06** The pictures of the film as assets, from the app's real pages at the phone's full sharpness, one tall picture for the result page, and the photo and WhatsApp pages. Total size written here. Then steps 1 to 5: Home, the camera, the photo landing, the waiting page, and the pages pushing each other. *(23 pictures, 934 KB in all, cut by `tools/app_pictures.py` from the shots of `tools/app_capture.dart.txt`. The film is one painter in `presentation/film`, a function of the film's second, with the numbers of `film.py`. Only the pictures of the step on screen and the next one are held in memory. How it meets the phone is written under "The film on the phone".)*
 - [x] **T07** Steps 6 to 11: the result page scrolling, the lit card rising and the rest dimming. *(One tall picture of the cards and one of the same cards lit; the lit card is cut from the second. The marks at the top grow from their middle, not from the right, because the app's own page does that.)*
-- [ ] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.**
+- [ ] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.** *(Built, measured and on his phone; it waits for his word. The sounds are three small files of 60 KB in all, made by `tools/app_sounds.py` with the numbers of `film.py`.)*
 
 ### Phase 3: where it plays
 
-- [ ] **T09** The first launch: the film plays once after the splash, for new users and for people who update; the end and the skip both set the flag. A launch by a share, a reminder or a recovered photo leaves it for the next one (D2). «حذف كل بيانات التطبيق» resets it.
+- [x] **T09** Cancelled by the owner on 2026-12-28: the film does not play on the first launch (D2).
 - [ ] **T10** `HowToCard` and `HowToButton` on Home play the film.
 - [ ] **T11** «؟» on the crop page plays steps 3 and 4, and on the result page steps 6 to 11, including what happens to the voice already speaking there.
 
@@ -124,7 +124,7 @@ One PR into `develop`, after the device pass.
 
 - [x] **T12** Moved to F46 and done there: the splash.
 - [ ] **T13** The full gate, then a review of the whole branch. The APK size before and after is written here.
-- [ ] **T14** The device pass on the RMX2001: a first launch, an update over a published build, a first launch by a share from WhatsApp, Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
+- [ ] **T14** The device pass on the RMX2001: a first launch and an update over a published build (the film must not open by itself), Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
 
 ## The film on the phone
 
@@ -132,6 +132,25 @@ One PR into `develop`, after the device pass.
 - **The film sits under the status bar,** and «تخطّي» sits in the empty strip at the top of the film, as approved. A button inside the status bar would not receive the touch: Android keeps it.
 - **The film is drawn for 360 × 800.** On another shape it may stretch by up to 6 %; past that, the colour of the page fills the rest.
 - **To compare it with the approved film,** paint `paintFilm` at a second and put it beside the same second of `approved.mp4` (the video starts at second 1.25 of the film's time).
+
+### Measured on the RMX2001 (T08, 2026-12-28)
+
+`tool/intro_video_probe.dart` plays the film, then offers it again in either voice. Nothing of it is in the app.
+
+```
+flutter build apk --release --flavor dev -t tool/intro_video_probe.dart --target-platform android-arm64
+```
+
+| | First run (female, with screenshots) | Second run (male) |
+|---|---|---|
+| Frames a second | about 60 | about 60 |
+| Late frames, from step 2 to the end | 8 in 2,691 | 9 in 2,711 |
+| Slowest build | 9.6 ms | 8.5 ms |
+| Slowest raster | 54.7 ms, opening the WhatsApp photo step | 33.2 ms, the same step |
+
+- In the second run most late frames are one at the change from a step to the next, where the new step starts one frame later.
+- A gap of 0.1 to 0.24 s was seen before «ميعاد», «تكلم مين» and «تروح فين»: the motion of a step ended before its line, so the film stood still until the line was over.
+- The phone draws a light grey strip behind its status bar over the light pages, as it does on the app's own pages. The approved film has no strip.
 
 ## Scene 1 on the phone (T04, RMX2001, 2026-12-27)
 
