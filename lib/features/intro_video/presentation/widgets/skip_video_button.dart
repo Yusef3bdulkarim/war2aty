@@ -28,7 +28,8 @@ class SkipVideoButton extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: _touchHeight),
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             widthFactor: 1,
             heightFactor: 1,
             child: Container(

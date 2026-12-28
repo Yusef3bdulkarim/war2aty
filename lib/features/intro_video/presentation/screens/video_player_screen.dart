@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -29,26 +28,23 @@ class VideoPlayerScreen extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) cubit.skip();
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: UserActivityScope(
-          onActivity: () {},
-          onHidden: cubit.appHidden,
-          onShown: cubit.appShown,
-          child: Scaffold(
-            backgroundColor: AppColors.of(context).surface,
-            body: BlocConsumer<VideoPlayerCubit, VideoPlayerState>(
-              listenWhen: (_, current) => current is VideoPlayerEnded,
-              listener: (_, _) => onEnded(),
-              buildWhen: (_, current) => current is VideoPlayerShowing,
-              builder: (context, state) => switch (state) {
-                VideoPlayerShowing() => _Playing(
-                  state: state,
-                  sceneBuilder: sceneBuilder,
-                ),
-                VideoPlayerEnded() => const SizedBox.shrink(),
-              },
-            ),
+      child: UserActivityScope(
+        onActivity: () {},
+        onHidden: cubit.appHidden,
+        onShown: cubit.appShown,
+        child: Scaffold(
+          backgroundColor: AppColors.of(context).surface,
+          body: BlocConsumer<VideoPlayerCubit, VideoPlayerState>(
+            listenWhen: (_, current) => current is VideoPlayerEnded,
+            listener: (_, _) => onEnded(),
+            buildWhen: (_, current) => current is VideoPlayerShowing,
+            builder: (context, state) => switch (state) {
+              VideoPlayerShowing() => _Playing(
+                state: state,
+                sceneBuilder: sceneBuilder,
+              ),
+              VideoPlayerEnded() => const SizedBox.shrink(),
+            },
           ),
         ),
       ),

@@ -5,7 +5,7 @@ import '../../domain/entities/video_scene.dart';
 typedef VideoSceneBuilder =
     Widget Function(VideoScene scene, Animation<double> progress);
 
-const double _stillFrame = 0.7;
+const double _stillFrame = 0.45;
 
 class SceneStage extends StatefulWidget {
   const SceneStage({

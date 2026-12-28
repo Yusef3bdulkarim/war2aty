@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 6 / 14 (T03 and T05 redone for the approved film)
+- **Progress:** 7 / 14 (T03 and T05 redone for the approved film)
 
 ## Why this feature exists
 
@@ -110,7 +110,7 @@ One PR into `develop`, after the device pass.
 ### Phase 2: the video
 
 - [x] **T05** The player. *(In `lib/features/intro_video`. A step ends when both its line and its motion have ended; a line that cannot be played leaves the motion to time it. Skip and Back end the film. Leaving the app pauses it, and coming back resumes it unless the user had paused it. Reduced motion shows still frames with the same voice. Redone on 2026-12-28 for D9: full screen, no marks, no fades. The pictures come through `sceneBuilder`, a function of the step and its progress. Not in the injection modules yet.)*
-- [ ] **T06** The pictures of the film as assets, from the app's real pages at the phone's full sharpness, one tall picture for the result page, and the photo and WhatsApp pages. Total size written here. Then steps 1 to 5: Home, the camera, the photo landing, the waiting page, and the pages pushing each other.
+- [x] **T06** The pictures of the film as assets, from the app's real pages at the phone's full sharpness, one tall picture for the result page, and the photo and WhatsApp pages. Total size written here. Then steps 1 to 5: Home, the camera, the photo landing, the waiting page, and the pages pushing each other. *(23 pictures, 934 KB in all, cut by `tools/app_pictures.py` from the shots of `tools/app_capture.dart.txt`. The film is one painter in `presentation/film`, a function of the film's second, with the numbers of `film.py`. Only the pictures of the step on screen and the next one are held in memory. How it meets the phone is written under "The film on the phone".)*
 - [ ] **T07** Steps 6 to 11: the result page scrolling, the lit card rising and the rest dimming.
 - [ ] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.**
 
@@ -125,6 +125,13 @@ One PR into `develop`, after the device pass.
 - [x] **T12** Moved to F46 and done there: the splash.
 - [ ] **T13** The full gate, then a review of the whole branch. The APK size before and after is written here.
 - [ ] **T14** The device pass on the RMX2001: a first launch, an update over a published build, a first launch by a share from WhatsApp, Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
+
+## The film on the phone
+
+- **The status bar is the phone's own.** The film drew its own clock and icons; in the app the real ones stay, dark or light by the page behind them.
+- **The film sits under the status bar,** and «تخطّي» sits in the empty strip at the top of the film, as approved. A button inside the status bar would not receive the touch: Android keeps it.
+- **The film is drawn for 360 × 800.** On another shape it may stretch by up to 6 %; past that, the colour of the page fills the rest.
+- **To compare it with the approved film,** paint `paintFilm` at a second and put it beside the same second of `approved.mp4` (the video starts at second 1.25 of the film's time).
 
 ## Scene 1 on the phone (T04, RMX2001, 2026-12-27)
 
