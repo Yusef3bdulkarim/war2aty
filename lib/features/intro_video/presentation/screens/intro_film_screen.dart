@@ -9,6 +9,7 @@ import '../cubit/video_player_state.dart';
 import '../film/film_brush.dart';
 import '../film/film_moments.dart';
 import '../film/film_page.dart';
+import '../film/film_picture.dart';
 import '../film/film_reel.dart';
 import '../widgets/film_card.dart';
 import '../widgets/film_scene.dart';
@@ -52,13 +53,8 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
   Future<void> _open(FilmReel reel) async {
     final cubit = context.read<VideoPlayerCubit>();
     final opening = cubit.state;
-    try {
-      if (opening is VideoPlayerShowing) {
-        await reel.hold(FilmPage.picturesOf(opening.scene));
-      }
-    } on Object {
-      if (mounted) widget.onEnded();
-      return;
+    if (opening is VideoPlayerShowing) {
+      await _hold(reel, FilmPage.picturesOf(opening.scene));
     }
     if (!mounted || cubit.state is VideoPlayerEnded) return;
     setState(() => _isReady = true);
@@ -66,12 +62,20 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
     _prepareAfter(cubit.state);
   }
 
+  Future<void> _hold(FilmReel reel, Set<FilmPicture> pictures) async {
+    try {
+      await reel.hold(pictures);
+    } on Object {
+      if (mounted) context.read<VideoPlayerCubit>().skip();
+    }
+  }
+
   void _prepareAfter(VideoPlayerState state) {
     if (state is! VideoPlayerShowing) return;
     _follow(filmTimeOf(state.scene, 0));
     final next = state.scene.index + 1;
     unawaited(
-      _reel?.hold({
+      _hold(_reel!, {
         ...FilmPage.picturesOf(state.scene),
         if (next < VideoScene.values.length)
           ...FilmPage.picturesOf(VideoScene.values[next]),

@@ -87,10 +87,11 @@ import 'package:war2aty/features/capture/presentation/cubit/camera_capture_cubit
 import 'package:war2aty/features/explain/data/datasources/edge_function_explain_remote_data_source.dart';
 import 'package:war2aty/features/explain/domain/services/paper_explain_runner.dart';
 import 'package:war2aty/features/intro_video/domain/services/film_sound_player.dart';
+import 'package:war2aty/features/intro_video/domain/services/screen_wake.dart';
 import 'package:war2aty/features/voice/domain/services/speech_script_source.dart';
 import 'package:war2aty/features/voice/domain/services/speech_synthesizer.dart';
 
-import '../features/intro_video/film_sound_fakes.dart';
+import '../features/intro_video/intro_video_fakes.dart';
 import 'fakes.dart';
 import 'pump_app.dart';
 import 'voice_fakes.dart';
@@ -584,6 +585,7 @@ Future<AppHarness> bootApp(
     )
     ..registerLazySingleton<FixedLinePlayer>(() => fixedLines)
     ..registerFactory<FilmSoundPlayer>(FakeFilmSoundPlayer.new)
+    ..registerLazySingleton<ScreenWake>(FakeScreenWake.new)
     ..registerLazySingleton<SystemTtsSettings>(FakeSystemTtsSettings.new)
     ..registerLazySingleton<ExternalLinkService>(FakeExternalLinkService.new)
     ..registerFactory<VoicePlaybackCubit>(() => voice.cubit)

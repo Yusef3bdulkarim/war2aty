@@ -5,25 +5,29 @@ import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/features/intro_video/domain/entities/film_sound.dart';
 import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
+import 'package:war2aty/features/intro_video/domain/usecases/keep_screen_on.dart';
 import 'package:war2aty/features/intro_video/domain/usecases/play_film_sound.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_cubit.dart';
 import 'package:war2aty/features/intro_video/presentation/cubit/video_player_state.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/voice_fakes.dart';
-import '../../film_sound_fakes.dart';
+import '../../intro_video_fakes.dart';
 
 void main() {
   late FakeFixedLinePlayer lines;
   late FakeFilmSoundPlayer sounds;
+  late FakeScreenWake screen;
   late VideoPlayerCubit cubit;
 
   setUp(() {
     lines = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
     sounds = FakeFilmSoundPlayer();
+    screen = FakeScreenWake();
     cubit = VideoPlayerCubit(
       speak: speakerThrough(lines),
       playSound: PlayFilmSound(sounds),
+      keepScreenOn: KeepScreenOn(screen),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
       scenes: const [VideoScene.app, VideoScene.openCamera],
     );
@@ -74,6 +78,20 @@ void main() {
     await cubit.close();
 
     expect(sounds.disposeCount, 1);
+  });
+
+  test('the screen stays on only while the video plays', () async {
+    await cubit.start();
+    expect(screen.isOn, isTrue);
+
+    cubit.togglePause();
+    expect(screen.isOn, isFalse);
+
+    cubit.togglePause();
+    expect(screen.isOn, isTrue);
+
+    cubit.skip();
+    expect(screen.isOn, isFalse);
   });
 
   test('the first scene is spoken when the video starts', () async {

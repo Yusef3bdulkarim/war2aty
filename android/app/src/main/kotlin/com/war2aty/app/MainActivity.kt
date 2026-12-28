@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import com.war2aty.app.share.SharedImagePlugin
 import com.war2aty.app.voice.VoiceAudioPlugin
 import io.flutter.embedding.android.FlutterActivity
@@ -15,6 +16,8 @@ class MainActivity : FlutterActivity() {
 
     /** Must match the channel name in `MethodChannelSystemTtsSettings`. */
     private val systemSettingsChannel = "com.war2aty.app/system_settings"
+
+    private val screenWakeChannel = "com.war2aty.app/screen_wake"
 
     private var sharedImages: SharedImagePlugin? = null
 
@@ -48,6 +51,26 @@ class MainActivity : FlutterActivity() {
                 "openTtsSettings" -> result.success(openTtsSettings())
                 else -> result.notImplemented()
             }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            screenWakeChannel
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "keepOn" -> {
+                    keepScreenOn(call.arguments == true)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun keepScreenOn(isOn: Boolean) {
+        if (isOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 

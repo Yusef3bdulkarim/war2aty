@@ -7,6 +7,7 @@ import '../../../../core/voice/usecases/speak_fixed_line.dart';
 import '../../../voice/domain/entities/narrator_voice.dart';
 import '../../domain/entities/film_sound.dart';
 import '../../domain/entities/video_scene.dart';
+import '../../domain/usecases/keep_screen_on.dart';
 import '../../domain/usecases/play_film_sound.dart';
 import 'video_player_state.dart';
 
@@ -14,10 +15,12 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   VideoPlayerCubit({
     required SpeakFixedLine speak,
     required PlayFilmSound playSound,
+    required KeepScreenOn keepScreenOn,
     required GetNarratorVoice getNarratorVoice,
     required List<VideoScene> scenes,
   }) : _speak = speak,
        _playSound = playSound,
+       _keepScreenOn = keepScreenOn,
        _getNarratorVoice = getNarratorVoice,
        _scenes = scenes,
        super(
@@ -30,6 +33,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
 
   final SpeakFixedLine _speak;
   final PlayFilmSound _playSound;
+  final KeepScreenOn _keepScreenOn;
   final GetNarratorVoice _getNarratorVoice;
   final List<VideoScene> _scenes;
 
@@ -42,6 +46,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
 
   Future<void> start() async {
     unawaited(_playSound.prepare());
+    unawaited(_keepScreenOn(isOn: true));
     _voice = await _getNarratorVoice();
     _speakSceneLine();
   }
@@ -80,6 +85,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
     final isPaused = _pausedByUser || _isHidden;
     if (isPaused == current.isPaused) return;
     emit(current.withPaused(isPaused: isPaused));
+    unawaited(_keepScreenOn(isOn: !isPaused));
     if (isPaused) {
       unawaited(_speak.pause());
     } else if (_lineStarted) {
@@ -135,6 +141,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   void _end() {
     if (state is VideoPlayerEnded) return;
     emit(const VideoPlayerEnded());
+    unawaited(_keepScreenOn(isOn: false));
     unawaited(_speak.stop());
   }
 
@@ -142,6 +149,7 @@ final class VideoPlayerCubit extends Cubit<VideoPlayerState> {
   Future<void> close() async {
     await _speak.stop();
     await _playSound.release();
+    await _keepScreenOn(isOn: false);
     return super.close();
   }
 }

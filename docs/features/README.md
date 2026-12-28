@@ -53,7 +53,7 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F39+F40 | Capture flow and result screen | [F39-F40-capture-and-result.md](F39-F40-capture-and-result.md) | `feature/capture-and-result` | post-F38 | 52 |
 | F41 | Home and مستنداتي | [F41-home-and-documents.md](F41-home-and-documents.md) | `feature/home-and-documents` | post-F42 | 27 |
 | F42 | The on-device Egyptian voice | [F42-on-device-egyptian-voice.md](F42-on-device-egyptian-voice.md) | `feature/on-device-voice` | post-F39+F40 | 36 |
-| F43 | The video, the «؟» clips and the splash | [F43-video-and-splash.md](F43-video-and-splash.md) | `feature/video-and-splash` | post-F41 | 14 |
+| F43 | The teaching video | [F43-video-and-splash.md](F43-video-and-splash.md) | `feature/video-and-splash` | post-F41 | 14 |
 | F45 | Share a paper from WhatsApp | [F45-share-from-whatsapp.md](F45-share-from-whatsapp.md) | `feature/share-from-whatsapp` | post-F46 | 9 |
 | F47 | The voice says what each card is | [F47-spoken-card-intros.md](F47-spoken-card-intros.md) | `feature/spoken-card-intros` | post-F45 | 1 |
 

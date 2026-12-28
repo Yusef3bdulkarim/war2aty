@@ -366,10 +366,10 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
           );
         },
       ),
+      GoRoute(path: AppRoutes.howTo, pageBuilder: _howToPage),
       // «سياسة الخصوصية» (F11-T12), opened from the settings screen's «عن
       // التطبيق» section — its own back control, like `documentDetails` and
       // `reminderDetails` above.
-      GoRoute(path: AppRoutes.howTo, pageBuilder: _howToPage),
       GoRoute(
         path: AppRoutes.settingsPrivacyPolicy,
         builder: (context, state) => PrivacyPolicyScreen(onClose: context.pop),

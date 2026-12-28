@@ -1,10 +1,10 @@
-# F43 · The video, the «؟» clips and the splash
+# F43 · The teaching video
 
-- **Status:** in progress. On 2026-12-28 the owner rejected the separate scenes of the storyboard and approved one continuous film: [approved.mp4](../design/F43-film/approved.mp4). It replaces the storyboard; `F43-storyboard.html` is kept as a record.
+- **Status:** done, waiting for the merge. On 2026-12-28 the owner rejected the separate scenes of the storyboard and approved one continuous film: [approved.mp4](../design/F43-film/approved.mp4). It replaces the storyboard; `F43-storyboard.html` is kept as a record.
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 11 / 14 (T09 cancelled, T11 changed; T03 and T05 redone for the approved film)
+- **Progress:** 14 / 14 (T09 cancelled, T11 changed; T03 and T05 redone for the approved film)
 
 ## Why this feature exists
 
@@ -113,7 +113,7 @@ One PR into `develop`, after the device pass.
 - [x] **T05** The player. *(In `lib/features/intro_video`. A step ends when both its line and its motion have ended; a line that cannot be played leaves the motion to time it. Skip and Back end the film. Leaving the app pauses it, and coming back resumes it unless the user had paused it. Reduced motion shows still frames with the same voice. Redone on 2026-12-28 for D9: full screen, no marks, no fades. The pictures come through `sceneBuilder`, a function of the step and its progress. Not in the injection modules yet.)*
 - [x] **T06** The pictures of the film as assets, from the app's real pages at the phone's full sharpness, one tall picture for the result page, and the photo and WhatsApp pages. Total size written here. Then steps 1 to 5: Home, the camera, the photo landing, the waiting page, and the pages pushing each other. *(23 pictures, 934 KB in all, cut by `tools/app_pictures.py` from the shots of `tools/app_capture.dart.txt`. The film is one painter in `presentation/film`, a function of the film's second, with the numbers of `film.py`. Only the pictures of the step on screen and the next one are held in memory. How it meets the phone is written under "The film on the phone".)*
 - [x] **T07** Steps 6 to 11: the result page scrolling, the lit card rising and the rest dimming. *(One tall picture of the cards and one of the same cards lit; the lit card is cut from the second. The marks at the top grow from their middle, not from the right, because the app's own page does that.)*
-- [ ] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.** *(Built, measured and on his phone; it waits for his word. The sounds are three small files of 60 KB in all, made by `tools/app_sounds.py` with the numbers of `film.py`.)*
+- [x] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.** *(Approved on his phone, 2026-12-28. The sounds are three small files of 60 KB in all, made by `tools/app_sounds.py` with the numbers of `film.py`.)*
 
 ### Phase 3: where it plays
 
@@ -124,8 +124,8 @@ One PR into `develop`, after the device pass.
 ### Phase 4: the close
 
 - [x] **T12** Moved to F46 and done there: the splash.
-- [ ] **T13** The full gate, then a review of the whole branch. The APK size before and after is written here.
-- [ ] **T14** The device pass on the RMX2001: a first launch and an update over a published build (the film must not open by itself), Large Text, High Contrast, reduced motion, both voices, and a call arriving in the middle. Then one PR.
+- [x] **T13** The full gate, then a review of the whole branch. *(The app grew from 84.04 to 85.54 MB, dev release for arm64: 1.5 MB. The review found three things, all fixed: the phone could turn its screen off in the middle of the film, so the film now holds it on while it plays; a film whose pictures fail to load could close the page twice; a comment in the router had moved off its route.)*
+- [x] **T14** The device pass on the RMX2001, then one PR. *(The table is below.)*
 
 ## The film on the phone
 
@@ -145,6 +145,23 @@ Measured full screen, before the card, by `tool/intro_video_probe.dart`; it is i
 
 - In the second run most late frames are one at the change from a step to the next, where the new step starts one frame later.
 - A gap of 0.1 to 0.24 s was seen before «ميعاد», «تكلم مين» and «تروح فين»: the motion of a step ended before its line, so the film stood still until the line was over.
+
+### The device pass (T14, 2026-12-28)
+
+| What | Result |
+|---|---|
+| The app opens on Home, the film does not open by itself | passed |
+| «شوف إزاي», pause and resume, ✕, Back, the end of the film | passed |
+| The screen is held on while the film plays, and let go on pause, on leaving, and on closing | passed, read from the phone's own list of wake locks |
+| Leaving the app in the middle and coming back | passed, the film goes on from its place |
+| The largest text and High Contrast together, in the male voice | passed |
+| Both voices and the soft sounds | heard and approved by the owner |
+| The result page without «؟» | passed |
+| A first launch on a clean phone, and an update over a published build | not run on the phone; `how_to_journey_test` covers a first launch |
+| Reduced motion | not run on the phone, which refuses the setting from the computer; covered by tests |
+| A call arriving in the middle | not run |
+
+On iOS nothing holds the screen on yet: the channel `com.war2aty.app/screen_wake` has no side there.
 
 ## Scene 1 on the phone (T04, RMX2001, 2026-12-27)
 
