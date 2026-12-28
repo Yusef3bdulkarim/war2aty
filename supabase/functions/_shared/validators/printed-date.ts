@@ -35,11 +35,24 @@ function datePartsOf(text: string): DatePart[] {
   });
 }
 
+const LAST_DAY_OF_ANY_MONTH = 31;
+
+function daysBefore(monthIndex: number, parts: readonly DatePart[]): number[] {
+  const days: number[] = [];
+  for (let index = monthIndex - 1; index >= 0; index--) {
+    const { value, isMonthName } = parts[index];
+    if (isMonthName || value > LAST_DAY_OF_ANY_MONTH) break;
+    days.push(value);
+  }
+  return days;
+}
+
 export function isDayPrinted(day: number, month: number, reading: string): boolean {
   const parts = datePartsOf(reading);
   const isDay = (part: DatePart) => !part.isMonthName && part.value === day;
   const isMonth = (part: DatePart) => part.value === month;
   return parts.some((part, index) => {
+    if (part.isMonthName && isMonth(part) && daysBefore(index, parts).includes(day)) return true;
     const next = parts[index + 1];
     if (next === undefined) return false;
     return (isDay(part) && isMonth(next)) || (isMonth(part) && isDay(next));

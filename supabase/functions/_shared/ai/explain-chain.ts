@@ -63,7 +63,8 @@ function isCard(value: unknown, valid: (card: Record<string, unknown>) => boolea
  * Confirms the parsed JSON really is a {@link ModelExplanation}.
  *
  * Strict mode should make this impossible to fail, which is why it is here: if
- * a provider silently drops the constraint, an unchecked cast would let a malformed object reach the response
+ * a provider silently drops the constraint, an unchecked cast would let a
+ * malformed object reach the response
  * builder. Failing here costs the user nothing, because the slot is released.
  *
  * Deliberately NOT checked: the §33 caps, an empty `explain`, or whether a

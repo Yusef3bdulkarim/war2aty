@@ -299,9 +299,10 @@ function contradictsDate(text: string, isoDate: string, reading: string): boolea
   const others = mentions.filter((mention) => !agrees(mention, cardDate));
 
   if (others.length > 0) {
-    const printed = dateMentions(reading).mentions;
-    const isPrinted = (mention: DateMention) =>
-      mention.day !== null && printed.some((date) => agrees(mention, date));
+    const printedYears = new Set((normaliseDigits(reading).match(YEAR) ?? []).map(Number));
+    const isPrinted = ({ day, month, year }: DateMention) =>
+      day !== null && isDayPrinted(day, month, reading) &&
+      (year === null || printedYears.has(year));
     const saysCardDate = others.length < mentions.length ||
       new RegExp(`(?<!\\d)0?${day}(?!\\d)`).test(rest);
     if (!saysCardDate || !others.every(isPrinted)) return true;

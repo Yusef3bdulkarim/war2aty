@@ -647,3 +647,13 @@ Deno.test("a named date in a sentence must be printed too", () => {
   assertEquals(todo("روح قبل ٣١ ديسمبر."), "روح قبل ٣١ ديسمبر.");
   assertEquals(todo("روح قبل ٢٠ يناير."), EMPTY_TODO_TEXT);
 });
+
+Deno.test("a range whose month is printed once keeps its card and both ends", () => {
+  const reading = "الحضور من ١ إلى ٣١ ديسمبر ٢٠٢٥";
+  const text = "تروح من ١ ديسمبر لحد ٣١ ديسمبر ٢٠٢٥";
+
+  for (const date of ["2025-12-01", "2025-12-31"]) {
+    const { explanation } = ground({ date: { date, time: null, text }, contact: null }, reading);
+    assertEquals(explanation.date, { date, time: null, text });
+  }
+});
