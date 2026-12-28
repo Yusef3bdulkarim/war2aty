@@ -9,6 +9,7 @@ abstract final class FilmMoments {
   static const double photoLands = 13.204;
   static const double letterConfirmed = 16.483;
   static const double letterWaits = 16.623;
+  static const double letterExplained = 20.116;
 }
 
 double filmTimeOf(VideoScene scene, double progress) {

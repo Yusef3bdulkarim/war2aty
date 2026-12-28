@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 7 / 14 (T03 and T05 redone for the approved film)
+- **Progress:** 8 / 14 (T03 and T05 redone for the approved film)
 
 ## Why this feature exists
 
@@ -111,7 +111,7 @@ One PR into `develop`, after the device pass.
 
 - [x] **T05** The player. *(In `lib/features/intro_video`. A step ends when both its line and its motion have ended; a line that cannot be played leaves the motion to time it. Skip and Back end the film. Leaving the app pauses it, and coming back resumes it unless the user had paused it. Reduced motion shows still frames with the same voice. Redone on 2026-12-28 for D9: full screen, no marks, no fades. The pictures come through `sceneBuilder`, a function of the step and its progress. Not in the injection modules yet.)*
 - [x] **T06** The pictures of the film as assets, from the app's real pages at the phone's full sharpness, one tall picture for the result page, and the photo and WhatsApp pages. Total size written here. Then steps 1 to 5: Home, the camera, the photo landing, the waiting page, and the pages pushing each other. *(23 pictures, 934 KB in all, cut by `tools/app_pictures.py` from the shots of `tools/app_capture.dart.txt`. The film is one painter in `presentation/film`, a function of the film's second, with the numbers of `film.py`. Only the pictures of the step on screen and the next one are held in memory. How it meets the phone is written under "The film on the phone".)*
-- [ ] **T07** Steps 6 to 11: the result page scrolling, the lit card rising and the rest dimming.
+- [x] **T07** Steps 6 to 11: the result page scrolling, the lit card rising and the rest dimming. *(One tall picture of the cards and one of the same cards lit; the lit card is cut from the second. The marks at the top grow from their middle, not from the right, because the app's own page does that.)*
 - [ ] **T08** Steps 12 to 14: the notification, WhatsApp, the share sheet, the bill, and Home. The soft sounds. Frame times on the RMX2001, as in T04. **Stop: the owner compares it with the approved film on his phone.**
 
 ### Phase 3: where it plays

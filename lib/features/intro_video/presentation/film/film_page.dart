@@ -8,6 +8,7 @@ import 'film_picture.dart';
 import 'film_press.dart';
 import 'film_turn.dart';
 import 'pages/camera_page.dart';
+import 'pages/result_page.dart';
 import 'pages/waiting_page.dart';
 
 const Color _surface = Color(0xFFF5F4EF);
@@ -66,6 +67,18 @@ enum FilmPage {
     turn: FilmTurn.forward,
     top: _surface,
     pictures: {FilmPicture.waiting},
+  ),
+  letterResult(
+    opensAt: FilmMoments.letterExplained,
+    turn: FilmTurn.forward,
+    top: _surface,
+    pictures: {
+      FilmPicture.letterHeader,
+      FilmPicture.letterCards,
+      FilmPicture.letterCardsLit,
+      FilmPicture.playerReading,
+      FilmPicture.playerDone,
+    },
   );
 
   const FilmPage({
@@ -127,6 +140,8 @@ enum FilmPage {
         brush.picture(FilmPicture.cropLetter, Offset.zero);
       case letterWaiting:
         paintWaitingPage(brush, since, AppColors.light);
+      case letterResult:
+        letterResultPage.paint(brush, since, AppColors.light);
     }
   }
 }
