@@ -23,6 +23,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.onScan,
     required this.onPickImage,
+    required this.onHowTo,
     required this.lastPaperBuilder,
     this.onContentLoaded,
     this.cameraTileKey,
@@ -31,6 +32,7 @@ class HomeScreen extends StatelessWidget {
 
   final VoidCallback onScan;
   final VoidCallback onPickImage;
+  final VoidCallback onHowTo;
   final Widget Function(BuildContext context, SavedPaper paper, DateTime now)
   lastPaperBuilder;
   final VoidCallback? onContentLoaded;
@@ -56,7 +58,7 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Header(),
+                _Header(onHowTo: onHowTo),
                 const SizedBox(height: _headerGapBelow),
                 BlocSelector<HomeCubit, HomeState, int?>(
                   selector: (state) => state.lastPapersLeft,
@@ -71,7 +73,9 @@ class HomeScreen extends StatelessWidget {
                 BlocSelector<HomeCubit, HomeState, LastPaperSection>(
                   selector: (state) => state.lastPaper,
                   builder: (context, lastPaper) => switch (lastPaper) {
-                    NoPapersYet() => const _BelowGallery(HowToCard()),
+                    NoPapersYet() => _BelowGallery(
+                      HowToCard(onPressed: onHowTo),
+                    ),
                     LastPaperReady(:final paper, :final now) => _BelowGallery(
                       lastPaperBuilder(context, paper, now),
                     ),
@@ -101,7 +105,9 @@ class _BelowGallery extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.onHowTo});
+
+  final VoidCallback onHowTo;
 
   @override
   Widget build(BuildContext context) {
@@ -127,8 +133,9 @@ class _Header extends StatelessWidget {
               LastPaperReady() || LastPaperUnavailable() => true,
               LastPaperLoading() || NoPapersYet() => false,
             },
-            builder: (context, isShown) =>
-                isShown ? const HowToButton() : const SizedBox.shrink(),
+            builder: (context, isShown) => isShown
+                ? HowToButton(onPressed: onHowTo)
+                : const SizedBox.shrink(),
           ),
         ],
       ),

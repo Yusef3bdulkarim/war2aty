@@ -4,7 +4,7 @@
 - **Branch:** `feature/video-and-splash`, cut from `develop` at `6d894bd` (the PR #49 merge).
 - **Depends on:** F39+F40 (crop, result), F41 (مستنداتي), F42 (the voices and the line generator), F45 (sharing from WhatsApp), F46 (Home and the splash), F47 (the spoken card intros). All are merged; `develop` at `7a97faa` was merged into this branch.
 - **Decisions source:** [F34](F34-non-reader-pivot.md) («Animated video & splash»), and the section «فيديو الأنيميشن والـ Splash» of the Claude Doc linked there, which holds the scene list.
-- **Progress:** 9 / 14 (T09 cancelled; T03 and T05 redone for the approved film)
+- **Progress:** 11 / 14 (T09 cancelled, T11 changed; T03 and T05 redone for the approved film)
 
 ## Why this feature exists
 
@@ -13,12 +13,12 @@ The app is for people who cannot read, so nothing written can teach them how to 
 At the end of F43:
 
 1. «شوف إزاي» on Home plays the whole video. It never plays by itself: the app opens as it does today.
-2. *(Dropped on 2026-12-28: the first launch playing it once.)*
-3. «؟» on the crop and result screens plays the scenes about that screen.
+2. *(Dropped on 2026-12-28: the first launch playing it once, and the «؟» clips. «؟» left both pages.)*
 
 ## The look
 
-- One continuous film, 50 s, that looks like a recording of a phone: the app fills the screen. No table, no phone frame, no scene marks, no zoom on the paper, no ring around a press; the pressed button itself looks pressed.
+- **Since 2026-12-28 the film plays inside a card over the dimmed Home** ([card-mockup.png](../design/F43-film/card-mockup.png), approved by the owner): the title and ✕ above it, a pause button and a line that fills from the right below it. The film itself did not change.
+- One continuous film, 50 s, that looks like a recording of a phone: the app fills the film. No table, no phone frame, no scene marks, no zoom on the paper, no ring around a press; the pressed button itself looks pressed.
 - The film starts on Home, because the app's own splash opens straight onto it, and ends on the press of «شوف إزاي». No logo at either end.
 - Pages push each other; after the photo is taken it lands in its place on the crop page; in the explanation the lit card rises a little and the rest dim; the WhatsApp notification comes down with a small bounce; «شوف إزاي» pulses twice.
 - Soft sounds for the shutter, the notification and the presses. No music.
@@ -38,7 +38,8 @@ At the end of F43:
 | **D6** | **The voice is the app's own**, generated in both voices by `supabase/tools/generate-fixed-lines.ts`, and it follows the voice chosen in Settings. |
 | **D7** | **The film is the approved one** (owner, 2026-12-28), described above. |
 | **D8** | **WhatsApp looks like the real WhatsApp, drawn by Claude** (owner, 2026-12-27), not a screenshot of anyone's chat. |
-| **D9** | **One small «تخطّي» at the top, and a touch anywhere else pauses and resumes** (owner, 2026-12-28). |
+| **D9** | **No «تخطّي».** ✕ in the corner of the card closes the film, and so does Back (owner, 2026-12-28; it replaces the small «تخطّي» at the top). A touch on the film, or the button under it, pauses and resumes. The button is dark and square so that it is not taken for the round teal one the film itself shows. |
+| **D11** | **«؟» is gone from the crop and result pages** (owner, 2026-12-28): the film belongs to Home only. The pictures of both pages in the film were taken again without it. |
 | **D10** | **The gallery row of Home is not in the film,** to keep it short. |
 
 D1 was proposed to the owner and not objected to. D4 follows from the approved film; he was told when it was written here.
@@ -117,8 +118,8 @@ One PR into `develop`, after the device pass.
 ### Phase 3: where it plays
 
 - [x] **T09** Cancelled by the owner on 2026-12-28: the film does not play on the first launch (D2).
-- [ ] **T10** `HowToCard` and `HowToButton` on Home play the film.
-- [ ] **T11** «؟» on the crop page plays steps 3 and 4, and on the result page steps 6 to 11, including what happens to the voice already speaking there.
+- [x] **T10** `HowToCard` and `HowToButton` on Home play the film, in the card of D9. *(The route `/how-to` lies over Home without covering it, so Home does not notice it left the screen: opening the film stops the voice of the last paper itself.)*
+- [x] **T11** Changed by the owner on 2026-12-28: «؟» was removed from the crop and result pages instead of playing clips (D11).
 
 ### Phase 4: the close
 
@@ -128,18 +129,12 @@ One PR into `develop`, after the device pass.
 
 ## The film on the phone
 
-- **The status bar is the phone's own.** The film drew its own clock and icons; in the app the real ones stay, dark or light by the page behind them.
-- **The film sits under the status bar,** and «تخطّي» sits in the empty strip at the top of the film, as approved. A button inside the status bar would not receive the touch: Android keeps it.
-- **The film is drawn for 360 × 800.** On another shape it may stretch by up to 6 %; past that, the colour of the page fills the rest.
+- **The film is drawn for 360 × 800, and the card shows it from 28 down:** the strip above that held the drawn status bar and «تخطّي», and nothing else. The card is as tall as the phone allows, and the film keeps its shape in it.
 - **To compare it with the approved film,** paint `paintFilm` at a second and put it beside the same second of `approved.mp4` (the video starts at second 1.25 of the film's time).
 
 ### Measured on the RMX2001 (T08, 2026-12-28)
 
-`tool/intro_video_probe.dart` plays the film, then offers it again in either voice. Nothing of it is in the app.
-
-```
-flutter build apk --release --flavor dev -t tool/intro_video_probe.dart --target-platform android-arm64
-```
+Measured full screen, before the card, by `tool/intro_video_probe.dart`; it is in the history at `c33a74c`.
 
 | | First run (female, with screenshots) | Second run (male) |
 |---|---|---|
@@ -150,7 +145,6 @@ flutter build apk --release --flavor dev -t tool/intro_video_probe.dart --target
 
 - In the second run most late frames are one at the change from a step to the next, where the new step starts one frame later.
 - A gap of 0.1 to 0.24 s was seen before «ميعاد», «تكلم مين» and «تروح فين»: the motion of a step ended before its line, so the film stood still until the line was over.
-- The phone draws a light grey strip behind its status bar over the light pages, as it does on the app's own pages. The approved film has no strip.
 
 ## Scene 1 on the phone (T04, RMX2001, 2026-12-27)
 

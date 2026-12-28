@@ -26,6 +26,7 @@ void main() {
   late int scans;
   late int picks;
   late int loads;
+  late int videos;
 
   setUp(() {
     usage = FakeUsageRepository();
@@ -33,6 +34,7 @@ void main() {
     scans = 0;
     picks = 0;
     loads = 0;
+    videos = 0;
   });
   tearDown(() async {
     await usage.dispose();
@@ -55,6 +57,7 @@ void main() {
       child: HomeScreen(
         onScan: () => scans++,
         onPickImage: () => picks++,
+        onHowTo: () => videos++,
         onContentLoaded: () => loads++,
         lastPaperBuilder: (_, paper, now) =>
             Text('${paper.id} · ${now.day}/${now.month}'),
@@ -218,15 +221,31 @@ void main() {
     expect(find.byType(HowToButton), findsOneWidget);
   });
 
-  testWidgets('the video is announced as a button that is not ready yet', (
-    tester,
-  ) async {
+  testWidgets('the video card opens the video', (tester) async {
+    await pumpHome(tester);
+
+    await tester.ensureVisible(find.byType(HowToCard));
+    await tester.tap(find.byType(HowToCard));
+
+    expect(videos, 1);
+  });
+
+  testWidgets('the video button in the header opens the video', (tester) async {
+    papers.emit([savedPaperWith()]);
+    await pumpHome(tester);
+
+    await tester.tap(find.byType(HowToButton));
+
+    expect(videos, 1);
+  });
+
+  testWidgets('a screen reader can open the video', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpHome(tester);
 
     expect(
       tester.getSemantics(find.byType(HowToCard)),
-      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      isSemantics(isButton: true, hasTapAction: true),
     );
     handle.dispose();
   });

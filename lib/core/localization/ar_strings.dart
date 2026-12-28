@@ -111,9 +111,7 @@ final class ArStrings implements AppStrings {
   @override
   String get videoResume => 'كمّل الفيديو';
   @override
-  String get videoSkip => 'عدّي الفيديو';
-  @override
-  String get videoSkipShort => 'تخطّي';
+  String get videoClose => 'اقفل الفيديو';
   @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
@@ -185,9 +183,6 @@ final class ArStrings implements AppStrings {
 
   @override
   String get cropVoiceHint => 'اضغط كمّل';
-
-  @override
-  String get cropHelpLabel => 'مساعدة';
 
   @override
   String get previewCropHandleTop => 'مقبض القص أعلى';
@@ -604,8 +599,6 @@ final class ArStrings implements AppStrings {
         : 'الساعة $displayHour:${minute.toString().padLeft(2, '0')} $partOfDay';
   }
 
-  @override
-  String get paperHelpLabel => 'اتفرج إزاي تستخدم الشاشة دي';
   @override
   String get paperScreenNotFoundTitle => 'الورقة دي مش موجودة';
   @override

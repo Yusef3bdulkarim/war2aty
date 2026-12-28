@@ -28,7 +28,7 @@ enum FilmPage {
   homeBefore(
     opensAt: 0,
     turn: FilmTurn.none,
-    top: _surface,
+    backdrop: _surface,
     pictures: {FilmPicture.homeBefore},
     presses: [
       FilmPress.light(
@@ -42,8 +42,7 @@ enum FilmPage {
   camera(
     opensAt: FilmMoments.cameraOpens,
     turn: FilmTurn.forward,
-    top: Color(0xFF0E7C86),
-    back: cameraBackdrop,
+    backdrop: cameraBackdrop,
     pictures: {
       FilmPicture.cameraFeed,
       FilmPicture.cameraBar,
@@ -61,20 +60,20 @@ enum FilmPage {
   cropLetter(
     opensAt: FilmMoments.photoLands,
     turn: FilmTurn.photoLanding,
-    top: _cropBackdrop,
+    backdrop: _cropBackdrop,
     pictures: {FilmPicture.cropLetter, FilmPicture.letterPhoto},
     presses: [_confirmLetter],
   ),
   letterWaiting(
     opensAt: FilmMoments.letterWaits,
     turn: FilmTurn.forward,
-    top: _surface,
+    backdrop: _surface,
     pictures: {FilmPicture.waiting},
   ),
   letterResult(
     opensAt: FilmMoments.letterExplained,
     turn: FilmTurn.forward,
-    top: _surface,
+    backdrop: _surface,
     pictures: {
       FilmPicture.letterHeader,
       FilmPicture.letterCards,
@@ -87,8 +86,7 @@ enum FilmPage {
   whatsappChat(
     opensAt: FilmMoments.chatOpens,
     turn: FilmTurn.rising,
-    top: Color(0xFFFFFFFF),
-    back: Color(0xFFF5F1EB),
+    backdrop: Color(0xFFF5F1EB),
     pictures: {FilmPicture.whatsappChat, FilmPicture.whatsappNotification},
     presses: [
       FilmPress.dark(
@@ -102,7 +100,7 @@ enum FilmPage {
   whatsappPhoto(
     opensAt: FilmMoments.photoOpens,
     turn: FilmTurn.photoOpening,
-    top: whatsappBackdrop,
+    backdrop: whatsappBackdrop,
     pictures: {
       FilmPicture.whatsappPhoto,
       FilmPicture.whatsappMenu,
@@ -133,7 +131,7 @@ enum FilmPage {
   cropBill(
     opensAt: FilmMoments.billLands,
     turn: FilmTurn.rising,
-    top: _cropBackdrop,
+    backdrop: _cropBackdrop,
     pictures: {FilmPicture.cropBill},
     presses: [
       FilmPress.light(
@@ -147,13 +145,13 @@ enum FilmPage {
   billWaiting(
     opensAt: FilmMoments.billWaits,
     turn: FilmTurn.forward,
-    top: _surface,
+    backdrop: _surface,
     pictures: {FilmPicture.waiting},
   ),
   billResult(
     opensAt: FilmMoments.billExplained,
     turn: FilmTurn.forward,
-    top: _surface,
+    backdrop: _surface,
     pictures: {
       FilmPicture.billHeader,
       FilmPicture.billCards,
@@ -173,7 +171,7 @@ enum FilmPage {
   homeAfter(
     opensAt: FilmMoments.homeReturns,
     turn: FilmTurn.backward,
-    top: _surface,
+    backdrop: _surface,
     pictures: {FilmPicture.homeAfter},
     presses: [
       FilmPress.dark(
@@ -188,16 +186,14 @@ enum FilmPage {
   const FilmPage({
     required this.opensAt,
     required this.turn,
-    required this.top,
+    required this.backdrop,
     required this.pictures,
-    this.back,
     this.presses = const [],
   });
 
   final double opensAt;
   final FilmTurn turn;
-  final Color top;
-  final Color? back;
+  final Color backdrop;
   final Set<FilmPicture> pictures;
   final List<FilmPress> presses;
 
@@ -219,13 +215,10 @@ enum FilmPage {
   double get closesAt =>
       index + 1 < values.length ? values[index + 1].opensAt : double.infinity;
 
-  bool get isDark => top.computeLuminance() < 0.4;
-
   void paint(FilmBrush brush, double time) {
     final screen = brush.screen;
     brush.within(screen, () {
-      brush.box(screen, back ?? top);
-      brush.box(Rect.fromLTRB(screen.left, screen.top, screen.right, 0), top);
+      brush.box(screen, backdrop);
       _paintContent(brush, time < closesAt ? time : closesAt);
       for (final press in presses) {
         press.paint(brush, time);

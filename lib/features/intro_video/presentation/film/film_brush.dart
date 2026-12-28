@@ -3,14 +3,14 @@ import 'dart:ui';
 import 'film_picture.dart';
 import 'film_reel.dart';
 
-const Size filmSize = Size(360, 800);
+const Rect filmFrame = Rect.fromLTRB(0, 28, 360, 800);
 
 class FilmBrush {
-  FilmBrush(this.canvas, this._reel, this.screen);
+  FilmBrush(this.canvas, this._reel);
 
   final Canvas canvas;
   final FilmReel _reel;
-  final Rect screen;
+  final Rect screen = filmFrame;
 
   void picture(FilmPicture picture, Offset at) =>
       pictureIn(picture, at & picture.size);

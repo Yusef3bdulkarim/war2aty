@@ -71,24 +71,11 @@ void main() {
   );
 
   group('ImagePreviewScreen', () {
-    testWidgets('shows the continue button, voice hint and help button', (
-      tester,
-    ) async {
+    testWidgets('shows the continue button and the voice hint', (tester) async {
       await _pumpPreview(tester);
 
       expect(find.text(_strings.cropContinue), findsOneWidget);
       expect(find.text(_strings.cropVoiceHint), findsOneWidget);
-      expect(find.bySemanticsLabel(_strings.cropHelpLabel), findsOneWidget);
-    });
-
-    testWidgets('the help button is present but inert', (tester) async {
-      final result = await _pumpPreview(tester);
-
-      await tester.tap(find.bySemanticsLabel(_strings.cropHelpLabel));
-      await tester.pump();
-
-      expect(result.confirmed, isNull);
-      expect(result.retook, isFalse);
     });
 
     testWidgets('asks for light status-bar icons', (tester) async {

@@ -69,15 +69,9 @@ void main() {
     }
   }
 
-  Brightness? statusIcons(WidgetTester tester) => tester
-      .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
-        find.descendant(
-          of: find.byType(FilmScene),
-          matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
-        ),
-      )
-      .value
-      .statusBarIconBrightness;
+  double? playedLine(WidgetTester tester) => tester
+      .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+      .value;
 
   auditScreenLayout('IntroFilmScreen', (tester, locale, scaler) async {
     await pumpFilm(tester, locale: locale, textScaler: scaler);
@@ -101,19 +95,18 @@ void main() {
     expect(endedCount, 1);
   });
 
-  testWidgets('the icons of the phone stay readable over a dark page', (
+  testWidgets('the line under the film fills as the film goes on', (
     tester,
   ) async {
-    await pumpFilm(
-      tester,
-      scenes: const [VideoScene.openCamera, VideoScene.takePhoto],
-    );
+    await pumpFilm(tester);
     await loadPictures(tester);
-    expect(statusIcons(tester), Brightness.dark);
+    final opening = playedLine(tester);
 
-    await tester.pump(VideoScene.openCamera.motion * 0.95);
+    await tester.pump(VideoScene.app.motion * 0.9);
     await tester.pump();
-    expect(statusIcons(tester), Brightness.light);
+
+    expect(opening, 0);
+    expect(playedLine(tester), closeTo(0.088, 0.01));
   });
 
   testWidgets('a press on the film is heard once', (tester) async {
@@ -143,11 +136,11 @@ void main() {
     expect(sounds.played, isEmpty);
   });
 
-  testWidgets('the skip button sits above the film', (tester) async {
+  testWidgets('the close button ends the film', (tester) async {
     await pumpFilm(tester);
     await loadPictures(tester);
 
-    await tester.tap(find.bySemanticsLabel(_ar.videoSkip));
+    await tester.tap(find.bySemanticsLabel(_ar.videoClose));
     await tester.pump();
 
     expect(endedCount, 1);

@@ -16,7 +16,7 @@ class _Frame {
   final ByteData _bytes;
 
   Color at(double x, double y) {
-    final start = (y.round() * filmSize.width.round() + x.round()) * 4;
+    final start = (y.round() * filmFrame.width.round() + x.round()) * 4;
     return Color.fromARGB(
       _bytes.getUint8(start + 3),
       _bytes.getUint8(start),
@@ -41,10 +41,7 @@ void main() {
 
   Future<_Frame> frameAt(double second) async {
     final recorder = ui.PictureRecorder();
-    paintFilm(
-      FilmBrush(Canvas(recorder), reel, Offset.zero & filmSize),
-      second,
-    );
+    paintFilm(FilmBrush(Canvas(recorder), reel), second);
     final image = await recorder.endRecording().toImage(360, 800);
     final bytes = await image.toByteData();
     image.dispose();
@@ -55,8 +52,8 @@ void main() {
     for (var second = 1.355; second < 51.7; second += 0.43) {
       final frame = await frameAt(second);
       for (final corner in const [
-        Offset(1, 1),
-        Offset(358, 1),
+        Offset(1, 29),
+        Offset(358, 29),
         Offset(1, 798),
         Offset(358, 798),
       ]) {

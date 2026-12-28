@@ -28,6 +28,11 @@ abstract final class FilmMoments {
   static const double howToPressed = 51.105;
 }
 
+double filmProgressAt(double time) =>
+    ((time - _firstSecond) /
+            (filmTimeOf(VideoScene.values.last, 1) - _firstSecond))
+        .clamp(0.0, 1.0);
+
 double filmTimeOf(VideoScene scene, double progress) {
   final played = VideoScene.values
       .take(scene.index)

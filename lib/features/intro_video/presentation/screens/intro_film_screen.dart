@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/video_scene.dart';
 import '../cubit/video_player_cubit.dart';
 import '../cubit/video_player_state.dart';
 import '../film/film_brush.dart';
+import '../film/film_moments.dart';
 import '../film/film_page.dart';
 import '../film/film_reel.dart';
+import '../widgets/film_card.dart';
 import '../widgets/film_scene.dart';
 import 'video_player_screen.dart';
 
@@ -23,6 +24,7 @@ class IntroFilmScreen extends StatefulWidget {
 }
 
 class _IntroFilmScreenState extends State<IntroFilmScreen> {
+  final _progress = ValueNotifier<double>(0);
   FilmReel? _reel;
   bool _isReady = false;
 
@@ -34,8 +36,8 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
       bundle: DefaultAssetBundle.of(context),
       pixelsPerUnit:
           MediaQuery.devicePixelRatioOf(context) *
-          MediaQuery.sizeOf(context).width /
-          filmSize.width,
+          FilmCard.filmSizeIn(context).width /
+          filmFrame.width,
     );
     unawaited(_open(reel));
   }
@@ -43,6 +45,7 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
   @override
   void dispose() {
     _reel?.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
@@ -57,7 +60,7 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
       if (mounted) widget.onEnded();
       return;
     }
-    if (!mounted) return;
+    if (!mounted || cubit.state is VideoPlayerEnded) return;
     setState(() => _isReady = true);
     unawaited(cubit.start());
     _prepareAfter(cubit.state);
@@ -65,6 +68,7 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
 
   void _prepareAfter(VideoPlayerState state) {
     if (state is! VideoPlayerShowing) return;
+    _follow(filmTimeOf(state.scene, 0));
     final next = state.scene.index + 1;
     unawaited(
       _reel?.hold({
@@ -75,15 +79,11 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
     );
   }
 
+  void _follow(double time) => _progress.value = filmProgressAt(time);
+
   @override
   Widget build(BuildContext context) {
-    final reel = _reel;
-    if (!_isReady || reel == null) {
-      return ColoredBox(
-        color: AppColors.of(context).surface,
-        child: const SizedBox.expand(),
-      );
-    }
+    final reel = _reel!;
 
     return BlocListener<VideoPlayerCubit, VideoPlayerState>(
       listenWhen: (previous, current) =>
@@ -91,12 +91,15 @@ class _IntroFilmScreenState extends State<IntroFilmScreen> {
           (previous is! VideoPlayerShowing || previous.index != current.index),
       listener: (_, state) => _prepareAfter(state),
       child: VideoPlayerScreen(
+        isReady: _isReady,
+        progress: _progress,
         onEnded: widget.onEnded,
         sceneBuilder: (scene, progress) => FilmScene(
           scene: scene,
           progress: progress,
           reel: reel,
           onSound: context.read<VideoPlayerCubit>().soundReached,
+          onTime: _follow,
         ),
       ),
     );

@@ -28,7 +28,6 @@ import '../widgets/contact_card.dart';
 import '../widgets/date_card.dart';
 import '../widgets/explain_card.dart';
 import '../widgets/paper_delete_row.dart';
-import '../widgets/paper_help_button.dart';
 import '../widgets/paper_player_bar.dart';
 import '../widgets/paper_status_segments.dart';
 import '../widgets/place_card.dart';
@@ -522,8 +521,6 @@ class _PaperHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: _headerGap),
-            const PaperHelpButton(),
           ],
         ),
       ),

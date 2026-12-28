@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 
-const double _badgeSize = 88;
+const double _badgeSize = 80;
 
 class PauseSurface extends StatelessWidget {
   const PauseSurface({required this.isPaused, required this.onTap, super.key});
@@ -14,13 +13,8 @@ class PauseSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final strings = context.strings;
 
-    return Semantics(
-      button: true,
-      label: isPaused ? strings.videoResume : strings.videoPause,
-      excludeSemantics: true,
-      onTap: onTap,
+    return ExcludeSemantics(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -37,7 +31,7 @@ class PauseSurface extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.play_arrow_rounded,
-                      size: 52,
+                      size: 48,
                       color: colors.onBrand,
                     ),
                   ),

@@ -57,8 +57,7 @@ abstract interface class AppStrings {
   String get homeHowToSubtitle;
   String get videoPause;
   String get videoResume;
-  String get videoSkip;
-  String get videoSkipShort;
+  String get videoClose;
   String homeLastPapersLeft(int papers);
   String homePaperDue(int days);
 
@@ -112,7 +111,6 @@ abstract interface class AppStrings {
 
   String get cropContinue;
   String get cropVoiceHint;
-  String get cropHelpLabel;
 
   /// Accessibility labels for the four crop handles. The edges are physical
   /// — the handle that moves the top of the crop box is "top" in either
@@ -409,8 +407,6 @@ abstract interface class AppStrings {
   String get paperDeleteFailedMessage;
   String weekdayName(int weekday);
   String paperAppointmentTime(int hour, int minute);
-
-  String get paperHelpLabel;
 
   String get paperScreenNotFoundTitle;
   String get paperScreenNotFoundMessage;
