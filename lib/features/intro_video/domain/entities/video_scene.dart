@@ -1,16 +1,20 @@
 import '../../../../core/voice/voice_line.dart';
 
 enum VideoScene {
-  paper(VoiceLine.videoPaper, Duration(milliseconds: 3200)),
-  home(VoiceLine.videoCamera, Duration(milliseconds: 2800)),
-  camera(VoiceLine.videoTakePhoto, Duration(milliseconds: 3200)),
-  crop(VoiceLine.cropContinue, Duration(milliseconds: 4600)),
-  waiting(VoiceLine.waitingReading, Duration(milliseconds: 3200)),
-  result(VoiceLine.videoResult, Duration(milliseconds: 6800)),
-  whatsapp(VoiceLine.videoWhatsapp, Duration(milliseconds: 9000)),
-  watchAgain(VoiceLine.videoWatchAgain, Duration(milliseconds: 4200)),
-  player(VoiceLine.videoPlayer, Duration(milliseconds: 4800)),
-  papers(VoiceLine.videoPapers, Duration(milliseconds: 6000));
+  app(VoiceLine.videoApp, Duration(milliseconds: 4930)),
+  openCamera(VoiceLine.videoOpenCamera, Duration(milliseconds: 4150)),
+  takePhoto(VoiceLine.videoTakePhoto, Duration(milliseconds: 3610)),
+  confirmPhoto(VoiceLine.videoConfirmPhoto, Duration(milliseconds: 2840)),
+  waiting(VoiceLine.videoWaiting, Duration(milliseconds: 3630)),
+  explain(VoiceLine.videoExplain, Duration(milliseconds: 3330)),
+  todo(VoiceLine.videoTodo, Duration(milliseconds: 1680)),
+  date(VoiceLine.videoDate, Duration(milliseconds: 1630)),
+  caution(VoiceLine.videoCaution, Duration(milliseconds: 3770)),
+  contact(VoiceLine.videoContact, Duration(milliseconds: 3190)),
+  place(VoiceLine.videoPlace, Duration(milliseconds: 2390)),
+  whatsapp(VoiceLine.videoWhatsapp, Duration(milliseconds: 4580)),
+  share(VoiceLine.videoShare, Duration(milliseconds: 6420)),
+  watchAgain(VoiceLine.videoWatchAgain, Duration(milliseconds: 4250));
 
   const VideoScene(this.line, this.motion);
 

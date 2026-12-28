@@ -102,7 +102,6 @@ flutter:
     # automatically.
     - assets/images/brand_mark.png
     - assets/images/home_letter.jpg
-    - assets/images/intro_video/
     # The fixed spoken UI lines (F37-T20). Bundled rather than spoken
     # on demand because each one is needed in the state that makes speaking it
     # impossible: the offline line with no connection, the no-Arabic-voice line

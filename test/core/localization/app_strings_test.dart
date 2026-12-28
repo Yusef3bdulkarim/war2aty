@@ -303,6 +303,7 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'videoPause': (s) => s.videoPause,
   'videoResume': (s) => s.videoResume,
   'videoSkip': (s) => s.videoSkip,
+  'videoSkipShort': (s) => s.videoSkipShort,
   'homeLastPapersLeft': (s) => s.homeLastPapersLeft(2),
   'homePaperDue': (s) => s.homePaperDue(3),
   'paperDaysLeft': (s) => s.paperDaysLeft(3),

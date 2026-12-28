@@ -58,6 +58,7 @@ abstract interface class AppStrings {
   String get videoPause;
   String get videoResume;
   String get videoSkip;
+  String get videoSkipShort;
   String homeLastPapersLeft(int papers);
   String homePaperDue(int days);
 

@@ -4,20 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/user_activity_scope.dart';
-import '../../domain/entities/video_scene.dart';
 import '../cubit/video_player_cubit.dart';
 import '../cubit/video_player_state.dart';
-import '../widgets/scene_segments.dart';
+import '../widgets/pause_surface.dart';
 import '../widgets/scene_stage.dart';
-import '../widgets/video_controls.dart';
-
-const double _sideInset = 36;
-const double _segmentsTop = 12;
-const double _gap = 16;
-const double _controlsBottom = 20;
-const double _phoneRadius = 20;
-const double _phoneAspectRatio = 9 / 20;
-const Duration _sceneFade = Duration(milliseconds: 240);
+import '../widgets/skip_video_button.dart';
 
 class VideoPlayerScreen extends StatelessWidget {
   const VideoPlayerScreen({
@@ -45,7 +36,7 @@ class VideoPlayerScreen extends StatelessWidget {
           onHidden: cubit.appHidden,
           onShown: cubit.appShown,
           child: Scaffold(
-            backgroundColor: AppColors.of(context).brandDeep,
+            backgroundColor: AppColors.of(context).surface,
             body: BlocConsumer<VideoPlayerCubit, VideoPlayerState>(
               listenWhen: (_, current) => current is VideoPlayerEnded,
               listener: (_, _) => onEnded(),
@@ -80,85 +71,22 @@ class _Playing extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         ExcludeSemantics(
-          child: AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : _sceneFade,
-            layoutBuilder: (current, previous) =>
-                Stack(fit: StackFit.expand, children: [...previous, ?current]),
-            child: _SceneFrame(
-              key: ValueKey(index),
-              fillsScreen: state.scene == VideoScene.paper,
-              child: SceneStage(
-                scene: state.scene,
-                isPaused: state.isPaused,
-                onMotionEnded: () => cubit.motionEnded(index),
-                sceneBuilder: sceneBuilder,
-              ),
-            ),
+          child: SceneStage(
+            key: ValueKey(index),
+            scene: state.scene,
+            isPaused: state.isPaused,
+            onMotionEnded: () => cubit.motionEnded(index),
+            sceneBuilder: sceneBuilder,
           ),
         ),
+        PauseSurface(isPaused: state.isPaused, onTap: cubit.togglePause),
         SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              _sideInset,
-              _segmentsTop,
-              _sideInset,
-              _controlsBottom,
-            ),
-            child: Column(
-              children: [
-                SceneSegments(index: index, count: state.count),
-                const Spacer(),
-                VideoControls(
-                  isPaused: state.isPaused,
-                  onTogglePause: cubit.togglePause,
-                  onSkip: cubit.skip,
-                ),
-              ],
-            ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SkipVideoButton(onTap: cubit.skip),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SceneFrame extends StatelessWidget {
-  const _SceneFrame({
-    required this.fillsScreen,
-    required this.child,
-    super.key,
-  });
-
-  final bool fillsScreen;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (fillsScreen) return child;
-
-    return ColoredBox(
-      color: AppColors.of(context).brandDeep,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            _sideInset,
-            _segmentsTop + sceneSegmentsHeight + _gap,
-            _sideInset,
-            _controlsBottom + videoControlsHeight + _gap,
-          ),
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: _phoneAspectRatio,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(_phoneRadius),
-                child: child,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -136,7 +136,7 @@ void main() {
   });
 
   test('pause and resume reach the player as the owner of the line', () async {
-    await speak.playToEnd(VoiceLine.videoPaper);
+    await speak.playToEnd(VoiceLine.videoApp);
 
     await speak.pause();
     await speak.resume();

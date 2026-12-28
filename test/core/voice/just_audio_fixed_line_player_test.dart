@@ -194,10 +194,7 @@ void main() {
       final ends = <bool>[];
       unawaited(
         player
-            .playToEnd(
-              'assets/voice_lines/female/video_paper.m4a',
-              owner: owner,
-            )
+            .playToEnd('assets/voice_lines/female/video_app.m4a', owner: owner)
             .then((result) => ends.add(result.isOk)),
       );
       await finishLoading();
@@ -237,7 +234,7 @@ void main() {
       final player = playerWithoutSession();
       unawaited(
         player.playToEnd(
-          'assets/voice_lines/female/video_paper.m4a',
+          'assets/voice_lines/female/video_app.m4a',
           owner: owner,
         ),
       );

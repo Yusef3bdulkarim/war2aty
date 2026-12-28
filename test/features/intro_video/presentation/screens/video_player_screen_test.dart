@@ -32,7 +32,7 @@ void main() {
     final cubit = VideoPlayerCubit(
       speak: speakerThrough(FakeFixedLinePlayer()),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
-      scenes: const [VideoScene.home, VideoScene.camera],
+      scenes: const [VideoScene.app, VideoScene.openCamera],
     );
     await pumpApp(
       tester,
@@ -74,13 +74,13 @@ void main() {
     tester,
   ) async {
     await pumpVideo(tester);
-    expect(shown.keys, [VideoScene.home]);
+    expect(shown.keys, [VideoScene.app]);
 
-    await play(tester, VideoScene.home.motion * 1.2);
-    expect(shown.keys, [VideoScene.home, VideoScene.camera]);
+    await play(tester, VideoScene.app.motion * 1.2);
+    expect(shown.keys, [VideoScene.app, VideoScene.openCamera]);
     expect(endedCount, 0);
 
-    await play(tester, VideoScene.camera.motion * 1.2);
+    await play(tester, VideoScene.openCamera.motion * 1.2);
     expect(endedCount, 1);
   });
 
@@ -92,14 +92,14 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel(_ar.videoPause));
     await tester.pump();
-    final heldAt = shown[VideoScene.home]!;
+    final heldAt = shown[VideoScene.app]!;
     await play(tester, const Duration(seconds: 5));
-    expect(shown[VideoScene.home], heldAt);
+    expect(shown[VideoScene.app], heldAt);
 
     await tester.tap(find.bySemanticsLabel(_ar.videoResume));
     await play(tester, const Duration(milliseconds: 500));
-    expect(shown[VideoScene.home], greaterThan(heldAt));
-    expect(shown.keys, [VideoScene.home]);
+    expect(shown[VideoScene.app], greaterThan(heldAt));
+    expect(shown.keys, [VideoScene.app]);
   });
 
   testWidgets('the skip button ends the video', (tester) async {
@@ -125,12 +125,12 @@ void main() {
   ) async {
     reduceMotion(tester);
     await pumpVideo(tester);
-    final still = shown[VideoScene.home];
+    final still = shown[VideoScene.app];
 
     await play(tester, const Duration(seconds: 1));
-    expect(shown[VideoScene.home], still);
+    expect(shown[VideoScene.app], still);
 
-    await play(tester, VideoScene.home.motion);
-    expect(shown.keys, contains(VideoScene.camera));
+    await play(tester, VideoScene.app.motion);
+    expect(shown.keys, contains(VideoScene.openCamera));
   });
 }

@@ -118,6 +118,8 @@ final class EnStrings implements AppStrings {
   @override
   String get videoSkip => 'Skip the video';
   @override
+  String get videoSkipShort => 'Skip';
+  @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';
   @override

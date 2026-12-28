@@ -62,21 +62,33 @@ enum VoiceLine {
 
   voicePreview('voice_preview'),
 
-  videoPaper('video_paper'),
+  videoApp('video_app'),
 
-  videoCamera('video_camera'),
+  videoOpenCamera('video_open_camera'),
 
   videoTakePhoto('video_take_photo'),
 
-  videoResult('video_result'),
+  videoConfirmPhoto('video_confirm_photo'),
+
+  videoWaiting('video_waiting'),
+
+  videoExplain('video_explain'),
+
+  videoTodo('video_todo'),
+
+  videoDate('video_date'),
+
+  videoCaution('video_caution'),
+
+  videoContact('video_contact'),
+
+  videoPlace('video_place'),
 
   videoWhatsapp('video_whatsapp'),
 
-  videoWatchAgain('video_watch_again'),
+  videoShare('video_share'),
 
-  videoPlayer('video_player'),
-
-  videoPapers('video_papers');
+  videoWatchAgain('video_watch_again');
 
   const VoiceLine(this.id);
 

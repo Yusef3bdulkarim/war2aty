@@ -1,5 +1,8 @@
 import { InferenceSession, Tensor } from "npm:onnxruntime-web@1.31.1/wasm";
-import { loadPageReader } from "../functions/_shared/speech/read-page.ts";
+import { loadDizione } from "../functions/_shared/speech/dizione-phonemizer.ts";
+import { loadLexicon } from "../functions/_shared/speech/lexicon.ts";
+import { loadPhonemizer } from "../functions/_shared/speech/phonemizer.ts";
+import { createPageReader, type PageReader } from "../functions/_shared/speech/read-page.ts";
 import type { Utterance } from "../functions/_shared/speech/read-passage.ts";
 
 const LINES_TABLE = "docs/features/F37-voice-lines.md";
@@ -9,6 +12,7 @@ const SAMPLE_RATE = 24000;
 const GAIN_TO_SPOKEN_LOUDNESS = 3;
 const LIMITER_KNEE = 0.7;
 const VOICES = { male: 0, female: 1 } as const;
+const SPOKEN_FORMS: ReadonlyMap<string, string> = new Map([["واتسااب", "watsˈaːb"]]);
 
 function flag(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -23,6 +27,22 @@ function linesOfTable(markdown: string): Map<string, string> {
     if (id && cells.length >= 7) lines.set(id, cells[3]);
   }
   return lines;
+}
+
+async function loadLineReader(): Promise<PageReader> {
+  const [lexicon, phonemizer, dizione] = await Promise.all([
+    loadLexicon(),
+    loadPhonemizer(),
+    loadDizione(),
+  ]);
+  return createPageReader({
+    lexicon,
+    dizione,
+    phonemizer: {
+      ...phonemizer,
+      phonemizeWord: (word) => SPOKEN_FORMS.get(word) ?? phonemizer.phonemizeWord(word),
+    },
+  });
 }
 
 async function speak(
@@ -82,7 +102,7 @@ if (lines.size === 0 || unknown.length > 0) {
   throw new Error(`no such line in ${LINES_TABLE}: ${unknown.join(", ")}`);
 }
 
-const readPage = await loadPageReader();
+const readPage = await loadLineReader();
 const session = await InferenceSession.create(await Deno.readFile(MODEL));
 
 for (const [voiceName, voice] of Object.entries(VOICES)) {

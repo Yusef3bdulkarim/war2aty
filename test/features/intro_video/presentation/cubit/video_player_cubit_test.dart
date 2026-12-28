@@ -19,7 +19,7 @@ void main() {
     cubit = VideoPlayerCubit(
       speak: speakerThrough(lines),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
-      scenes: const [VideoScene.paper, VideoScene.home],
+      scenes: const [VideoScene.app, VideoScene.openCamera],
     );
   });
 
@@ -42,8 +42,8 @@ void main() {
   test('the first scene is spoken when the video starts', () async {
     await cubit.start();
 
-    expect(showing().scene, VideoScene.paper);
-    expect(lines.played.single, endsWith('/video_paper.m4a'));
+    expect(showing().scene, VideoScene.app);
+    expect(lines.played.single, endsWith('/video_app.m4a'));
   });
 
   test('a scene waits for its line after its motion ends', () async {
@@ -68,8 +68,8 @@ void main() {
 
     await endScene();
 
-    expect(showing().scene, VideoScene.home);
-    expect(lines.played.last, endsWith('/video_camera.m4a'));
+    expect(showing().scene, VideoScene.openCamera);
+    expect(lines.played.last, endsWith('/video_open_camera.m4a'));
   });
 
   test('the end of a motion that already left the screen is ignored', () async {
