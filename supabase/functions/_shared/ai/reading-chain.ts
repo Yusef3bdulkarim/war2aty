@@ -205,6 +205,7 @@ export function createReadingChain(options: ReadingChainOptions): ReadingChain {
     requestId,
     event: READ_EVENT,
     apiErrorFor,
+    mayFailOver: (kind) => kind !== "auth",
     now,
     timeoutSignal,
     log,

@@ -246,8 +246,6 @@ for (
   const [name, status] of [
     ["a revoked key (401) does NOT fail over", 401],
     ["a forbidden key (403) does NOT fail over", 403],
-    ["a retired or misspelled model id (404) does NOT fail over", 404],
-    ["a malformed request (400) does NOT fail over", 400],
   ] as const
 ) {
   Deno.test(name, async () => {
@@ -328,6 +326,17 @@ Deno.test("no reading failure can produce OCR_UNAVAILABLE (trap #3)", async () =
     const code = await failureCode(() => chain(IMAGE));
     assert(code !== "OCR_UNAVAILABLE", `${kind} reached OCR_UNAVAILABLE`);
   }
+});
+
+Deno.test("a retired model hands the photo to the next one, and the log says why", async () => {
+  const { chain, urls, lines } = setup([
+    { outcome: { status: 404 }, elapseMs: 200 },
+    { outcome: { reads: READING } },
+  ]);
+
+  assertEquals((await chain(IMAGE)).text, READING);
+  assertEquals(urls.length, 2);
+  assertEquals(lines[0].fields.primary_failure, "bad_request");
 });
 
 // ── an empty reading is an answer, not a failure (matrix row O2) ──────────

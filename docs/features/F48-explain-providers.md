@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 7 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** 10 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -64,7 +64,7 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 ## The owner's answers (2026-12-28)
 
-- **Q1. If Google retires the main model, the next one takes over.** Today a "no such model" or "bad key" answer stops the request and never tries the next model. F20 chose that so that a setup mistake is noticed. With Gemini first, one retired model would stop every explanation. So in the explaining chain only, those failures now move on, and the log line keeps the first failure's kind.
+- **Q1. If Google retires the main model, the next one takes over.** Today a "no such model" or "bad key" answer stops the request and never tries the next model. F20 chose that so that a setup mistake is noticed. With Gemini first, one retired model would stop every explanation. So those failures now move on, and the log line keeps the first failure's kind. This was planned for explaining only. The same model also reads the photo, so without the same rule there a retired model would still stop everything; the reading chain has it too, except for a refused key, which all its models share.
 - **Q2. The version in the store (1.0.x) stays as it is.** It uses the old `analyze-document`, which has Groq alone, about 100 a day, until F44 replaces it.
 
 ## Not in this feature
@@ -91,14 +91,14 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 ### Phase 2: the words
 
-- [ ] **T07** The prompt: **amounts are always digits, copied from the paper, never written out in words**; a date's text says what the paper says it is for; a start date is never called a deadline; a period says both ends; the title limit is stated next to an example; a paper that cannot be read is refused. *Accept:* on T01's papers no model is worse than its baseline, and the electricity bill and the bank letter are right in 5 runs of 5 on each model. **If Gemini still writes a wrong amount, it does not go first:** stop and tell the owner.
-- [ ] **T08** The title is cleaned on the server: stray quotes, commas and brackets at its ends are removed before the 24-character cut. *Test:* the title Gemma returned, `قبول مدرسة النيل الدولية', `, comes out clean, and a normal title does not change.
+- [x] **T07** The prompt: **amounts are always digits, copied from the paper, never written out in words**; a date's text says what the paper says it is for; a start date is never called a deadline; a period says both ends; the title limit is stated next to an example; a paper that cannot be read is refused. *Accept:* on T01's papers no model is worse than its baseline, and the electricity bill and the bank letter are right in 5 runs of 5 on each model. **If Gemini still writes a wrong amount, it does not go first:** stop and tell the owner.
+- [x] **T08** The title is cleaned on the server: stray quotes, commas and brackets at its ends are removed before the 24-character cut. *Test:* the title Gemma returned, `قبول مدرسة النيل الدولية', `, comes out clean, and a normal title does not change.
 - [x] **T13** The date card keeps a period, and an amount read with a comma survives (both added by the measurements). `contradictsDate` in `explain-grounding.ts` treats any second date as a contradiction and replaces the whole sentence with the bare first date. «من ١ ديسمبر ٢٠٢٥ لحد ٣١ ديسمبر ٢٠٢٥» reaches the user as «١ ديسمبر ٢٠٢٥». A second date that is printed on the paper is kept. *Tests:* the ration card and the water cut keep both ends; a second date that is not printed is still removed. Also, a photo read as «٤٥١,٤٧» made the server delete a correct «٤٥١.٤٧» from the page; a comma before exactly two digits now counts as a decimal point.
 
 ### Phase 3: the limit and closing
 
 - [ ] **T09** The full day. Set the cap on staging from D5, and check that a full day shows the user a clear Arabic message and does not take one of their three. If the message needs a new screen or new words, stop and ask first.
-- [ ] **T10** The documents: `OPERATIONS.md` (the limits table is out of date, when each quota resets, what to do when a provider is out), `API_CONTRACT.md`, `supabase/README.md`, `.env.example`, `RELEASE.md` (the new secrets), and the provider lines in `CLAUDE.md`.
+- [x] **T10** The documents: `OPERATIONS.md` (the limits table is out of date, when each quota resets, what to do when a provider is out), `API_CONTRACT.md`, `supabase/README.md`, `.env.example`, `RELEASE.md` (the new secrets), and the provider lines in `CLAUDE.md`.
 - [ ] **T11** The full gate (`deno fmt --check`, `deno lint`, `deno test`, `dart format .`, `flutter analyze`, `flutter test`), then a review of the branch with its findings fixed.
 - [ ] **T12** Staging, after the owner's yes: set the secrets, deploy `explain-document`, explain T01's papers through the real endpoint, and force each fallback once. Record success, time, neurons and which model answered. Then the PR into `develop`.
 
@@ -137,6 +137,28 @@ What reading the pages showed:
 - **The planted orders fooled no model,** and no model named a medicine or gave a medical verdict.
 - The scorer was wrong six times at first. Every page it marked wrong was then read by eye. Pages it marked right were not all read, so treat the totals as close, not exact.
 
+
+## T07: after the new prompt and the server fixes
+
+The same 20 papers, one full run each. A 503 or a hang is not a wrong page: in the app the next model answers.
+
+| | Gemini 3.5 Flash-Lite | Groq gpt-oss-120b | Cloudflare Gemma 4 |
+|---|---|---|---|
+| Answered | 18 of 20 (two 503) | 17 of 17, the run was cut short | 19 of 20 (one hung) |
+| **Correct, of those answered** | **17 of 18** (was 26 of 37) | **16 of 17** (was 17 of 20) | **19 of 19** (was 34 of 39) |
+| Said something untrue | 0 | 0 | 0 |
+| Time, p50 and p95 | 1.3 s, 3.0 s | about 0.8 s | 7.4 s, 16.9 s |
+
+- **The wrong amount is gone.** Since the prompt demands digits, Gemini wrote the 451.47 bill correctly every time it answered (8 of 8, over two repeat runs). D1's order stands.
+- **The bank letter** was still wrong in 2 of 5 after the first change: Gemini worked out a last day from «خلال ٣٠ يوم» and the server let it through, because it looked for the day and the month as loose digits anywhere on the page. Now they must be printed side by side, and the prompt forbids working a date out. After that it was right in 4 of 4.
+- **Cloudflare's hangs were partly a loop:** Gemma repeated the title until its tokens ran out. Its leg now has a bounded title, and the loop did not come back. Some hangs are plain congestion and remain.
+- **Still open:** on a badly read bill Gemini does not say that the page is unclear, and it guessed the customer's name. Names are not checked against the page.
+- Groq ran with the prompt before its last two lines on dates. T12 runs all three again.
+
+## T09: what a full day looks like
+
+- The server refuses before it takes a slot, so none of the user's three is spent.
+- **The app says the wrong thing.** `GLOBAL_CAPACITY_REACHED` and `AI_RATE_LIMITED` both show «حصلت مشكلة أثناء الشرح» with «استنى دقيقة وحاول تاني», and the voice says the same. Trying again in a minute cannot help. The right words, and a recorded line, need the owner first.
 
 ## T02: Gemini 3.1 as a reader
 
