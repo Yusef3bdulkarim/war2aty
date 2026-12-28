@@ -27,7 +27,7 @@
  *     --env-file=supabase/.env supabase/tools/explain-benchmark.ts \
  *     --explainer mistral --save golden-explain/mistral.json
  *
- *   --explainer <name>   mistral | groq | gemma                   (required)
+ *   --explainer <name>   gemini | groq | cloudflare | mistral | gemma (required)
  *   --set <dir>          Images and truth files.                  (default: golden)
  *   --text-out <dir>     Cached Gemini readings.                  (default: golden-ocr)
  *   --out <dir>          Where explanations live.                 (default: golden-explain)
@@ -41,12 +41,7 @@
 
 import { createGeminiOcrClient } from "../functions/_shared/ai/gemini-ocr-client.ts";
 import { geminiReadingOptionsFromEnv } from "../functions/_shared/ai/gemini-config.ts";
-import { createChatClient } from "../functions/_shared/ai/openai-compatible-client.ts";
-import { mistralOptionsFromEnv } from "../functions/_shared/ai/mistral-config.ts";
-import { GROQ_REASONING_EFFORT, groqOptionsFromEnv } from "../functions/_shared/ai/groq-config.ts";
-import { gemmaOptionsFromEnv } from "../functions/_shared/ai/gemma-config.ts";
-import { createGemmaNativeClient } from "../functions/_shared/ai/gemma-native-client.ts";
-import { assertModelExplanation, createExplainLeg } from "../functions/_shared/ai/explain-chain.ts";
+import { assertModelExplanation } from "../functions/_shared/ai/explain-chain.ts";
 import type { ModelExplanation } from "../functions/_shared/schemas/explain-output.schema.ts";
 import {
   EXPLAIN_MAX_PARAGRAPHS,
@@ -69,16 +64,13 @@ import {
 } from "./benchmark/corpus.ts";
 import { cer, mean, percent, percentile, wer } from "./benchmark/metrics.ts";
 import { recordingFetch, type RecordedResponse } from "./benchmark/legs.ts";
-
-type ExplainerName = "mistral" | "groq" | "gemma";
-
-const EXPLAINERS: readonly ExplainerName[] = ["mistral", "groq", "gemma"];
-
-const DEFAULT_DELAY_MS: Readonly<Record<ExplainerName, number>> = {
-  mistral: 2_000,
-  groq: 30_000,
-  gemma: 20_000,
-};
+import {
+  DEFAULT_PACE,
+  EXPLAINERS,
+  explainLeg,
+  type ExplainerName,
+  KEY_VARIABLES,
+} from "./benchmark/explain-legs.ts";
 
 // ── the reading leg ────────────────────────────────────────────────────────
 
@@ -96,31 +88,6 @@ function geminiReader(timeoutSeconds: number) {
       return { text: result.text };
     },
   };
-}
-
-// ── the explaining leg ─────────────────────────────────────────────────────
-
-function explainLeg(name: ExplainerName, recorder: ReturnType<typeof recordingFetch>) {
-  switch (name) {
-    case "mistral":
-      return createExplainLeg({
-        client: createChatClient({ ...mistralOptionsFromEnv(), fetchImpl: recorder.fetchImpl }),
-      });
-    case "groq":
-      return createExplainLeg({
-        client: createChatClient({ ...groqOptionsFromEnv(), fetchImpl: recorder.fetchImpl }),
-        reasoningEffort: GROQ_REASONING_EFFORT,
-      });
-    case "gemma": {
-      const options = gemmaOptionsFromEnv();
-      const native = Deno.env.get("GEMMA_ENDPOINT")?.trim() === "native";
-      return createExplainLeg({
-        client: native
-          ? createGemmaNativeClient({ apiKey: options.apiKey, model: options.model, fetchImpl: recorder.fetchImpl })
-          : createChatClient({ ...options, fetchImpl: recorder.fetchImpl }),
-      });
-    }
-  }
 }
 
 // ── §33 caps ───────────────────────────────────────────────────────────────
@@ -340,7 +307,7 @@ async function readJson(path: string): Promise<Record<string, unknown> | null> {
 async function main(args: readonly string[]): Promise<void> {
   const explainerName = flag(args, "explainer") as ExplainerName | null;
   if (explainerName === null || !EXPLAINERS.includes(explainerName)) {
-    throw new Error("--explainer must be mistral, groq or gemma.");
+    throw new Error(`--explainer must be one of: ${EXPLAINERS.join(", ")}.`);
   }
 
   const setDir = flag(args, "set", "golden");
@@ -348,12 +315,12 @@ async function main(args: readonly string[]): Promise<void> {
   const outDir = flag(args, "out", "golden-explain");
   const readTimeout = numberFlag(args, "timeout", 15);
   const explainTimeout = numberFlag(args, "explain-timeout", 25);
-  const delayMs = numberFlag(args, "delay", DEFAULT_DELAY_MS[explainerName]);
+  const delayMs = numberFlag(args, "delay", DEFAULT_PACE[explainerName].delayMs);
   const skipRead = args.includes("--skip-read");
   const ratingsPath = flag(args, "ratings", `${outDir}/ratings.json`);
 
   const recorder = recordingFetch();
-  const leg = explainLeg(explainerName, recorder);
+  const leg = explainLeg(explainerName, recorder.fetchImpl);
 
   let reader: ReturnType<typeof geminiReader> | null = null;
   if (!skipRead) {
@@ -477,10 +444,7 @@ async function main(args: readonly string[]): Promise<void> {
         (s, attempt) => console.log(`    … rate limited, waiting ${s}s (attempt ${attempt})`),
       );
     } catch (thrown) {
-      stopIfKeyRefused(
-        thrown,
-        explainerName === "gemma" ? "GEMINI_API_KEY" : `${explainerName.toUpperCase()}_API_KEY`,
-      );
+      stopIfKeyRefused(thrown, KEY_VARIABLES[explainerName]);
       explainFailure = failureLabel(thrown);
     }
     const explainLatencyMs = performance.now() - explainStart;
