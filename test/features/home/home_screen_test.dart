@@ -50,6 +50,7 @@ void main() {
       create: (_) => HomeCubit(
         watchDailyUsage: WatchDailyUsage(usage),
         watchPapers: WatchPapers(papers),
+        clock: () => DateTime(2026, 12, 27),
       )..start(),
       child: HomeScreen(
         onScan: () => scans++,
