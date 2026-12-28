@@ -204,3 +204,25 @@ export interface ModelExplanation {
   contact: ModelExplainContact | null;
   place: ModelExplainPlace | null;
 }
+
+export const EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE = {
+  type: "json_schema",
+  json_schema: {
+    ...EXPLAIN_RESPONSE_FORMAT.json_schema,
+    schema: {
+      ...EXPLAIN_OUTPUT_SCHEMA,
+      properties: {
+        ...EXPLAIN_OUTPUT_SCHEMA.properties,
+        paper: {
+          ...EXPLAIN_OUTPUT_SCHEMA.properties.paper,
+          properties: {
+            title: {
+              ...EXPLAIN_OUTPUT_SCHEMA.properties.paper.properties.title,
+              pattern: "^[^,\\n]{2,32}$",
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;

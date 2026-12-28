@@ -120,3 +120,14 @@ Deno.test("a reading cannot close the fence early", () => {
   assertEquals(user.split("</document_text>").length, 3); // the prose mention + the real close
   assertStringIncludes(user, "[/document_text]");
 });
+
+Deno.test("the prompt demands digits, so the server can check every number", () => {
+  assertStringIncludes(EXPLAIN_SYSTEM_PROMPT, "EVERY number is written in DIGITS");
+  assertStringIncludes(EXPLAIN_SYSTEM_PROMPT, "Never round a number");
+});
+
+Deno.test("the prompt separates a last day from a start, and gives a period both ends", () => {
+  assertStringIncludes(EXPLAIN_SYSTEM_PROMPT, "is not a last day");
+  assertStringIncludes(EXPLAIN_SYSTEM_PROMPT, "A period has two ends");
+  assertStringIncludes(EXPLAIN_SYSTEM_PROMPT, "Never guess a consequence");
+});

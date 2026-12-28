@@ -12,6 +12,7 @@ import {
 } from "../../functions/_shared/ai/groq-config.ts";
 import { mistralOptionsFromEnv } from "../../functions/_shared/ai/mistral-config.ts";
 import { createChatClient } from "../../functions/_shared/ai/openai-compatible-client.ts";
+import { EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE } from "../../functions/_shared/schemas/explain-output.schema.ts";
 
 export type ExplainerName = "gemini" | "groq" | "cloudflare" | "mistral" | "gemma";
 
@@ -67,6 +68,7 @@ export function explainLeg(
     case "cloudflare":
       return createExplainLeg({
         client: createChatClient({ ...cloudflareOptionsFromEnv(environment), fetchImpl }),
+        responseFormat: EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE,
       });
     case "mistral":
       return createExplainLeg({

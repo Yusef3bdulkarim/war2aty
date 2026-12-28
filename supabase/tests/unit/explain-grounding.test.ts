@@ -626,3 +626,24 @@ Deno.test("an amount read with a comma for its piastres still counts as printed"
   }
   assertEquals(todo("ادفع ٤٥٢.٤٧ جنيه."), EMPTY_TODO_TEXT);
 });
+
+Deno.test("a date worked out from «خلال ٣٠ يوم» is not on the paper, so the card goes", () => {
+  const reading =
+    "رقم الحساب: ٠١١٢٣٤٥٦٧٨٩٠\nتجدد الشهادة اعتباراً من ١/١٠/٢٠٢٥ وحتى ١/١٠/٢٠٢٨\nالاستلام خلال ٣٠ يوماً من تاريخ الخطاب\nخدمة العملاء ١٩٦١١";
+
+  const { explanation, report } = ground({
+    date: { date: "2025-11-01", time: null, text: "آخر ميعاد للاستلام" },
+    contact: null,
+  }, reading);
+
+  assertEquals(explanation.date, null);
+  assertEquals(report.ungroundedDates, 1);
+});
+
+Deno.test("a named date in a sentence must be printed too", () => {
+  const todo = (text: string) =>
+    ground({ todo: { required: true, text }, date: null }, PERIOD_READING).explanation.todo.text;
+
+  assertEquals(todo("روح قبل ٣١ ديسمبر."), "روح قبل ٣١ ديسمبر.");
+  assertEquals(todo("روح قبل ٢٠ يناير."), EMPTY_TODO_TEXT);
+});

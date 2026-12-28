@@ -62,6 +62,7 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
+import { isDayPrinted } from "./printed-date.ts";
 import { isTimePrinted, statesUnprintedTime, withTimeReworded } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
@@ -172,6 +173,11 @@ function isoOfDateLike([, a, b, c]: RegExpMatchArray): string {
     : `${c}-${b.padStart(2, "0")}-${a.padStart(2, "0")}`;
 }
 
+function isDateOnPage(isoDate: string, sources: VerificationSources): boolean {
+  const [, month, day] = isoDate.split("-").map(Number);
+  return isDateTraceable(isoDate, sources) && isDayPrinted(day, month, sources.ocrText);
+}
+
 /** The kinds of unverifiable value found in a sentence, none when it is clean. */
 function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind[] {
   const text = normaliseForMatching(sentence);
@@ -198,7 +204,11 @@ function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind
     // an Egyptian paper writes it. `isDateTraceable` only asks that each part
     // be on the page, so a swapped day and month cannot cause a false drop.
     const iso = isoOfDateLike(match);
-    if (!isWellFormedDate(iso) || !isDateTraceable(iso, sources)) found.add("date");
+    if (!isWellFormedDate(iso) || !isDateOnPage(iso, sources)) found.add("date");
+  }
+
+  for (const { day, month } of namedDates(digits)) {
+    if (day !== null && !isDayPrinted(day, month, sources.ocrText)) found.add("date");
   }
 
   return [...found];
@@ -255,6 +265,14 @@ interface DateMention {
   readonly year: number | null;
 }
 
+function namedDates(digits: string): DateMention[] {
+  return [...digits.matchAll(DAY_MONTH_YEAR)].map(([, day, month, year]) => ({
+    day: day === undefined ? null : Number(day),
+    month: monthNumberOf(month),
+    year: year === undefined ? null : Number(year),
+  }));
+}
+
 function dateMentions(text: string): { mentions: DateMention[]; rest: string } {
   const digits = normaliseDigits(text);
   const numeric = [...digits.matchAll(DATE_LIKE)].map((match) => {
@@ -262,12 +280,10 @@ function dateMentions(text: string): { mentions: DateMention[]; rest: string } {
     return { day, month, year };
   });
   const prose = digits.replaceAll(DATE_LIKE, " ");
-  const named = [...prose.matchAll(DAY_MONTH_YEAR)].map(([, day, month, year]) => ({
-    day: day === undefined ? null : Number(day),
-    month: monthNumberOf(month),
-    year: year === undefined ? null : Number(year),
-  }));
-  return { mentions: [...numeric, ...named], rest: prose.replaceAll(DAY_MONTH_YEAR, " ") };
+  return {
+    mentions: [...numeric, ...namedDates(prose)],
+    rest: prose.replaceAll(DAY_MONTH_YEAR, " "),
+  };
 }
 
 function agrees(mention: DateMention, date: DateMention): boolean {
@@ -423,7 +439,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
   let date = model.date;
   if (date !== null) {
     const wellFormed = isWellFormedDate(date.date);
-    if (!wellFormed || !isDateTraceable(date.date, sources)) {
+    if (!wellFormed || !isDateOnPage(date.date, sources)) {
       // The whole card goes: a date nobody can find on the page is the most
       // damaging thing this endpoint could say, and `date` is nullable for it.
       ungroundedDates++;

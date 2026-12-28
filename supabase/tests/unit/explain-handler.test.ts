@@ -13,6 +13,7 @@
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 
 import { createExplainHandler } from "../../functions/_shared/explain/explain-handler.ts";
+import { buildExplainResponse } from "../../functions/_shared/explain/explain-response.ts";
 import type { AuthenticatedUser } from "../../functions/_shared/auth/require-user.ts";
 import type { RuntimeConfig } from "../../functions/_shared/config/runtime-config.ts";
 import { ApiError } from "../../functions/_shared/errors/api-error.ts";
@@ -525,6 +526,19 @@ Deno.test("a credential failure never reserves a slot", async () => {
 });
 
 // ── response builder ────────────────────────────────────────────────────
+
+Deno.test("stray marks around a title are removed, and a clean one is untouched", () => {
+  const titleOf = (title: string) =>
+    buildExplainResponse({
+      explanation: modelExplanation({ paper: { title } }),
+      sessionId: "s",
+      explainSchemaVersion: "1",
+    }).body.paper.title;
+
+  assertEquals(titleOf("قبول مدرسة النيل', "), "قبول مدرسة النيل");
+  assertEquals(titleOf('"فاتورة الكهربا":'), "فاتورة الكهربا");
+  assertEquals(titleOf("كشف حساب (يناير)"), "كشف حساب (يناير)");
+});
 
 Deno.test("a title over 24 characters is truncated", async () => {
   const test = createHarness({

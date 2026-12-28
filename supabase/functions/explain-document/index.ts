@@ -24,6 +24,7 @@ import {
 } from "../_shared/ai/gemini-config.ts";
 import { createReadingChain } from "../_shared/ai/reading-chain.ts";
 import { createExplainChain } from "../_shared/ai/explain-chain.ts";
+import { EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE } from "../_shared/schemas/explain-output.schema.ts";
 import { createEndpoint } from "../_shared/http/endpoint.ts";
 import { installationHasherFromEnv } from "../_shared/usage/installation-hash.ts";
 import {
@@ -57,7 +58,10 @@ function createExplainer(stageSeconds: number, requestId: string) {
       client: createChatClient(groqOptionsFromEnv()),
       reasoningEffort: GROQ_REASONING_EFFORT,
     },
-    cloudflare: { client: createChatClient(cloudflareOptionsFromEnv()) },
+    cloudflare: {
+      client: createChatClient(cloudflareOptionsFromEnv()),
+      responseFormat: EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE,
+    },
     totalSeconds: stageSeconds,
     requestId,
   });

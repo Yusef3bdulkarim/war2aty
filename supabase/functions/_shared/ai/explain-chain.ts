@@ -105,11 +105,12 @@ export interface ExplainLegOptions {
    * is `bad_request` and never falls back.
    */
   readonly reasoningEffort?: Parameters<ChatClient>[0]["reasoningEffort"];
+  readonly responseFormat?: Parameters<ChatClient>[0]["responseFormat"];
 }
 
 /** Builds one schema-constrained explaining leg over a chat client. */
 export function createExplainLeg(options: ExplainLegOptions): ExplainLeg {
-  const { client, model, reasoningEffort } = options;
+  const { client, model, reasoningEffort, responseFormat = EXPLAIN_RESPONSE_FORMAT } = options;
 
   return async (input, signal) => {
     const completion = await client({
@@ -118,7 +119,7 @@ export function createExplainLeg(options: ExplainLegOptions): ExplainLeg {
       model,
       temperature: 0,
       maxTokens: MAX_OUTPUT_TOKENS,
-      responseFormat: EXPLAIN_RESPONSE_FORMAT,
+      responseFormat,
       reasoningEffort,
     });
 
