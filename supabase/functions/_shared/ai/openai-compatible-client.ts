@@ -98,6 +98,7 @@ export interface ChatClientOptions {
    * own.
    */
   readonly model: string;
+  readonly chatTemplateOptions?: Readonly<Record<string, unknown>>;
   /** Injected so tests never touch the network. */
   readonly fetchImpl?: typeof fetch;
 }
@@ -147,7 +148,7 @@ interface ChatApiResponse {
 
 /** Builds a client bound to a base URL, key and model. */
 export function createChatClient(options: ChatClientOptions): ChatClient {
-  const { baseUrl, apiKey, model: defaultModel, fetchImpl = fetch } = options;
+  const { baseUrl, apiKey, model: defaultModel, chatTemplateOptions, fetchImpl = fetch } = options;
 
   const chatCompletionsUrl = `${baseUrl}/chat/completions`;
 
@@ -161,6 +162,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
       ...(request.reasoningEffort === undefined
         ? {}
         : { reasoning_effort: request.reasoningEffort }),
+      ...(chatTemplateOptions === undefined ? {} : { chat_template_kwargs: chatTemplateOptions }),
     };
 
     let response: Response;
