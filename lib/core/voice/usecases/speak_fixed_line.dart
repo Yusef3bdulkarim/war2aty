@@ -39,6 +39,10 @@ final class SpeakFixedLine {
     NarratorVoice? voice,
   }) => _speak(line, _player.playToEnd, voice: voice);
 
+  Future<void> pause() => _player.pause(owner: this);
+
+  Future<void> resume() => _player.resume(owner: this);
+
   Future<void> stop() {
     _latestRequest++;
     return _player.stop(owner: this);

@@ -9,6 +9,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/navigation/app_route_observer.dart';
 import '../../core/papers/usecases/record_paper_reading.dart';
 import '../../core/reminders/reminder.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../core/widgets/user_activity_scope.dart';
 import '../../features/capture/domain/entities/capture_source.dart';
@@ -35,6 +36,8 @@ import '../../features/explain/presentation/screens/paper_failure_screen.dart';
 import '../../features/explain/presentation/screens/paper_waiting_screen.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/intro_video/presentation/cubit/video_player_cubit.dart';
+import '../../features/intro_video/presentation/screens/intro_film_screen.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -68,6 +71,7 @@ abstract final class AppRoutes {
   static const String settingsPrivacyPolicy = '/settings/privacy-policy';
   static const String capture = '/capture';
   static const String preview = '/preview';
+  static const String howTo = '/how-to';
   static const String documentDetails = '/documents';
   static const String sharedImage = '/shared-image';
   static const String paperFailure = '/paper-failure';
@@ -362,6 +366,7 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
           );
         },
       ),
+      GoRoute(path: AppRoutes.howTo, pageBuilder: _howToPage),
       // «سياسة الخصوصية» (F11-T12), opened from the settings screen's «عن
       // التطبيق» section — its own back control, like `documentDetails` and
       // `reminderDetails` above.
@@ -501,6 +506,10 @@ Widget _homeWithLastPaper(
         player.stopVoice();
         capture(CaptureSource.gallery);
       },
+      onHowTo: () {
+        player.stopVoice();
+        context.push(AppRoutes.howTo);
+      },
       lastPaperBuilder: (context, paper, now) => player.buildCard(
         paper,
         PaperListCardView.onHome(paper, context.strings, now: now),
@@ -508,6 +517,30 @@ Widget _homeWithLastPaper(
     ),
   );
 }
+
+Page<void> _howToPage(BuildContext context, GoRouterState state) =>
+    CustomTransitionPage(
+      key: state.pageKey,
+      opaque: false,
+      barrierColor: AppColors.light.ink.withValues(alpha: 0.72),
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionsBuilder: (context, animation, _, child) => FadeTransition(
+        opacity: animation,
+        child: MediaQuery.disableAnimationsOf(context)
+            ? child
+            : ScaleTransition(
+                scale: Tween<double>(begin: 0.95, end: 1).animate(
+                  CurvedAnimation(parent: animation, curve: Curves.easeOut),
+                ),
+                child: child,
+              ),
+      ),
+      child: BlocProvider<VideoPlayerCubit>(
+        create: (_) => getIt<VideoPlayerCubit>(),
+        child: IntroFilmScreen(onEnded: context.pop),
+      ),
+    );
 
 BlocProvider<VoicePlaybackCubit> _paperVoiceProvider() =>
     BlocProvider<VoicePlaybackCubit>(

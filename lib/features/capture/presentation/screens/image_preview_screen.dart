@@ -122,20 +122,14 @@ class _TopBar extends StatelessWidget {
         AppSpacing.xl,
         AppSpacing.md,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _CircleButton(
-            icon: Icons.help_outline_rounded,
-            label: s.cropHelpLabel,
-            onTap: null,
-          ),
-          _CircleButton(
-            icon: Icons.rotate_right_rounded,
-            label: s.previewRotateLabel,
-            onTap: onRotate,
-          ),
-        ],
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        heightFactor: 1,
+        child: _CircleButton(
+          icon: Icons.rotate_right_rounded,
+          label: s.previewRotateLabel,
+          onTap: onRotate,
+        ),
       ),
     );
   }

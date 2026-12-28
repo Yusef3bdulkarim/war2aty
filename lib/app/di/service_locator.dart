@@ -185,6 +185,14 @@ import '../../features/explain/presentation/cubit/paper_failure_cubit.dart';
 import '../../features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import '../../features/explain/presentation/paper_retry_holder.dart';
 import '../../features/home/presentation/cubit/home_cubit.dart';
+import '../../features/intro_video/data/services/just_audio_film_sound_player.dart';
+import '../../features/intro_video/data/services/method_channel_screen_wake.dart';
+import '../../features/intro_video/domain/entities/video_scene.dart';
+import '../../features/intro_video/domain/services/film_sound_player.dart';
+import '../../features/intro_video/domain/services/screen_wake.dart';
+import '../../features/intro_video/domain/usecases/keep_screen_on.dart';
+import '../../features/intro_video/domain/usecases/play_film_sound.dart';
+import '../../features/intro_video/presentation/cubit/video_player_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_screen_cubit.dart';
 import '../../features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
 import '../../features/paper/presentation/cubit/papers_list_cubit.dart';
@@ -236,6 +244,7 @@ Future<void> configureDependencies(
   _registerReminders();
   _registerAudioReader();
   _registerVoice();
+  _registerIntroVideo();
   _registerPapers();
   _registerExplain(env);
   _registerLegal();
@@ -865,6 +874,23 @@ void _registerVoice() {
     // One per screen that plays a paper, like `AudioReaderCubit` above.
     ..registerFactory<VoicePlaybackCubit>(
       () => VoicePlaybackCubit(getIt(), getIt(), getIt()),
+    );
+}
+
+void _registerIntroVideo() {
+  getIt
+    ..registerFactory<FilmSoundPlayer>(JustAudioFilmSoundPlayer.new)
+    ..registerFactory<PlayFilmSound>(() => PlayFilmSound(getIt()))
+    ..registerLazySingleton<ScreenWake>(MethodChannelScreenWake.new)
+    ..registerFactory<KeepScreenOn>(() => KeepScreenOn(getIt()))
+    ..registerFactory<VideoPlayerCubit>(
+      () => VideoPlayerCubit(
+        speak: getIt(),
+        playSound: getIt(),
+        keepScreenOn: getIt(),
+        getNarratorVoice: getIt(),
+        scenes: VideoScene.values,
+      ),
     );
 }
 

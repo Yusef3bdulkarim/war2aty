@@ -112,6 +112,12 @@ final class EnStrings implements AppStrings {
   @override
   String get homeHowToSubtitle => 'A short video that shows you what to do';
   @override
+  String get videoPause => 'Pause the video';
+  @override
+  String get videoResume => 'Resume the video';
+  @override
+  String get videoClose => 'Close the video';
+  @override
   String homeLastPapersLeft(int papers) =>
       papers == 1 ? '1 paper left today' : '$papers papers left today';
   @override
@@ -184,9 +190,6 @@ final class EnStrings implements AppStrings {
 
   @override
   String get cropVoiceHint => 'Tap to confirm';
-
-  @override
-  String get cropHelpLabel => 'Help';
 
   @override
   String get previewCropHandleTop => 'Crop handle, top';
@@ -586,8 +589,6 @@ final class EnStrings implements AppStrings {
         : '$displayHour:${minute.toString().padLeft(2, '0')} $period';
   }
 
-  @override
-  String get paperHelpLabel => 'See how to use this screen';
   @override
   String get paperScreenNotFoundTitle => "This paper isn't there";
   @override

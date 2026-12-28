@@ -134,6 +134,16 @@ void main() {
     expect(result.isErr, isTrue);
     expect(result.failureOrNull, isA<AudioPlaybackFailure>());
   });
+
+  test('pause and resume reach the player as the owner of the line', () async {
+    await speak.playToEnd(VoiceLine.videoApp);
+
+    await speak.pause();
+    await speak.resume();
+
+    expect(player.pauseOwners, player.owners);
+    expect(player.resumeOwners, player.owners);
+  });
 }
 
 final class _FakeFixedLinePlayer implements FixedLinePlayer {
@@ -166,6 +176,15 @@ final class _FakeFixedLinePlayer implements FixedLinePlayer {
     played.add(assetPath);
     return const Ok(null);
   }
+
+  final List<Object> pauseOwners = [];
+  final List<Object> resumeOwners = [];
+
+  @override
+  Future<void> pause({required Object owner}) async => pauseOwners.add(owner);
+
+  @override
+  Future<void> resume({required Object owner}) async => resumeOwners.add(owner);
 
   @override
   Future<void> stop({required Object owner}) async {

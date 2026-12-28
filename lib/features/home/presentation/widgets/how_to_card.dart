@@ -12,7 +12,9 @@ const double _playTile = 46;
 const double _playRadius = 15;
 
 class HowToCard extends StatelessWidget {
-  const HowToCard({super.key});
+  const HowToCard({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -21,11 +23,11 @@ class HowToCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      enabled: false,
       label: '${strings.homeHowToTitle}، ${strings.homeHowToSubtitle}',
       excludeSemantics: true,
+      onTap: onPressed,
       child: HomeCard(
-        onTap: null,
+        onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

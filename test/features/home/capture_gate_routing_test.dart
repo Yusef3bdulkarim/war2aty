@@ -69,6 +69,7 @@ GoRouter _routerWith(CaptureGateCubit gate) {
             child: Builder(
               builder: (context) => HomeScreen(
                 lastPaperBuilder: (_, _, _) => const SizedBox.shrink(),
+                onHowTo: () {},
                 onScan: () => context.read<CaptureGateCubit>().check(
                   CaptureSource.camera,
                 ),

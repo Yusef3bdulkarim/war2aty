@@ -306,25 +306,6 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
     });
 
-    testWidgets('the «؟» button is drawn but does nothing (D6)', (
-      tester,
-    ) async {
-      papers.emitPaper(savedPaperWith());
-      cubit.start();
-
-      await pumpScreen(tester);
-
-      final help = tester.widget<Semantics>(
-        find
-            .ancestor(
-              of: find.byIcon(Icons.help_outline_rounded),
-              matching: find.byType(Semantics),
-            )
-            .first,
-      );
-      expect(help.properties.enabled, isFalse);
-    });
-
     testWidgets('the back button calls onBack', (tester) async {
       papers.emitPaper(savedPaperWith());
       cubit.start();
