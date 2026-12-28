@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/features/intro_video/domain/entities/video_scene.dart';
@@ -9,6 +10,7 @@ import 'package:war2aty/features/intro_video/presentation/screens/video_player_s
 
 import '../../../../support/fakes.dart';
 import '../../../../support/pump_app.dart';
+import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
 
 const _ar = ArStrings();
@@ -22,10 +24,11 @@ void main() {
     endedCount = 0;
   });
 
-  Future<void> pumpVideo(WidgetTester tester, {TextScaler? textScaler}) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+  Future<void> pumpVideo(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+  }) async {
     final cubit = VideoPlayerCubit(
       speak: speakerThrough(FakeFixedLinePlayer()),
       getNarratorVoice: GetNarratorVoice(FakeNarratorVoiceStore()),
@@ -46,6 +49,7 @@ void main() {
           ),
         ),
       ),
+      locale: locale,
       settle: false,
       textScaler: textScaler,
     );
@@ -59,6 +63,12 @@ void main() {
       played += step;
     }
   }
+
+  auditScreenLayout(
+    'VideoPlayerScreen',
+    (tester, locale, scaler) =>
+        pumpVideo(tester, locale: locale, textScaler: scaler),
+  );
 
   testWidgets('the scenes play one after the other, then the video ends', (
     tester,
@@ -122,11 +132,5 @@ void main() {
 
     await play(tester, VideoScene.home.motion);
     expect(shown.keys, contains(VideoScene.camera));
-  });
-
-  testWidgets('it fits a phone with the largest text', (tester) async {
-    await pumpVideo(tester, textScaler: const TextScaler.linear(2));
-
-    expect(tester.takeException(), isNull);
   });
 }
