@@ -158,6 +158,12 @@ function cleanLabel(text: string, onClean: () => void): string {
 
 // ── grounding of values inside prose ──────────────────────────────────────
 
+const DECIMAL_COMMA = /(?<=[\d٠-٩]),(?=[\d٠-٩]{2}(?![\d٠-٩]))/g;
+
+function withDecimalPoints(text: string): string {
+  return text.replaceAll(DECIMAL_COMMA, ".");
+}
+
 const CURRENCY = "(?:جنيه|جنية|ج\\.م|EGP|L\\.E\\.?|LE)";
 const NUMBER = "\\d[\\d,]*(?:\\.\\d+)?";
 const AMOUNT_AFTER = new RegExp(`(${NUMBER})\\s*${CURRENCY}`, "gi");
@@ -424,7 +430,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
     return join(kept);
   };
 
-  const clean = (text: string) => ground(cleanLabel(text, onLabel));
+  const clean = (text: string) => withDecimalPoints(ground(cleanLabel(text, onLabel)));
 
   // ── the cards ───────────────────────────────────────────────────────────
   let explain = model.explain.map(clean).filter((p) => p.length > 0);

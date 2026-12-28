@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 10 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** 12 of 13, on staging. T09 waits for the owner's words. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -99,8 +99,8 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 - [ ] **T09** The full day. Set the cap on staging from D5, and check that a full day shows the user a clear Arabic message and does not take one of their three. If the message needs a new screen or new words, stop and ask first.
 - [x] **T10** The documents: `OPERATIONS.md` (the limits table is out of date, when each quota resets, what to do when a provider is out), `API_CONTRACT.md`, `supabase/README.md`, `.env.example`, `RELEASE.md` (the new secrets), and the provider lines in `CLAUDE.md`.
-- [ ] **T11** The full gate (`deno fmt --check`, `deno lint`, `deno test`, `dart format .`, `flutter analyze`, `flutter test`), then a review of the branch with its findings fixed.
-- [ ] **T12** Staging, after the owner's yes: set the secrets, deploy `explain-document`, explain T01's papers through the real endpoint, and force each fallback once. Record success, time, neurons and which model answered. Then the PR into `develop`.
+- [x] **T11** The full gate (`deno fmt --check`, `deno lint`, `deno test`, `dart format .`, `flutter analyze`, `flutter test`), then a review of the branch with its findings fixed.
+- [x] **T12** Staging, after the owner's yes: set the secrets, deploy `explain-document`, explain T01's papers through the real endpoint, and force each fallback once. Record success, time, neurons and which model answered. Then the PR into `develop`.
 
 ## T01: the baseline
 
@@ -154,6 +154,28 @@ The same 20 papers, one full run each. A 503 or a hang is not a wrong page: in t
 - **Cloudflare's hangs were partly a loop:** Gemma repeated the title until its tokens ran out. Its leg now has a bounded title, and the loop did not come back. Some hangs are plain congestion and remain.
 - **Still open:** on a badly read bill Gemini does not say that the page is unclear, and it guessed the customer's name. Names are not checked against the page.
 - Groq ran with the prompt before its last two lines on dates. T12 runs all three again.
+
+## T12: staging, 2026-12-28
+
+`explain-document` was deployed to staging and sent photos of T01's papers, the way the app sends them.
+
+| Run | Pages | Correct | Time |
+|---|---|---|---|
+| Normal, readable photos | 19 | 17 | p50 8.7 s, slowest 16.4 s |
+| Normal, small photos | 7 | 4 | 6 to 13 s |
+| Gemini's and Groq's model names replaced with ones that do not exist | 9 | 9 | 11 to 21 s |
+
+Over all 35 requests, from the logs:
+
+- **Reading:** Gemini 3.5 answered 30, 3.1 answered 4, and one failed because both hung. The app then offers to try again and no slot is spent.
+- **Explaining:** 34 of 34. Gemini answered 15, Groq 10, Cloudflare 9. Gemini said it was busy on 8 of the 25 ordinary requests, so the fallback is used every day, not once in a while.
+- **Q1 works:** with two retired models the request moves on and the log says `bad_request`.
+- The wrong pages: Groq told a tenant to pay a deposit that was already paid (the prompt now says money already paid is not owed), Groq gave the opening of registration instead of its last day, one small photo was read as 25 for 15, and one amount kept a comma (the server now writes a point).
+- Not forced on its own: Cloudflare timing out as the last model.
+
+The secrets were put back after the third run. `global_daily_call_cap` stays 500, below the estimate of 750.
+
+Gate: 2801 app tests and 1366 server tests pass.
 
 ## T09: what a full day looks like
 

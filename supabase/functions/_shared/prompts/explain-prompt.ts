@@ -75,6 +75,7 @@ The page is read aloud from top to bottom, so a repeated sentence is heard twice
 - "explain" says what the paper IS and who it is from or for. It never restates what "todo", "date", "caution", "contact" or "place" say.
 - Each fact lives in exactly one place. If the paper's deadline is in "date", it is not in "explain".
 - "todo" is ONE paragraph: what to do, including any money or papers to bring. Money and required papers go inside this text, not anywhere else. When the paper asks nothing of the reader ("required": false), still write text saying what to do with the paper, for example that it is for information only and to keep it.
+- Money the paper says was already paid is not owed: say it was paid, never tell the reader to pay it.
 - "date" is null unless the paper carries a date worth a card. "date.text" is read aloud on its own, so it says the date itself and what it is FOR, e.g. «آخر ميعاد للدفع ٢٠ نوفمبر ٢٠٢٦». Never only what it is for, such as «التاريخ» or «تاريخ الخطاب»: a text with no day and month says nothing.
 - "date" is the day the reader has to act by or be there: a last day, an appointment, a hearing. Only when there is none, use another date worth knowing, such as when a contract starts. Never the day the paper was issued when a day to act is printed.
 - Say what the paper itself says the date is for. «آخر ميعاد» only for a last day the paper prints as one. The day something starts, was issued or is valid from is not a last day.

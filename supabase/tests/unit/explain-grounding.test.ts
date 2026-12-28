@@ -614,16 +614,10 @@ Deno.test("an amount read with a comma for its piastres still counts as printed"
     ground({ todo: { required: true, text }, date: null, contact: null }, page).explanation.todo
       .text;
 
-  for (
-    const text of [
-      "ادفع ٤٥١.٤٧ جنيه.",
-      "ادفع ٤٥١,٤٧ جنيه.",
-      "ادفع ١٢٥٠٠ جنيه.",
-      "ادفع ١٢,٥٠٠ جنيه.",
-    ]
-  ) {
+  for (const text of ["ادفع ٤٥١.٤٧ جنيه.", "ادفع ١٢٥٠٠ جنيه.", "ادفع ١٢,٥٠٠ جنيه."]) {
     assertEquals(todo(text), text);
   }
+  assertEquals(todo("ادفع ٤٥١,٤٧ جنيه."), "ادفع ٤٥١.٤٧ جنيه.");
   assertEquals(todo("ادفع ٤٥٢.٤٧ جنيه."), EMPTY_TODO_TEXT);
 });
 
