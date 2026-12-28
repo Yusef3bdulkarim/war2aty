@@ -65,22 +65,7 @@ import { analysisApiErrorFor } from "./provider-failure.ts";
  */
 export const DEFAULT_READ_STAGE_SECONDS = 10;
 
-/**
- * The longest one read may run.
- *
- * Derived from the stage budget rather than from a provider's p95, because the
- * p95 is not the binding constraint here: T03's probes read a page in 0.7–1.4 s,
- * and the same model varied more between two runs than two models did. What
- * binds is that **all three legs must still be reachable when each one hangs**:
- * 4 s + 4 s leaves 2 s of the 10 s stage, which is exactly
- * {@link DEFAULT_READ_MIN_FALLBACK_MS}, so leg 3 is always given its chance.
- * At ~3× the slowest reading T03 saw, the cap is also loose enough that a
- * dense page is not cut off in the ordinary case.
- *
- * T18's benchmark measures real pages and may move this; it is a deliberate
- * default, not a measurement.
- */
-export const DEFAULT_READ_ATTEMPT_CAP_MS = 4_000;
+export const DEFAULT_READ_ATTEMPT_CAP_MS = 6_000;
 
 /**
  * The least time worth starting a further read with.

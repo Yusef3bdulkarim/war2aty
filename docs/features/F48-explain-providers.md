@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 2 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** 3 of 13. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -57,7 +57,7 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 |---|---|
 | D1 | The order is Gemini 3.5 Flash-Lite, Groq, Cloudflare Gemma 4. |
 | D2 | Each explaining leg has its own time cap: **Gemini 6 s, Groq 4 s, Cloudflare 12 s**, inside today's 20 s stage. If the first two both hang, Cloudflare still gets 10 s. The app waits 40 s, so it does not change. |
-| D6 | The first reading leg gets **6 s** instead of 4, still inside the 10 s reading stage. T02: a third or more of good readings take longer than 4 s, and each one cut off spends a second quota. The next leg gets the 4 s that remain. |
+| D6 | One reading may take **6 s** instead of 4, still inside the 10 s reading stage. T02: a third or more of good readings take longer than 4 s, and each one cut off spends a second quota. If the first model hangs, the next gets the 4 s that remain. |
 | D3 | Model ids are server settings, so a retired model is replaced without a new app version: `GEMINI_EXPLAIN_MODEL`, `GROQ_MODEL`, `CLOUDFLARE_EXPLAIN_MODEL`. |
 | D4 | Gemma's thinking is switched off (`chat_template_kwargs: {"enable_thinking": false}`). With it on, the model spent all 1,500 tokens thinking and answered nothing. |
 | D5 | `global_daily_call_cap` (500 now) follows what T02 and T12 measure, and stays below the real capacity. |
@@ -84,7 +84,7 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 ### Phase 1: the chain
 
-- [ ] **T03** `leg-chain.ts`: a leg may carry its own `attemptCapMs`; without one it uses the chain's. The reading chain uses it for D6. *Tests:* each leg gets its own cap; the stage's deadline still wins; the `analyze-document` chain behaves as before.
+- [x] **T03** `leg-chain.ts`: a leg may carry its own `attemptCapMs`; without one it uses the chain's. The reading cap becomes 6 s (D6), and a chain may decide which failures move on (Q1). *Tests:* each leg gets its own cap; the stage's deadline still wins; the `analyze-document` chain behaves as before.
 - [ ] **T04** The Cloudflare leg: `cloudflare-config.ts` reads `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_EXPLAIN_MODEL`, and `openai-compatible-client.ts` can send `chat_template_kwargs`. *Tests:* a missing or blank value fails by name and never prints the value; an account id that is not 32 hex characters is refused; Groq's request body is unchanged; the used-up day (429, code 3036) is `rate_limited`.
 - [ ] **T05** The Gemini leg: `gemma-native-client.ts` becomes `gemini-chat-client.ts`, since it was measured with Flash-Lite as it is, and `GEMINI_EXPLAIN_MODEL` joins `gemini-config.ts`. *Tests:* the schema is sent, thought parts are skipped, 429 and 503 move to the next leg.
 - [ ] **T06** Wire the order in `explain-chain.ts` and `explain-document/index.ts` with D2's caps, and remove Mistral and the unused Gemma leg from both. The log names become `gemini_explain`, `groq` and `cloudflare`. Q1 goes in here. *Tests:* the order; a used-up first and second leg reach the third; all three failing gives the right error and releases the user's slot; a missing key costs no slot.

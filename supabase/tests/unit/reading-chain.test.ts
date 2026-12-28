@@ -22,7 +22,6 @@ import {
 import {
   createReadingChain,
   DEFAULT_READ_ATTEMPT_CAP_MS,
-  DEFAULT_READ_MIN_FALLBACK_MS,
   DEFAULT_READ_STAGE_SECONDS,
   MAX_READING_LEGS,
   READ_EVENT,
@@ -347,34 +346,28 @@ Deno.test("a blank page is returned as an empty reading, and spends no second le
 
 // ── time: three legs inside D4's ten seconds ──────────────────────────────
 
-Deno.test("the stage's defaults are the D4 split and a cap three legs fit inside", () => {
-  assertEquals(DEFAULT_READ_STAGE_SECONDS, 10, "D4: 30 s split 10 s read / 20 s explain");
-  assertEquals(DEFAULT_READ_ATTEMPT_CAP_MS, 4_000);
-  assertEquals(DEFAULT_READ_MIN_FALLBACK_MS, 2_000);
-  assertEquals(
-    2 * DEFAULT_READ_ATTEMPT_CAP_MS + DEFAULT_READ_MIN_FALLBACK_MS,
-    DEFAULT_READ_STAGE_SECONDS * 1000,
-    "two hung legs must still leave exactly the floor for the third",
-  );
-});
-
-Deno.test("every leg hanging to its cap still leaves leg 3 its chance", async () => {
-  // The reason the stage does not reuse the analysis chain's 18 s cap: inside
-  // a 10 s budget that cap would let leg 1 eat the stage and make legs 2 and 3
-  // decorative.
+Deno.test("a read has six seconds, and a hung one leaves the next model real time", async () => {
   const { chain, urls, budgets } = setup([
-    { outcome: { timesOut: true }, elapseMs: DEFAULT_READ_ATTEMPT_CAP_MS },
     { outcome: { timesOut: true }, elapseMs: DEFAULT_READ_ATTEMPT_CAP_MS },
     { outcome: { reads: READING } },
   ]);
 
   assertEquals((await chain(IMAGE)).text, READING);
-  assertEquals(urls.length, 3);
-  assertEquals(budgets, [
-    DEFAULT_READ_ATTEMPT_CAP_MS,
-    DEFAULT_READ_ATTEMPT_CAP_MS,
-    DEFAULT_READ_MIN_FALLBACK_MS,
+  assertEquals(DEFAULT_READ_STAGE_SECONDS, 10);
+  assertEquals(DEFAULT_READ_ATTEMPT_CAP_MS, 6_000);
+  assertEquals(urls.length, 2);
+  assertEquals(budgets, [6_000, 4_000]);
+});
+
+Deno.test("two spent quotas leave the third model its full six seconds", async () => {
+  const { chain, budgets } = setup([
+    { outcome: { status: 429 }, elapseMs: 200 },
+    { outcome: { status: 429 }, elapseMs: 200 },
+    { outcome: { reads: READING } },
   ]);
+
+  assertEquals((await chain(IMAGE)).text, READING);
+  assertEquals(budgets, [6_000, 6_000, 6_000]);
 });
 
 Deno.test("a slow first read leaves the next one only what genuinely remains", async () => {
