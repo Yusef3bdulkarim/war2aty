@@ -1,28 +1,8 @@
-/**
- * EXPERIMENT · Gemma over the Gemini API's NATIVE `generateContent`, shaped as
- * a `ChatClient` so the shared analysis provider (shape + semantic checks)
- * runs on it unchanged.
- *
- * Why a second path: through the OpenAI-compatible endpoint, Gemma 4 did not
- * honour `response_format: json_schema` — it answered free JSON (numbers
- * where the schema says strings, a trailing ``` fence). The native API takes
- * the schema as `responseJsonSchema`, which reportedly IS enforced for
- * Gemma 4. This client exists to measure that.
- *
- * - The system message is folded into the user turn, because Gemma models on
- *   the Gemini API have not always accepted `systemInstruction`.
- * - `thought` parts are skipped, as the OCR client does.
- * - HTTP failures map through `providerFailureForStatus`, like every leg.
- *
- * Not wired into production. Benchmark legs only (`GEMMA_ENDPOINT=native`).
- */
-
 import type { ChatClient, ChatCompletionRequest } from "./openai-compatible-client.ts";
 import { ProviderFailure, providerFailureForStatus } from "./provider-failure.ts";
 
-export const GEMINI_NATIVE_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-
-export interface GemmaNativeClientOptions {
+export interface GeminiChatClientOptions {
+  readonly baseUrl: string;
   readonly apiKey: string;
   readonly model: string;
   readonly fetchImpl?: typeof fetch;
@@ -52,8 +32,8 @@ function schemaOf(request: ChatCompletionRequest): unknown {
   return wrapper?.schema;
 }
 
-export function createGemmaNativeClient(options: GemmaNativeClientOptions): ChatClient {
-  const { apiKey, model: defaultModel, fetchImpl = fetch } = options;
+export function createGeminiChatClient(options: GeminiChatClientOptions): ChatClient {
+  const { baseUrl, apiKey, model: defaultModel, fetchImpl = fetch } = options;
 
   return async (request) => {
     const model = request.model ?? defaultModel;
@@ -82,7 +62,7 @@ export function createGemmaNativeClient(options: GemmaNativeClientOptions): Chat
 
     let response: Response;
     try {
-      response = await fetchImpl(`${GEMINI_NATIVE_BASE_URL}/models/${model}:generateContent`, {
+      response = await fetchImpl(`${baseUrl}/models/${model}:generateContent`, {
         method: "POST",
         headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
         body: JSON.stringify(body),

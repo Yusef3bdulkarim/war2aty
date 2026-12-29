@@ -37,6 +37,7 @@ export function normaliseForMatching(text: string): string {
     .replaceAll("٫", ".")
     .replaceAll("٬", "")
     .replaceAll("،", "")
+    .replace(/(?<=\d),(?=\d{2}(?!\d))/g, ".")
     // Tatweel is decorative and OCR emits it unpredictably.
     .replaceAll("ـ", "")
     .toLowerCase();

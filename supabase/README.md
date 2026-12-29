@@ -23,7 +23,7 @@ container. `supabase start` fails immediately if the daemon is down.
 ## First run
 
 ```bash
-cp supabase/.env.example supabase/.env   # then fill in GEMINI_*, MISTRAL_*, GROQ_* + salt
+cp supabase/.env.example supabase/.env   # then fill in GEMINI_*, GROQ_*, CLOUDFLARE_*, MISTRAL_* + salt
 supabase start
 supabase functions serve --env-file supabase/.env   # required — see below
 ```
@@ -319,7 +319,7 @@ with `signup_disabled`. Email/SMS signup is closed separately under
 
 ## Providers (F20) — online reading, then analysis
 
-Two Edge Functions, two jobs, and the app never learns which provider served
+Three Edge Functions, and the app never learns which provider served
 either one. Full design: `docs/features/F20-ocr-analysis-provider-refactor.md`.
 
 | Function | Provider | Receives | Config |
@@ -330,6 +330,12 @@ either one. Full design: `docs/features/F20-ocr-analysis-provider-refactor.md`.
 `explain-document` (F36) additionally reads `GEMINI_OCR_MODELS`, a comma-separated
 list of one to three Gemini ids tried in order. It is separate from
 `GEMINI_MODEL` on purpose: `ocr-document` is frozen on the single id.
+
+It explains with **Gemini**, then **Groq**, then **Cloudflare** (F48), and needs all
+of `GEMINI_API_KEY`, `GEMINI_EXPLAIN_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`,
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_EXPLAIN_MODEL`. It
+does not use Mistral. `docs/features/F48-explain-providers.md` has the reasons and
+the measurements.
 
 All keys and models are required, trimmed and never defaulted in code: a
 missing one is a `500 INTERNAL_ERROR` before any quota slot is reserved.

@@ -66,6 +66,7 @@ function fakeClock(startMs = 1_700_000_000_000) {
 interface LegSpec {
   readonly outcome: string | Error;
   readonly elapseMs?: number;
+  readonly attemptCapMs?: number;
 }
 
 /** Records the budget of every attempt that got a live timer. */
@@ -106,6 +107,7 @@ function setup(
 
   const legs: ChainLeg<string, string>[] = specs.map((spec, index) => ({
     name: NAMES[index],
+    attemptCapMs: spec.attemptCapMs,
     run: (_input: string, _signal: AbortSignal) => {
       calls[index]++;
       clock.advance(spec.elapseMs ?? 0);
@@ -391,4 +393,48 @@ Deno.test("the log never carries the input or the answer, at any arity", async (
     ],
     "an unexpected field appeared — check it carries no content",
   );
+});
+
+Deno.test("each leg runs under its own cap, and the chain's where it has none", async () => {
+  const { chain, budgets } = setup([
+    { outcome: RATE_LIMITED, attemptCapMs: 6_000 },
+    { outcome: RATE_LIMITED, attemptCapMs: 4_000 },
+    { outcome: "third" },
+  ]);
+
+  await chain(INPUT);
+
+  assertEquals(budgets, [6_000, 4_000, DEFAULT_ATTEMPT_CAP_MS]);
+});
+
+Deno.test("a leg's own cap never outlives the stage", async () => {
+  const { chain, budgets } = setup([
+    { outcome: PROVIDER_TIMEOUT, elapseMs: 15_000 },
+    { outcome: "second", attemptCapMs: 12_000 },
+  ]);
+
+  await chain(INPUT);
+
+  assertEquals(budgets[1], 10_000);
+});
+
+Deno.test("a chain that says so moves past a refused key, and still names it in the log", async () => {
+  const { chain, calls, lines } = setup(
+    [{ outcome: BAD_KEY }, { outcome: "second" }],
+    { mayFailOver: () => true },
+  );
+
+  assertEquals(await chain(INPUT), "second");
+  assertEquals(calls, [1, 1]);
+  assertEquals(lines[0].fields.primary_failure, "auth");
+});
+
+Deno.test("our own bug never moves to another leg, whatever the chain allows", async () => {
+  const { chain, calls } = setup(
+    [{ outcome: new TypeError("bug") }, { outcome: "second" }],
+    { mayFailOver: () => true },
+  );
+
+  assertEquals(await failureCode(() => chain(INPUT)), "INTERNAL_ERROR");
+  assertEquals(calls, [1, 0]);
 });

@@ -9,6 +9,7 @@ import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 
 import {
   GEMINI_BASE_URL,
+  geminiExplainOptionsFromEnv,
   geminiOptionsFromEnv,
   geminiReadingOptionsFromEnv,
   MAX_READING_MODELS,
@@ -227,4 +228,18 @@ Deno.test("the reading reader's errors name the variable, never a value", () => 
 
   assert(!error.message.includes("AIza_secret_value"));
   assert(!error.message.includes("a,b,c,d"));
+});
+
+Deno.test("the explaining model is its own setting, and never falls back to another", () => {
+  assertEquals(
+    geminiExplainOptionsFromEnv(
+      env({ ...CONFIGURED, GEMINI_EXPLAIN_MODEL: " gemini-3.5-flash-lite " }),
+    ),
+    { baseUrl: GEMINI_BASE_URL, apiKey: "test-key", model: "gemini-3.5-flash-lite" },
+  );
+  assertThrows(
+    () => geminiExplainOptionsFromEnv(env(CONFIGURED)),
+    Error,
+    "GEMINI_EXPLAIN_MODEL is not set.",
+  );
 });

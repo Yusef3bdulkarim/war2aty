@@ -173,28 +173,38 @@ written: the table has no `UPDATE` grant at all, not even for the service role.
 
 ### The upstream ceilings
 
-Limits as published on **2026-10-06**. They move — re-check before relying on a
+Limits as read on **2026-12-28**. They move — re-check before relying on a
 number, and never raise our cap on the strength of this table alone.
 
-| Provider | Role | Free ceiling | Where to look |
-|---|---|---|---|
-| **Mistral** `ministral-14b` | analysis, first choice | ~1B tokens/month | Admin Console → Usage, and → Limits |
-| **Groq** `openai/gpt-oss-120b` | analysis, fallback | 1,000 req/day **but 200,000 tokens/day** | console.groq.com → Usage |
-| **Gemini** 3.5 Flash-Lite | reading photos | **500 req/day**, 15 req/min | AI Studio → API keys / usage |
-| **Supabase** | everything | 500,000 function calls/month, 500 MB database | Dashboard → Reports → Usage |
+| Provider | Role | Free ceiling | Resets | Where to look |
+|---|---|---|---|---|
+| **Gemini** 3.5 Flash-Lite | reads the photo, explains first | **500 req/day** shared by both jobs, 15 req/min | midnight Pacific, 10:00 in Cairo | AI Studio → Rate limit |
+| **Gemini** 3.1 Flash-Lite | reads when 3.5 cannot | 500 req/day, 15 req/min | as above | AI Studio → Rate limit |
+| **Groq** `openai/gpt-oss-120b` | explains second | **100 req/day**, 10 req/min, 8,000 tokens/min | rolling | console.groq.com → Limits |
+| **Cloudflare** `@cf/google/gemma-4-26b-a4b-it` | explains third | 10,000 neurons/day, about 21 an explanation | 00:00 UTC, 02:00 or 03:00 in Cairo | dash.cloudflare.com → Workers AI |
+| **Supabase** | everything | 500,000 function calls/month, 500 MB database | monthly | Dashboard → Reports → Usage |
 
-Three things that table does not say out loud:
+What that table does not say out loud:
 
-- **Groq cannot carry the service.** Its 1,000 requests/day looks generous and is
-  a decoy: at roughly 3,000 tokens an analysis, the 200,000 token/day ceiling
-  binds about fifteen times sooner, around **66 analyses**. It is a cushion for a
-  Mistral wobble, not a second engine. If Mistral is out for a day, expect the
-  service to stop around 66 analyses however the cap is set.
-- **Gemini has no headroom.** Its 500/day is exactly the launch target, and its
-  15/minute throttles a burst even on a quiet day. Only relevant while
-  `online_ocr_enabled` is on.
-- **Nothing counts OCR calls.** `ocr-document` takes no quota slot, by design, so
-  `global_daily_call_cap` does not protect Gemini at all. See §4.6.
+- **A paper costs two calls**, one to read and one to explain. Gemini alone ends
+  near 250 papers. With 3.1 reading and the other two explaining, the day can
+  reach about 750. Those are estimates from F48, not a promise.
+- **Reading has only Gemini behind it.** If both Flash-Lite models are out,
+  nothing works, whatever Groq and Cloudflare have left.
+- **The published 1.0.x** uses `ocr-document` and `analyze-document`, which spend
+  the same Gemini and Groq quotas when the keys are shared. `analyze-document`
+  has Groq alone: Mistral, its fallback, stopped being free in November 2026.
+- **Free plans shrink without notice.** Groq went from 1,000 requests a day to 100
+  in December 2026. Look at who answers once a week:
+
+```
+event = "explain.write"   → provider, failed_over, primary_failure
+event = "explain.read"    → the same, for the photo
+```
+
+  `primary_failure` = `bad_request` means a model id was retired or mistyped. The
+  next model is carrying the load; fix the id in the project's secrets
+  (`GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_EXPLAIN_MODEL`).
 
 ### Database size
 
@@ -324,20 +334,15 @@ select error_code, count(*) from public.analysis_attempts
 
 ### 4.3 A provider is out of quota
 
-Confirm against the consoles in §2, and keep the legs straight: **Mistral first,
-Groq as the fallback.** Groq alone tops out around 66 analyses a day.
+Confirm against the consoles in §2. The order is **Gemini, Groq, Cloudflare** for
+explaining, and **Gemini 3.5, Gemini 3.1** for reading.
 
-- **Mistral out, Groq healthy** — the service keeps working at roughly a tenth of
-  capacity, and recovers when Mistral's window resets. Consider dropping
-  `global_daily_call_cap` to about `60` so the day degrades predictably instead
-  of failing at an arbitrary point.
-- **Both out** — set `analysis_enabled = false`. A clear "service is off" beats a
-  stream of failures, and it stops the next window being burned the moment it
-  opens.
-- **Gemini out** (only possible with online reading on) — set
-  `online_ocr_enabled = false`. Every capture then reads on the device, which
-  needs no provider at all. This is the cheapest lever in the system and costs
-  users only accuracy.
+- **One explaining provider out:** nothing to do. The next one answers.
+- **Cloudflare out as well as Groq:** only about 250 papers a day are left. Lower
+  `global_daily_call_cap` to `250` so the day ends predictably.
+- **Both Gemini Flash-Lite models out:** no photo can be read. Set
+  `analysis_enabled = false` until they return. A clear "service is off" beats a
+  stream of failures.
 
 ### 4.4 The day's cap is spent
 

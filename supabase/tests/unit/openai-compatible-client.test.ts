@@ -135,8 +135,25 @@ Deno.test("omits optional fields rather than sending undefined", async () => {
   assertEquals("max_tokens" in sent, false);
   assertEquals("response_format" in sent, false);
   assertEquals("reasoning_effort" in sent, false);
+  assertEquals("chat_template_kwargs" in sent, false);
   // The signal bounds the call; it is never part of the body.
   assertEquals("signal" in sent, false);
+});
+
+Deno.test("sends the chat template options a provider was built with", async () => {
+  const { impl, calls } = recordingFetch(jsonResponse(okPayload()));
+  const quiet = createChatClient({
+    baseUrl: BASE_URL,
+    apiKey: "test-key",
+    model: "m",
+    chatTemplateOptions: { enable_thinking: false },
+    fetchImpl: impl,
+  });
+
+  await quiet(REQUEST);
+
+  const sent = JSON.parse(calls[0].init.body as string);
+  assertEquals(sent.chat_template_kwargs, { enable_thinking: false });
 });
 
 Deno.test("forwards a reasoning effort when given one", async () => {

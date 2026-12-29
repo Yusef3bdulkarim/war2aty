@@ -13,10 +13,10 @@ import { ApiError } from "../../functions/_shared/errors/api-error.ts";
 import {
   assertModelExplanation,
   createExplainChain,
-  DEFAULT_EXPLAIN_ATTEMPT_CAP_MS,
   DEFAULT_EXPLAIN_MIN_FALLBACK_MS,
   DEFAULT_EXPLAIN_STAGE_SECONDS,
   EXPLAIN_EVENT,
+  EXPLAIN_LEG_CAPS_MS,
 } from "../../functions/_shared/ai/explain-chain.ts";
 import type {
   ChatClient,
@@ -58,140 +58,126 @@ function fakeClient(behaviour: Behaviour, seen: ChatCompletionRequest[]): ChatCl
   };
 }
 
+type LegName = "gemini" | "groq" | "cloudflare";
+
+const MODELS: Readonly<Record<LegName, string>> = {
+  gemini: "gemini-3.5-flash-lite",
+  groq: "openai/gpt-oss-120b",
+  cloudflare: "@cf/google/gemma-4-26b-a4b-it",
+};
+
+const FAILS: Behaviour = { fails: "network" };
+
 function setup(
-  behaviours: { mistral: Behaviour; groq: Behaviour; gemma?: Behaviour },
+  behaviours: Partial<Record<LegName, Behaviour>>,
   overrides: Partial<Parameters<typeof createExplainChain>[0]> = {},
 ) {
-  const seen = { mistral: [], groq: [], gemma: [] } as Record<
-    "mistral" | "groq" | "gemma",
-    ChatCompletionRequest[]
-  >;
+  const seen: Record<LegName, ChatCompletionRequest[]> = { gemini: [], groq: [], cloudflare: [] };
   const lines: { event: string; fields: Record<string, unknown> }[] = [];
+  const leg = (name: LegName) => ({
+    client: fakeClient(behaviours[name] ?? FAILS, seen[name]),
+    model: MODELS[name],
+  });
   const chain = createExplainChain({
-    mistral: { client: fakeClient(behaviours.mistral, seen.mistral), model: "ministral-14b" },
-    groq: {
-      client: fakeClient(behaviours.groq, seen.groq),
-      model: "openai/gpt-oss-120b",
-      reasoningEffort: "low",
-    },
-    gemma: behaviours.gemma === undefined
-      ? undefined
-      : { client: fakeClient(behaviours.gemma, seen.gemma), model: "gemma-4-26b" },
+    gemini: leg("gemini"),
+    groq: { ...leg("groq"), reasoningEffort: "low" },
+    cloudflare: leg("cloudflare"),
     requestId: REQUEST_ID,
     log: (event, fields) => lines.push({ event, fields: fields as Record<string, unknown> }),
     ...overrides,
   });
-  return { chain, seen, lines };
+  const asked = () => [seen.gemini.length, seen.groq.length, seen.cloudflare.length];
+  return { chain, seen, asked, lines };
 }
 
 const run = (chain: ReturnType<typeof setup>["chain"]) => chain({ readingText: READING });
 
 // ── routing ───────────────────────────────────────────────────────────────
 
-Deno.test("the first leg answering ends the chain", async () => {
-  const { chain, seen, lines } = setup({
-    groq: { answers: EXPLANATION },
-    mistral: { fails: "network" },
-    gemma: { fails: "network" },
-  });
+Deno.test("Gemini answering ends the chain", async () => {
+  const { chain, asked, lines } = setup({ gemini: { answers: EXPLANATION } });
+
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals([seen.groq.length, seen.mistral.length, seen.gemma.length], [1, 0, 0]);
+  assertEquals(asked(), [1, 0, 0]);
   assertEquals(lines.length, 1);
   assertEquals(lines[0].event, EXPLAIN_EVENT);
-  assertEquals(lines[0].fields.provider, "groq");
+  assertEquals(lines[0].fields.provider, "gemini_explain");
   assertEquals(lines[0].fields.failed_over, false);
 });
 
-Deno.test("a rate-limited first leg falls to the second", async () => {
-  const { chain, seen, lines } = setup({
-    groq: { fails: "rate_limited" },
-    mistral: { answers: EXPLANATION },
-    gemma: { fails: "network" },
+Deno.test("Gemini's day used up falls to Groq", async () => {
+  const { chain, asked, lines } = setup({
+    gemini: { fails: "rate_limited" },
+    groq: { answers: EXPLANATION },
   });
+
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals([seen.groq.length, seen.mistral.length, seen.gemma.length], [1, 1, 0]);
-  assertEquals(lines[0].fields.provider, "mistral");
+  assertEquals(asked(), [1, 1, 0]);
+  assertEquals(lines[0].fields.provider, "groq");
   assertEquals(lines[0].fields.primary_failure, "rate_limited");
 });
 
-Deno.test("two failures reach the third leg, Gemma", async () => {
-  const { chain, seen, lines } = setup({
-    groq: { fails: "upstream_unavailable" },
-    mistral: { fails: "rate_limited" },
-    gemma: { answers: EXPLANATION },
+Deno.test("both days used up reach Cloudflare", async () => {
+  const { chain, asked, lines } = setup({
+    gemini: { fails: "rate_limited" },
+    groq: { fails: "rate_limited" },
+    cloudflare: { answers: EXPLANATION },
   });
+
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals([seen.mistral.length, seen.groq.length, seen.gemma.length], [1, 1, 1]);
-  assertEquals(lines[0].fields.provider, "gemma");
+  assertEquals(asked(), [1, 1, 1]);
+  assertEquals(lines[0].fields.provider, "cloudflare");
 });
 
 Deno.test("a leg that answers the wrong shape falls through like any failure", async () => {
-  const { chain, seen } = setup({
-    mistral: { answers: { status: "success" } },
+  const { chain, asked } = setup({
+    gemini: { answers: { status: "success" } },
     groq: { rawContent: "```json\n{}\n```" },
-    gemma: { answers: EXPLANATION },
+    cloudflare: { answers: EXPLANATION },
   });
+
   assertEquals(await run(chain), EXPLANATION);
-  assertEquals(seen.gemma.length, 1);
+  assertEquals(asked(), [1, 1, 1]);
 });
 
-Deno.test("a bad key stops the chain: a deploy fault is not papered over", async () => {
-  const { chain, seen } = setup({
-    groq: { fails: "auth" },
-    mistral: { answers: EXPLANATION },
-  });
-  const error = await assertRejects(() => run(chain), ApiError);
-  assertEquals(error.code, "INTERNAL_ERROR");
-  assertEquals(seen.mistral.length, 0);
-});
+Deno.test("a retired model or a refused key hands over to the next, and the log says so", async () => {
+  for (const kind of ["bad_request", "auth"] as const) {
+    const { chain, asked, lines } = setup({
+      gemini: { fails: kind },
+      groq: { answers: EXPLANATION },
+    });
 
-Deno.test("Groq leads, so a Mistral that answers bad_request is never asked", async () => {
-  const { chain, seen, lines } = setup({
-    mistral: { fails: "bad_request" },
-    groq: { answers: EXPLANATION },
-  });
-  assertEquals(await run(chain), EXPLANATION);
-  assertEquals(seen.mistral.length, 0);
-  assertEquals(lines[0].fields.provider, "groq");
+    assertEquals(await run(chain), EXPLANATION, kind);
+    assertEquals(asked(), [1, 1, 0], kind);
+    assertEquals(lines[0].fields.primary_failure, kind);
+  }
 });
 
 Deno.test("the last leg's failure is the one the request ends on", async () => {
-  const { chain } = setup({
-    mistral: { fails: "rate_limited" },
-    groq: { fails: "rate_limited" },
-    gemma: { fails: "invalid_output" },
-  });
-  const error = await assertRejects(() => run(chain), ApiError);
-  assertEquals(error.code, "ANALYSIS_FAILED");
-});
+  const codeFor = async (kind: ProviderFailure["kind"]) => {
+    const { chain } = setup({
+      gemini: { fails: "rate_limited" },
+      groq: { fails: "rate_limited" },
+      cloudflare: { fails: kind },
+    });
+    return (await assertRejects(() => run(chain), ApiError)).code;
+  };
 
-Deno.test("Gemma is optional: two legs is a legal chain", async () => {
-  const { chain, seen } = setup({
-    mistral: { fails: "network" },
-    groq: { fails: "network" },
-  });
-  await assertRejects(() => run(chain), ApiError);
-  assertEquals(seen.gemma.length, 0);
+  assertEquals(await codeFor("invalid_output"), "ANALYSIS_FAILED");
+  assertEquals(await codeFor("rate_limited"), "AI_RATE_LIMITED");
+  assertEquals(await codeFor("timeout"), "TIMEOUT");
+  assertEquals(await codeFor("auth"), "INTERNAL_ERROR");
 });
 
 // ── what each leg is sent ─────────────────────────────────────────────────
 
 Deno.test("every leg is sent the explain prompt, the strict schema and its own model", async () => {
-  const { chain, seen } = setup({
-    mistral: { fails: "network" },
-    groq: { fails: "network" },
-    gemma: { answers: EXPLANATION },
-  });
+  const { chain, seen } = setup({ cloudflare: { answers: EXPLANATION } });
   await run(chain);
 
-  for (
-    const [leg, model] of [["mistral", "ministral-14b"], ["groq", "openai/gpt-oss-120b"], [
-      "gemma",
-      "gemma-4-26b",
-    ]] as const
-  ) {
-    const [request] = seen[leg];
-    assertEquals(request.model, model);
+  for (const name of ["gemini", "groq", "cloudflare"] as const) {
+    const [request] = seen[name];
+    assertEquals(request.model, MODELS[name]);
     assertEquals(request.messages[0].content, EXPLAIN_SYSTEM_PROMPT);
     assert(request.messages[1].content.includes(READING));
     assertEquals(request.responseFormat, EXPLAIN_RESPONSE_FORMAT);
@@ -200,22 +186,36 @@ Deno.test("every leg is sent the explain prompt, the strict schema and its own m
 });
 
 Deno.test("reasoning effort reaches Groq and nobody else", async () => {
-  const { chain, seen } = setup({
-    mistral: { fails: "network" },
-    groq: { fails: "network" },
-    gemma: { answers: EXPLANATION },
-  });
+  const { chain, seen } = setup({ cloudflare: { answers: EXPLANATION } });
   await run(chain);
-  assertEquals(seen.mistral[0].reasoningEffort, undefined);
+
+  assertEquals(seen.gemini[0].reasoningEffort, undefined);
   assertEquals(seen.groq[0].reasoningEffort, "low");
-  assertEquals(seen.gemma[0].reasoningEffort, undefined);
+  assertEquals(seen.cloudflare[0].reasoningEffort, undefined);
 });
 
 // ── time ──────────────────────────────────────────────────────────────────
 
-Deno.test("the defaults let all three legs run when the first two hang", () => {
-  // 8 s + 8 s leaves 4 s of the 20 s stage, which clears the 3 s floor.
-  const left = DEFAULT_EXPLAIN_STAGE_SECONDS * 1000 - 2 * DEFAULT_EXPLAIN_ATTEMPT_CAP_MS;
+Deno.test("each leg gets its own time, and Cloudflare its twelve seconds", async () => {
+  const budgets: number[] = [];
+  const { chain } = setup({ cloudflare: { answers: EXPLANATION } }, {
+    now: () => 0,
+    timeoutSignal: (ms) => {
+      budgets.push(ms);
+      return new AbortController().signal;
+    },
+  });
+
+  await run(chain);
+
+  assertEquals(budgets, [6_000, 4_000, 12_000]);
+});
+
+Deno.test("two hung legs still leave Cloudflare a real chance", () => {
+  const left = DEFAULT_EXPLAIN_STAGE_SECONDS * 1000 -
+    EXPLAIN_LEG_CAPS_MS.gemini - EXPLAIN_LEG_CAPS_MS.groq;
+
+  assertEquals(left, 10_000);
   assert(left >= DEFAULT_EXPLAIN_MIN_FALLBACK_MS);
 });
 
@@ -223,7 +223,7 @@ Deno.test("the defaults let all three legs run when the first two hang", () => {
 
 Deno.test("the log line names providers and kinds, never the reading or the answer", async () => {
   const { chain, lines } = setup({
-    mistral: { fails: "rate_limited" },
+    gemini: { fails: "rate_limited" },
     groq: { answers: EXPLANATION },
   });
   await run(chain);
@@ -234,7 +234,7 @@ Deno.test("the log line names providers and kinds, never the reading or the answ
 
 Deno.test("an unparseable answer fails without carrying its content", async () => {
   const { chain } = setup({
-    mistral: { rawContent: "سر المستخدم {" },
+    gemini: { rawContent: "سر المستخدم {" },
     groq: { rawContent: "سر المستخدم {" },
   });
   const error = await assertRejects(() => run(chain), ApiError);

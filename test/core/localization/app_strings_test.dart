@@ -559,6 +559,7 @@ void main() {
         'Gemini',
         'Mistral',
         'Groq',
+        'Cloudflare',
         'OpenAI',
       ];
 

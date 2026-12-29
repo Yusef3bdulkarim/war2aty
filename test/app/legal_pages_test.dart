@@ -159,6 +159,7 @@ void main() {
         'gemini',
         'mistral',
         'groq',
+        'cloudflare',
         'openai',
         'tesseract',
         'supabase',

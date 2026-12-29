@@ -81,7 +81,8 @@ export const DEFAULT_MIN_FALLBACK_MS = 5_000;
 export type ProviderName =
   | "mistral"
   | "groq"
-  | "gemma"
+  | "gemini_explain"
+  | "cloudflare"
   | "gemini_read_1"
   | "gemini_read_2"
   | "gemini_read_3";
@@ -95,6 +96,7 @@ export type ProviderName =
 export interface ChainLeg<TInput, TResult> {
   readonly name: ProviderName;
   readonly run: (input: TInput, signal: AbortSignal) => Promise<TResult>;
+  readonly attemptCapMs?: number;
 }
 
 export interface LegChainOptions<TInput, TResult> {
@@ -123,6 +125,7 @@ export interface LegChainOptions<TInput, TResult> {
    * the app is told it may do next, which is never a detail to inherit.
    */
   readonly apiErrorFor: (failure: ProviderFailure) => ApiError;
+  readonly mayFailOver?: (kind: ProviderFailureKind) => boolean;
   /** Milliseconds since epoch. Injected so tests need no clock or network. */
   readonly now?: () => number;
   /** Injected so tests can see each attempt's budget without a real timer. */
@@ -156,6 +159,7 @@ export function createLegChain<TInput, TResult>(
     requestId,
     event,
     apiErrorFor,
+    mayFailOver = isFallbackEligible,
     now = Date.now,
     timeoutSignal,
     log = logEvent,
@@ -233,7 +237,7 @@ export function createLegChain<TInput, TResult>(
       // the catch below and be classified as this leg failing.
       let served: TResult;
       try {
-        served = await leg.run(input, deadline.signal(attemptCapMs));
+        served = await leg.run(input, deadline.signal(leg.attemptCapMs ?? attemptCapMs));
       } catch (thrown) {
         const failure = kindOf(thrown);
         if (index === 0) firstFailure = failure;
@@ -247,7 +251,7 @@ export function createLegChain<TInput, TResult>(
          * remains for it to be worth calling. Each is measured, not assumed.
          */
         const stopReason = (): FailoverSkipped | null => {
-          if (failure === null || !isFallbackEligible(failure)) return "not_fallback_eligible";
+          if (failure === null || !mayFailOver(failure)) return "not_fallback_eligible";
           if (isLast) return "no_fallback_configured";
           if (deadline.remainingMs() < minFallbackMs) return "insufficient_budget";
           return null;

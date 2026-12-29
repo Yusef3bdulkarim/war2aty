@@ -1230,24 +1230,25 @@ cannot finish.
 | Stage | Legs |
 |---|---|
 | Reading | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash` |
-| Explaining | Groq `gpt-oss-120b` → Mistral `ministral-14b` → Gemma 4 26B (native `generateContent`, `responseJsonSchema`) |
+| Explaining | `gemini-3.5-flash-lite` → Groq `gpt-oss-120b` → Gemma 4 26B on Cloudflare Workers AI (F48) |
 
-Failover only on the closed allowlist in `provider-failure.ts` (rate limit,
-upstream outage, network, timeout, unusable output). Never on `auth` or
-`bad_request` — those are deploy faults and must be seen, not papered over.
+Any provider failure moves to the next leg, including a retired model id
+(`bad_request`), so one model going away does not stop the service (F48). The one
+exception is a refused key while reading, since every reading leg shares that key.
+The log line keeps the first failure's kind.
+
+A reading may take 6 s. Explaining allows Gemini 6 s, Groq 4 s and Cloudflare 12 s,
+all inside the 20 s stage.
 
 All three reading legs are Gemini model ids over the same client and the same
-key, each with its own free-tier bucket (**15 RPM, 1 M TPM, 1,500 RPD** for the
-two Flash-Lite legs, measured 2026-11-09). Mistral OCR was the planned third
+key, each with its own free-tier bucket (**15 RPM, 500 RPD** for the two
+Flash-Lite legs, read 2026-12-28; 20 RPD for `gemini-3.5-flash`). Mistral OCR was the planned third
 leg and is **out**: its free plan answers `/v1/ocr` with 429 at the first call,
 while chat on the same key answers 200, and the project takes no paid tier.
 Groq has no vision model to put there instead.
 
-The third leg therefore buys **burst headroom, not daily headroom**: 45 reads a
-minute instead of 30. It cannot help with a provider-wide outage, because all
-three legs share one account — but our own traffic cannot exhaust 3,000 reads a
-day behind a 900-call cap, so a daily ceiling was never the risk. It also means
-one model id being retired (as both 2.5 ids were) costs one leg, not the chain.
+The second leg doubles the day's readings. The third is a last resort. None of
+them helps in a provider-wide outage, because all three share one account.
 
 ### §33.10 · Worked examples
 

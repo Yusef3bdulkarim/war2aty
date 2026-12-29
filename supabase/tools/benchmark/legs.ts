@@ -21,7 +21,8 @@ import {
 } from "../../functions/_shared/ai/groq-config.ts";
 import { mistralOptionsFromEnv } from "../../functions/_shared/ai/mistral-config.ts";
 import { gemmaOptionsFromEnv } from "../../functions/_shared/ai/gemma-config.ts";
-import { createGemmaNativeClient } from "../../functions/_shared/ai/gemma-native-client.ts";
+import { createGeminiChatClient } from "../../functions/_shared/ai/gemini-chat-client.ts";
+import { GEMINI_BASE_URL } from "../../functions/_shared/ai/gemini-config.ts";
 
 export type AnalyserName = "mistral" | "groq" | "gemma";
 
@@ -68,7 +69,12 @@ export function analysisLeg(
       const native = Deno.env.get("GEMMA_ENDPOINT")?.trim() === "native";
       return createAnalysisProvider({
         client: native
-          ? createGemmaNativeClient({ apiKey: options.apiKey, model: options.model, fetchImpl })
+          ? createGeminiChatClient({
+            baseUrl: GEMINI_BASE_URL,
+            apiKey: options.apiKey,
+            model: options.model,
+            fetchImpl,
+          })
           : createChatClient({ ...options, fetchImpl }),
       });
     }

@@ -19,6 +19,7 @@ import {
   EXPLAIN_PAGE_MAX_CHARS,
   EXPLAIN_PARAGRAPH_MAX_CHARS,
   EXPLAIN_RESPONSE_FORMAT,
+  EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE,
   EXPLAIN_TITLE_MAX_CHARS,
   type ModelExplanation,
 } from "../../functions/_shared/schemas/explain-output.schema.ts";
@@ -239,4 +240,19 @@ Deno.test("the caps are stated to the model, since the schema cannot enforce the
 
   assert(paper.properties.title.description.includes(String(EXPLAIN_TITLE_MAX_CHARS)));
   assert(explain.description.includes(String(EXPLAIN_PARAGRAPH_MAX_CHARS)));
+});
+
+Deno.test("the short-title format changes the title's rule and nothing else", () => {
+  const format = structuredClone(EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE) as unknown as {
+    json_schema: {
+      schema: { properties: { paper: { properties: { title: { pattern?: string } } } } };
+    };
+  };
+  const title = format.json_schema.schema.properties.paper.properties.title;
+  const allowed = new RegExp(title.pattern!, "u");
+
+  assertEquals(allowed.test("فاتورة الكهربا"), true);
+  assertEquals(allowed.test("كارت البنك,كارت البنك,كارت البنك"), false);
+  delete title.pattern;
+  assertEquals(format as unknown, EXPLAIN_RESPONSE_FORMAT as unknown);
 });

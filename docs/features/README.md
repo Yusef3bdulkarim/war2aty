@@ -56,8 +56,9 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F43 | The teaching video | [F43-video-and-splash.md](F43-video-and-splash.md) | `feature/video-and-splash` | post-F41 | 14 |
 | F45 | Share a paper from WhatsApp | [F45-share-from-whatsapp.md](F45-share-from-whatsapp.md) | `feature/share-from-whatsapp` | post-F46 | 9 |
 | F47 | The voice says what each card is | [F47-spoken-card-intros.md](F47-spoken-card-intros.md) | `feature/spoken-card-intros` | post-F45 | 1 |
+| F48 | Free models that keep the explanation running | [F48-explain-providers.md](F48-explain-providers.md) | `feature/explain-providers` | post-F43 | 13 |
 
-**Total: 591 tasks across 41 features.**
+**Total: 604 tasks across 42 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built

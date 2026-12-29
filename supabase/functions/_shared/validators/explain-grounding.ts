@@ -62,6 +62,7 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
+import { isDayPrinted } from "./printed-date.ts";
 import { isTimePrinted, statesUnprintedTime, withTimeReworded } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
@@ -157,6 +158,12 @@ function cleanLabel(text: string, onClean: () => void): string {
 
 // ── grounding of values inside prose ──────────────────────────────────────
 
+const DECIMAL_COMMA = /(?<=[\d٠-٩]),(?=[\d٠-٩]{2}(?![\d٠-٩]))/g;
+
+function withDecimalPoints(text: string): string {
+  return text.replaceAll(DECIMAL_COMMA, ".");
+}
+
 const CURRENCY = "(?:جنيه|جنية|ج\\.م|EGP|L\\.E\\.?|LE)";
 const NUMBER = "\\d[\\d,]*(?:\\.\\d+)?";
 const AMOUNT_AFTER = new RegExp(`(${NUMBER})\\s*${CURRENCY}`, "gi");
@@ -170,6 +177,11 @@ function isoOfDateLike([, a, b, c]: RegExpMatchArray): string {
   return a.length === 4
     ? `${a}-${b.padStart(2, "0")}-${c.padStart(2, "0")}`
     : `${c}-${b.padStart(2, "0")}-${a.padStart(2, "0")}`;
+}
+
+function isDateOnPage(isoDate: string, sources: VerificationSources): boolean {
+  const [, month, day] = isoDate.split("-").map(Number);
+  return isDateTraceable(isoDate, sources) && isDayPrinted(day, month, sources.ocrText);
 }
 
 /** The kinds of unverifiable value found in a sentence, none when it is clean. */
@@ -198,7 +210,11 @@ function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind
     // an Egyptian paper writes it. `isDateTraceable` only asks that each part
     // be on the page, so a swapped day and month cannot cause a false drop.
     const iso = isoOfDateLike(match);
-    if (!isWellFormedDate(iso) || !isDateTraceable(iso, sources)) found.add("date");
+    if (!isWellFormedDate(iso) || !isDateOnPage(iso, sources)) found.add("date");
+  }
+
+  for (const { day, month } of namedDates(digits)) {
+    if (day !== null && !isDayPrinted(day, month, sources.ocrText)) found.add("date");
   }
 
   return [...found];
@@ -235,7 +251,10 @@ const MONTH_PATTERNS = [
 ];
 
 const MONTH_NAME = new RegExp(MONTH_PATTERNS.map((pattern) => pattern.source).join("|"));
-const DAY_AND_MONTH = new RegExp(`(?<!\\d)(\\d{1,2})?\\s*(${MONTH_NAME.source})`, "g");
+const DAY_MONTH_YEAR = new RegExp(
+  `(?<!\\d)(\\d{1,2})?\\s*(${MONTH_NAME.source})(?:\\s+(?:سنة\\s+)?(\\d{4})(?!\\d))?`,
+  "g",
+);
 const YEAR = /(?<!\d)\d{4}(?!\d)/g;
 
 function carriesDate(text: string): boolean {
@@ -246,21 +265,56 @@ function monthNumberOf(name: string): number {
   return MONTH_PATTERNS.findIndex((pattern) => pattern.test(name)) + 1;
 }
 
-function contradictsDate(text: string, isoDate: string): boolean {
-  const [year, month, day] = isoDate.split("-").map(Number);
+interface DateMention {
+  readonly day: number | null;
+  readonly month: number;
+  readonly year: number | null;
+}
+
+function namedDates(digits: string): DateMention[] {
+  return [...digits.matchAll(DAY_MONTH_YEAR)].map(([, day, month, year]) => ({
+    day: day === undefined ? null : Number(day),
+    month: monthNumberOf(month),
+    year: year === undefined ? null : Number(year),
+  }));
+}
+
+function dateMentions(text: string): { mentions: DateMention[]; rest: string } {
   const digits = normaliseDigits(text);
-  for (const match of digits.matchAll(DATE_LIKE)) {
-    if (isoOfDateLike(match) !== isoDate) return true;
-  }
+  const numeric = [...digits.matchAll(DATE_LIKE)].map((match) => {
+    const [year, month, day] = isoOfDateLike(match).split("-").map(Number);
+    return { day, month, year };
+  });
   const prose = digits.replaceAll(DATE_LIKE, " ");
-  for (const [, dayText, monthName] of prose.matchAll(DAY_AND_MONTH)) {
-    if (monthNumberOf(monthName) !== month) return true;
-    if (dayText !== undefined && Number(dayText) !== day) return true;
+  return {
+    mentions: [...numeric, ...namedDates(prose)],
+    rest: prose.replaceAll(DAY_MONTH_YEAR, " "),
+  };
+}
+
+function agrees(mention: DateMention, date: DateMention): boolean {
+  return mention.month === date.month &&
+    (mention.day === null || mention.day === date.day) &&
+    (mention.year === null || mention.year === date.year);
+}
+
+function contradictsDate(text: string, isoDate: string, reading: string): boolean {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const cardDate = { day, month, year };
+  const { mentions, rest } = dateMentions(text);
+  const others = mentions.filter((mention) => !agrees(mention, cardDate));
+
+  if (others.length > 0) {
+    const printedYears = new Set((normaliseDigits(reading).match(YEAR) ?? []).map(Number));
+    const isPrinted = ({ day, month, year }: DateMention) =>
+      day !== null && isDayPrinted(day, month, reading) &&
+      (year === null || printedYears.has(year));
+    const saysCardDate = others.length < mentions.length ||
+      new RegExp(`(?<!\\d)0?${day}(?!\\d)`).test(rest);
+    if (!saysCardDate || !others.every(isPrinted)) return true;
   }
-  for (const [yearText] of prose.matchAll(YEAR)) {
-    if (Number(yearText) !== year) return true;
-  }
-  return false;
+
+  return [...rest.matchAll(YEAR)].some(([yearText]) => Number(yearText) !== year);
 }
 
 function arabicIndicDigits(value: string): string {
@@ -376,7 +430,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
     return join(kept);
   };
 
-  const clean = (text: string) => ground(cleanLabel(text, onLabel));
+  const clean = (text: string) => withDecimalPoints(ground(cleanLabel(text, onLabel)));
 
   // ── the cards ───────────────────────────────────────────────────────────
   let explain = model.explain.map(clean).filter((p) => p.length > 0);
@@ -392,7 +446,7 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
   let date = model.date;
   if (date !== null) {
     const wellFormed = isWellFormedDate(date.date);
-    if (!wellFormed || !isDateTraceable(date.date, sources)) {
+    if (!wellFormed || !isDateOnPage(date.date, sources)) {
       // The whole card goes: a date nobody can find on the page is the most
       // damaging thing this endpoint could say, and `date` is nullable for it.
       ungroundedDates++;
@@ -408,7 +462,9 @@ export function groundExplanation(model: ModelExplanation, reading: string): Gro
       if (!carriesDate(text)) {
         text = rebuiltDateText(text, date.date, time);
         dateTextsRebuilt++;
-      } else if (contradictsDate(text, date.date) || statesUnprintedTime(text, time, reading)) {
+      } else if (
+        contradictsDate(text, date.date, reading) || statesUnprintedTime(text, time, reading)
+      ) {
         text = rebuiltDateText("", date.date, time);
         dateTextsRebuilt++;
       }

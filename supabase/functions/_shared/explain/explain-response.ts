@@ -57,6 +57,8 @@ export interface BuiltExplainResponse {
   readonly report: ExplainResponseReport;
 }
 
+const STRAY_TITLE_MARKS = /^[\s'"“”,،;؛:{}[\]]+|[\s'"“”,،;؛:{}[\]]+$/g;
+
 /** Truncates on a word boundary where there is one, so the sentence still reads. */
 function shorten(value: string, limit: number): string {
   if (value.length <= limit) return value;
@@ -85,7 +87,7 @@ export function buildExplainResponse(input: {
   let paragraphsDropped = 0;
 
   // ── title ──────────────────────────────────────────────────────────────
-  const rawTitle = explanation.paper.title.trim();
+  const rawTitle = explanation.paper.title.replaceAll(STRAY_TITLE_MARKS, "");
   if (rawTitle.length === 0) throw ApiError.analysisFailed();
 
   let title = rawTitle;
