@@ -1,6 +1,6 @@
 # F52 · The update page
 
-- **Status:** in progress.
+- **Status:** done, 4 of 4. Seen, heard and accepted by the owner on the RMX2001 on 2026-12-29.
 - **Branch:** `feature/update-page`, cut from `develop` (b826ae7).
 - **Asked by the owner:** 2026-12-29. The drawing and the words were agreed the same day: https://claude.ai/artifact/4Ftf7uVQMhMSzcqhRBGzv1 (the first of the two looks).
 
@@ -19,7 +19,7 @@ When the installed version is below `minimum_app_version`, the app opens on one 
 - [x] **T01** `get-usage` sends `minimum_app_version`.
 - [x] **T02** The app keeps it and compares it with its own version.
 - [x] **T03** The page, its line in both voices, and the opening of the app around it.
-- [ ] **T04** `get-usage` on staging, and the page on the phone.
+- [x] **T04** `get-usage` on staging, and the page on the phone.
 
 ## Notes
 
@@ -31,6 +31,7 @@ When the installed version is below `minimum_app_version`, the app opens on one 
 - **T03, a refusal in the middle.** An app left open for days learns nothing new until a paper is refused. A failed explanation therefore asks the server too, and the page takes over if the version is the reason.
 - **T03, words the owner has not seen:** «مقدرناش نفتح المتجر. افتحه من موبايلك واكتب ورقتي.», shown only when nothing on the phone can open the store.
 - **T03, a re-recorded line was not heard.** `just_audio` copies each recording out of the app the first time it is played, and never looks at the app again, so an update kept speaking the old words. The copies are now deleted once at each start, before anything can play. The players were not touched. Found by the owner on the phone; no test on the computer could have shown it.
+- **T04.** Staging's minimum was raised to 9.0.0 for the phone check and put back to 1.0.0. The new line was confirmed by recording the phone's own sound and comparing it with both recordings (0.94 against the new one).
 - **Trap for whoever retires a version.** Raise `minimum_app_version` only after the newer version is live in the store for everyone (`docs/RELEASE.md` §5).
 - **iOS.** The store address is Google Play's. The iOS app is not published; it needs its own address first.
 - **Two test runs must not start in the same second**: they fight over `build/unit_test_assets` and one crashes.
