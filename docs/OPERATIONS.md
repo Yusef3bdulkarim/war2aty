@@ -293,9 +293,21 @@ the third job lives in the second file.
 
 ## 4. Incidents
 
-The only alert is the one about a used-up day (§4.4). For everything else the
-queries in §2 are the whole monitoring story, so assume you will hear about an
-outage from a user first.
+Telegram tells you about trouble (F51, F44), in both the published versions:
+
+| Message | When |
+|---|---|
+| Papers are failing | 3 or more in the last hour, at most one message an hour |
+| The daily report | after 21:00 in Cairo, for the last 24 hours, even when nothing happened |
+| The service is closed | `analysis_enabled` or `explain_enabled` is off, once a day |
+| The day is nearly used up, or used up | §4.4, from the new version only |
+
+The first three come from the `service-watch` function, which `pg_cron` calls
+every 10 minutes. **No report by 21:15 means the watcher itself is down**: look
+at `cron.job`, at the `project_url` row in the Vault, and at the two
+`TELEGRAM_*` secrets. If Supabase is down, nothing can be sent.
+
+Only counts, causes, versions and times are sent, never anything from a paper.
 
 For each case: how it reaches you, what to check, what to do, and how to know it
 is over.

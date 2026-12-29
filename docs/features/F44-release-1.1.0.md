@@ -47,11 +47,14 @@
   - Left alone when the paper prints both dates, names the month beside the day, writes the year first, or writes its other dates month first (9/25/2027).
 - [x] **T02** `bootstrap.dart` passes `functionRegion` on, with a test on the environment the app really starts with.
 - [x] **T03** Error reports carry the app version.
+  - Found on the way: the server refused every report about the explaining stage, because the name `explain` was never added to its list (F38). 1.1.0 would have failed in silence. Development builds do not send reports, so nothing had shown it. A test now compares the two lists.
 - [x] **T04** 4 papers a day: a migration for `explain_daily_limit`, and the same number as the server's default. A project somebody has set by hand (staging has 100) is left as it is.
-- [ ] **T05** Telegram, for both versions, read from the tables both already write to, so the old functions are not touched:
-  - a failure alert when 3 papers fail within an hour, at most one an hour, with the count, the causes and the time;
-  - a daily report at 9 in the evening: how many were explained, how many failed, and why;
-  - a message when somebody tries while `explain_enabled` is off.
+- [x] **T05** Telegram, for both versions. A function of its own, `service-watch`, called by the database every 10 minutes, reads the tables both versions already write to, so the old functions are not touched:
+  - a failure alert when 3 papers fail within an hour, at most one an hour: how many, from how many people, when, why, and in which version;
+  - a daily report after 9 in the evening for the last 24 hours, sent even when nothing happened, so its absence is a sign too;
+  - once a day while the service is closed. It does not wait for somebody to try, because the new app stops at its own gate and the server never hears of it.
+  - Each project needs its own address in the Vault (`project_url`) or the schedule calls nothing. The migrations have not run anywhere yet: Docker was off, so staging (T10) is their first run.
+  - The function is open, like `health`: it takes nothing in and says only `ok`.
 - [ ] **T06** 1.0.x: a paper the model calls unreadable, with its texts empty, is answered as `ANALYSIS_FAILED`. It should be the "we cannot explain this paper" page. Changed from the source that is deployed today, not from `develop`, and deployed in a step of its own.
 
 ### B. The words
@@ -68,8 +71,8 @@
 ### D. Production, the server (each step after his yes)
 
 - [ ] **T11** The migrations. Then check that `anon` and `authenticated` cannot reach `owner_alerts`.
-- [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
-- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage` and `report-error`, by name. Never "deploy all": that would replace the two functions 1.0.x lives on.
+- [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. And the project's address in the Vault, as `project_url`.
+- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Never "deploy all": that would replace the two functions 1.0.x lives on.
 - [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
 - [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
 
