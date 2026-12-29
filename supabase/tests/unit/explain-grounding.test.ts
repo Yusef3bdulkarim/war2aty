@@ -651,3 +651,48 @@ Deno.test("a range whose month is printed once keeps its card and both ends", ()
     assertEquals(explanation.date, { date, time: null, text });
   }
 });
+
+// ── a numeric date is read day first ──────────────────────────────────────
+
+const SWAPPED: Partial<ModelExplanation> = {
+  explain: ["دي مطالبة لازم تتدفع قبل 1 أكتوبر 2027."],
+  todo: { required: true, text: "ادفع قبل 1/10/2027." },
+  date: { date: "2027-10-01", time: null, text: "آخر ميعاد للدفع ١ أكتوبر ٢٠٢٧" },
+  caution: { text: "بعد ١ أكتوبر هتدفع غرامة." },
+  contact: null,
+  place: null,
+};
+
+for (const printed of ["10/1/2027", "١٠/١/٢٠٢٧", "10-01-2027", "10 / 1 / 2027", "2027/1/10"]) {
+  Deno.test(`1 October for «${printed}» is corrected to 10 January on every card`, () => {
+    const { explanation } = ground(SWAPPED, `مطالبة\nآخر ميعاد للدفع ${printed}`);
+    assertEquals(explanation.date, {
+      date: "2027-01-10",
+      time: null,
+      text: "آخر ميعاد للدفع ١٠ يناير ٢٠٢٧",
+    });
+    assertEquals(explanation.explain, ["دي مطالبة لازم تتدفع قبل 10 يناير 2027."]);
+    assertEquals(explanation.todo.text, "ادفع قبل 10/1/2027.");
+    assertEquals(explanation.caution, { text: "بعد ١٠ يناير هتدفع غرامة." });
+    assertEquals(explanation.status, "success");
+  });
+}
+
+for (
+  const [why, reading] of [
+    ["prints both dates", "من 1/10/2027 إلى 10/1/2028، صدر في 10/1/2027"],
+    ["names the month", "الميعاد 1 أكتوبر 2027 (10/1/2027)"],
+    ["writes its other dates month first", "Issued 9/25/2027, due 10/1/2027"],
+    ["prints the year first", "الميعاد 2027/10/1"],
+  ]
+) {
+  Deno.test(`1 October stands on a paper that ${why}`, () => {
+    const { explanation } = ground(SWAPPED, reading);
+    assertEquals(explanation.date?.date, "2027-10-01");
+  });
+}
+
+Deno.test("a date the paper prints is never turned into its opposite", () => {
+  const date = { date: "2027-01-10", time: null, text: "آخر ميعاد ١٠ يناير ٢٠٢٧" };
+  assertEquals(ground({ ...SWAPPED, date }, "آخر ميعاد 10/1/2027").explanation.date, date);
+});

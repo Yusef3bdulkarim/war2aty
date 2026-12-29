@@ -62,7 +62,9 @@ import {
   makesMedicalClaim,
   referralFor,
 } from "./explain-medical.ts";
+import { MONTH_NAME, MONTH_NAMES, monthNumberOf } from "./month-names.ts";
 import { isDayPrinted } from "./printed-date.ts";
+import { withDatesReadDayFirst } from "./day-first.ts";
 import { isTimePrinted, statesUnprintedTime, withTimeReworded } from "./printed-clock.ts";
 import { digitsOf, normaliseDigits, normaliseForMatching } from "./text-matching.ts";
 
@@ -220,37 +222,6 @@ function ungroundedIn(sentence: string, sources: VerificationSources): ProseKind
   return [...found];
 }
 
-const MONTH_NAMES = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
-];
-
-const MONTH_PATTERNS = [
-  /يناير/,
-  /فبراير/,
-  /مارس/,
-  /[أإا]بريل/,
-  /مايو/,
-  /يوني[وةه]/,
-  /يولي[وةه]/,
-  /[أا]غسطس/,
-  /سبتمبر/,
-  /[أا]كتوبر/,
-  /نوفمبر/,
-  /ديسمبر/,
-];
-
-const MONTH_NAME = new RegExp(MONTH_PATTERNS.map((pattern) => pattern.source).join("|"));
 const DAY_MONTH_YEAR = new RegExp(
   `(?<!\\d)(\\d{1,2})?\\s*(${MONTH_NAME.source})(?:\\s+(?:سنة\\s+)?(\\d{4})(?!\\d))?`,
   "g",
@@ -259,10 +230,6 @@ const YEAR = /(?<!\d)\d{4}(?!\d)/g;
 
 function carriesDate(text: string): boolean {
   return /\d/.test(normaliseDigits(text)) || MONTH_NAME.test(text);
-}
-
-function monthNumberOf(name: string): number {
-  return MONTH_PATTERNS.findIndex((pattern) => pattern.test(name)) + 1;
 }
 
 interface DateMention {
@@ -376,7 +343,8 @@ export function pageLength(explanation: Omit<ModelExplanation, "status">): numbe
  * `unsupported` is returned untouched: the slot is released and nothing is
  * shown, so there is nothing to ground.
  */
-export function groundExplanation(model: ModelExplanation, reading: string): GroundingResult {
+export function groundExplanation(answer: ModelExplanation, reading: string): GroundingResult {
+  const model = withDatesReadDayFirst(answer, reading);
   const sources: VerificationSources = { ocrText: reading, candidates: NO_CANDIDATES };
 
   let ungroundedPhones = 0;
