@@ -15,11 +15,18 @@ final class SystemLegalLinkRepository implements LegalLinkRepository {
   final ExternalLinkService _links;
 
   @override
-  Future<Result<bool, AppFailure>> open(LegalLink link) async {
+  Future<Result<bool, AppFailure>> open(
+    LegalLink link, {
+    String? message,
+  }) async {
     try {
-      return Ok(await _links.open(link.uri));
+      return Ok(await _links.open(_destinationOf(link, message)));
     } on Object {
       return const Err(ExternalLinkFailure());
     }
   }
+
+  Uri _destinationOf(LegalLink link, String? message) => message == null
+      ? link.uri
+      : link.uri.replace(query: 'text=${Uri.encodeComponent(message)}');
 }

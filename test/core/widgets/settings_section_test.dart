@@ -15,12 +15,7 @@ void main() {
           body: SettingsSection(
             title: 'الخصوصية',
             rows: [
-              SettingsToggleRow(
-                glyph: StrokeGlyph.send,
-                label: 'السماح بإرسال النص للتحليل',
-                value: true,
-                onChanged: (_) {},
-              ),
+              SettingsNavRow(label: 'السماح بإرسال النص للتحليل', onTap: () {}),
             ],
           ),
         ),
@@ -28,6 +23,19 @@ void main() {
 
       expect(find.text('الخصوصية'), findsOneWidget);
       expect(find.text('السماح بإرسال النص للتحليل'), findsOneWidget);
+    });
+
+    testWidgets('without a title, only the card is drawn', (tester) async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: SettingsSection(
+            rows: [SettingsNavRow(label: 'صف', onTap: () {})],
+          ),
+        ),
+      );
+
+      expect(find.byType(Text), findsOneWidget);
     });
 
     testWidgets('the title reads as a header to assistive tech', (
@@ -43,96 +51,6 @@ void main() {
       expect(
         tester.getSemantics(find.text('الخصوصية')),
         isSemantics(isHeader: true),
-      );
-    });
-  });
-
-  group('SettingsToggleRow', () {
-    testWidgets('reflects the current value', (tester) async {
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: SettingsToggleRow(
-            glyph: StrokeGlyph.send,
-            label: 'تفعيل',
-            value: true,
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    });
-
-    testWidgets('tapping the switch reports the new value', (tester) async {
-      bool? reported;
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: SettingsToggleRow(
-            glyph: StrokeGlyph.send,
-            label: 'تفعيل',
-            value: true,
-            onChanged: (value) => reported = value,
-          ),
-        ),
-      );
-
-      await tester.tap(find.byType(Switch));
-      await tester.pumpAndSettle();
-
-      expect(reported, isFalse);
-    });
-
-    testWidgets('a null onChanged disables the row', (tester) async {
-      await pumpApp(
-        tester,
-        const Scaffold(
-          body: SettingsToggleRow(
-            glyph: StrokeGlyph.send,
-            label: 'تفعيل',
-            value: true,
-            onChanged: null,
-          ),
-        ),
-      );
-
-      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
-    });
-
-    testWidgets('shows no description by default', (tester) async {
-      await pumpApp(
-        tester,
-        const Scaffold(
-          body: SettingsToggleRow(
-            glyph: StrokeGlyph.send,
-            label: 'تفعيل',
-            value: true,
-            onChanged: null,
-          ),
-        ),
-      );
-
-      expect(find.byType(Text), findsOneWidget);
-    });
-
-    testWidgets('shows a description when given one (F11-T10)', (tester) async {
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: SettingsToggleRow(
-            glyph: StrokeGlyph.lock,
-            label: 'إخفاء التفاصيل الحساسة من شاشة القفل',
-            description: 'مش هنظهر المبالغ أو الأرقام المهمة داخل الإشعار.',
-            value: true,
-            onChanged: (_) {},
-          ),
-        ),
-      );
-
-      expect(
-        find.text('مش هنظهر المبالغ أو الأرقام المهمة داخل الإشعار.'),
-        findsOneWidget,
       );
     });
   });
@@ -314,46 +232,6 @@ void main() {
       await tester.tap(find.byType(SettingsNavRow));
 
       expect(tapped, isTrue);
-    });
-  });
-
-  group('SettingsStatusRow', () {
-    testWidgets('shows a leading icon by default', (tester) async {
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: SettingsStatusRow(
-            glyph: StrokeGlyph.camera,
-            label: 'إذن الكاميرا',
-            statusLabel: 'مسموح',
-            statusBackground: AppColors.light.successTint,
-            statusForeground: AppColors.light.successInk,
-          ),
-        ),
-      );
-
-      expect(find.byType(StrokeIcon), findsOneWidget);
-      expect(find.text('مسموح'), findsOneWidget);
-    });
-
-    testWidgets('draws no leading icon when glyph is omitted (F11-T12)', (
-      tester,
-    ) async {
-      await pumpApp(
-        tester,
-        Scaffold(
-          body: SettingsStatusRow(
-            label: 'حدود الاستخدام',
-            statusLabel: '1 / 3',
-            statusBackground: AppColors.light.surfaceNeutral,
-            statusForeground: AppColors.light.iconInfo,
-          ),
-        ),
-      );
-
-      expect(find.byType(StrokeIcon), findsNothing);
-      expect(find.text('حدود الاستخدام'), findsOneWidget);
-      expect(find.text('1 / 3'), findsOneWidget);
     });
   });
 }

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
-import 'package:war2aty/core/accessibility/high_contrast_store.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_store.dart';
 import 'package:war2aty/core/audio/default_reading_speed_store.dart';
@@ -12,7 +11,6 @@ import 'package:war2aty/core/audio/tts_voice.dart';
 import 'package:war2aty/core/connectivity/connectivity_service.dart';
 import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/localization/locale_store.dart';
 import 'package:war2aty/core/logging/log_sink.dart';
 import 'package:war2aty/core/papers/explain_outcome.dart';
 import 'package:war2aty/core/papers/paper_explanation.dart';
@@ -26,7 +24,6 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/external_link_service.dart';
 import 'package:war2aty/core/platform/system_tts_settings.dart';
 import 'package:war2aty/core/reminders/local_notifications_port.dart';
-import 'package:war2aty/core/reminders/notification_privacy_store.dart';
 import 'package:war2aty/core/reminders/reminder.dart';
 import 'package:war2aty/core/reminders/reminder_alert.dart';
 import 'package:war2aty/core/reminders/reminder_alert_status.dart';
@@ -73,19 +70,6 @@ import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
 /// An [AppDatabase] backed by a fresh in-memory SQLite instance.
 AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
 
-/// In-memory [LocaleStore] — no persistence, seedable for tests.
-final class FakeLocaleStore implements LocaleStore {
-  FakeLocaleStore([this._code]);
-
-  String? _code;
-
-  @override
-  Future<String?> readLanguageCode() async => _code;
-
-  @override
-  Future<void> writeLanguageCode(String code) async => _code = code;
-}
-
 /// [ExternalLinkService] that records instead of leaving the app (F27-T20).
 ///
 /// Every test that builds a screen with the legal rows needs one, because the
@@ -122,7 +106,7 @@ final class FakeExternalLinkService implements ExternalLinkService {
   FakeExternalLinkService({this.result = true});
 
   /// What the device is pretending to answer: false models a phone with no
-  /// browser, or no mail app for a `mailto:`.
+  /// browser and no WhatsApp.
   bool result;
 
   /// Everything it was asked to open, in order.
@@ -135,24 +119,8 @@ final class FakeExternalLinkService implements ExternalLinkService {
   }
 }
 
-/// In-memory [NotificationPrivacyStore] (F09-T14) — no persistence,
-/// seedable. `null` (the default) models a user who has never touched the
-/// setting, the same as [FakeLocaleStore]'s own default.
-final class FakeNotificationPrivacyStore implements NotificationPrivacyStore {
-  FakeNotificationPrivacyStore([this._hide]);
-
-  bool? _hide;
-
-  @override
-  Future<bool?> readHideSensitiveDetails() async => _hide;
-
-  @override
-  Future<void> writeHideSensitiveDetails(bool hide) async => _hide = hide;
-}
-
 /// In-memory [TextSizeStore] (F11-T05) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeTextSizeStore implements TextSizeStore {
   FakeTextSizeStore([this._size]);
 
@@ -165,24 +133,8 @@ final class FakeTextSizeStore implements TextSizeStore {
   Future<void> writeSize(TextSize size) async => _size = size;
 }
 
-/// In-memory [HighContrastStore] (F11-T06) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeTextSizeStore]'s own default.
-final class FakeHighContrastStore implements HighContrastStore {
-  FakeHighContrastStore([this._enabled]);
-
-  bool? _enabled;
-
-  @override
-  Future<bool?> readEnabled() async => _enabled;
-
-  @override
-  Future<void> writeEnabled(bool enabled) async => _enabled = enabled;
-}
-
 /// In-memory [DefaultReadingSpeedStore] (F11-T07) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
   FakeDefaultReadingSpeedStore([this._speed]);
 
@@ -1018,8 +970,8 @@ final class FakeRemindersRepository implements RemindersRepository {
 final class FakeLocalNotificationsPort implements LocalNotificationsPort {
   int initializeCount = 0;
 
-  /// id -> (title, body) of everything currently "scheduled".
-  final Map<int, (String, String?)> scheduled = {};
+  /// id -> title of everything currently "scheduled".
+  final Map<int, String> scheduled = {};
 
   /// The `at` each id was last scheduled for, kept alongside [scheduled] so
   /// a test can assert the instant without a bespoke record type per call.
@@ -1055,13 +1007,12 @@ final class FakeLocalNotificationsPort implements LocalNotificationsPort {
     required int id,
     required DateTime at,
     required String title,
-    String? body,
     required String payload,
   }) async {
     if (failingIds.contains(id)) {
       throw StateError('scheduling failed for $id');
     }
-    scheduled[id] = (title, body);
+    scheduled[id] = title;
     scheduledAt[id] = at;
     payloads[id] = payload;
   }

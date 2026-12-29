@@ -2,49 +2,23 @@ import '../localization/app_strings.dart';
 import '../time/cairo_day.dart';
 import 'reminder.dart';
 
-/// What an OS notification for one of a reminder's alerts should say.
-final class ReminderNotificationContent {
-  const ReminderNotificationContent({required this.title, this.body});
-
-  final String title;
-
-  /// The user's note, or `null` — no body at all — when there is none to
-  /// show.
-  final String? body;
-}
-
-/// Builds the notification text for the alert of [reminder] that fires at
-/// [firesAt] (F09-T10, reworded F25-T01, restructured F25-T08/T09).
+/// Builds the notification title for the alert of [reminder] that fires at
+/// [firesAt]: how close the event is, then «عندك تذكير» and the reminder's own
+/// title — «فاضل 3 أيام: عندك تذكير فاتورة الكهرباء». The stage is worked out
+/// from [firesAt], not from the clock, so the same alert always gets the same
+/// words however many times reconcile reschedules it.
 ///
-/// **Title:** how close the event is, then the reminder's own title —
-/// «فاضل 3 أيام: فاتورة الكهرباء». Details hidden puts «عندك تذكير» before
-/// the title: «فاضل 3 أيام: عندك تذكير فاتورة الكهرباء». The stage is worked
-/// out from [firesAt], not from the clock, so the same alert always gets the
-/// same words however many times reconcile reschedules it.
-///
-/// **Body:** the user's note, and nothing else — no time, no fallback line.
-/// No note, or details hidden: no body at all.
-///
-/// [hideSensitiveDetails] is the setting's own current value (F09-T14,
-/// default on) — this function does not read it itself, so it stays a pure
-/// function of its arguments. Hiding keeps the user's note off the lock
-/// screen; the title shows in both modes (the owner's call, F25-T08).
-ReminderNotificationContent reminderNotificationContent(
+/// The title is all a notification says: the user's note stays off the lock
+/// screen for everyone (F49).
+String reminderNotificationTitle(
   Reminder reminder,
   AppStrings strings, {
   required DateTime firesAt,
-  required bool hideSensitiveDetails,
-}) {
-  final title = hideSensitiveDetails
-      ? strings.reminderNotificationHiddenTitleOf(reminder.title)
-      : reminder.title;
-  final note = reminder.description?.trim();
-
-  return ReminderNotificationContent(
-    title: _titleOf(_stageOf(reminder, firesAt), title, strings),
-    body: hideSensitiveDetails || note == null || note.isEmpty ? null : note,
-  );
-}
+}) => _titleOf(
+  _stageOf(reminder, firesAt),
+  strings.reminderNotificationHiddenTitleOf(reminder.title),
+  strings,
+);
 
 String _titleOf(_Stage stage, String title, AppStrings s) => switch (stage) {
   _DaysAway(:final days) => s.reminderNotificationTitleDaysLeft(

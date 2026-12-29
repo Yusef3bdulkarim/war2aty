@@ -100,15 +100,12 @@ void main() {
     size: const Size(320, 568),
   );
 
-  for (final (name, colors) in [
-    ('the normal', AppColors.light),
-    ('the high contrast', AppColors.highContrast),
-  ]) {
-    test('the letter stands out from its desk in $name palette', () {
-      expect(colors.photoDesk, isNot(colors.card));
-      expect(colors.photoDesk, isNot(colors.surface));
-    });
-  }
+  test('the letter stands out from its desk', () {
+    const colors = AppColors.light;
+
+    expect(colors.photoDesk, isNot(colors.card));
+    expect(colors.photoDesk, isNot(colors.surface));
+  });
 
   testWidgets('the title is as large as the titles of the other tabs', (
     tester,

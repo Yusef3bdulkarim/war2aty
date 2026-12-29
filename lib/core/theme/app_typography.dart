@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 ///
 /// Cairo (weights 400–800) is bundled as a local asset (see pubspec), so text
 /// renders fully offline. Styles here are color-agnostic — color is applied by
-/// the theme ([AppTheme]) so the same scale serves light and high-contrast.
+/// the theme ([AppTheme]).
 abstract final class AppTypography {
   static const String fontFamily = 'Cairo';
 

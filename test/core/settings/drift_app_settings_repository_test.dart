@@ -20,13 +20,13 @@ void main() {
 
   test('clears every app_settings row', () async {
     await db.setSetting('text_size', 'large');
-    await db.setSetting('high_contrast', 'true');
+    await db.setSetting('reading_speed', 'true');
 
     final result = await repository.clearAllSettingsAndUsageCache();
 
     expect(result, const Ok<void, AppFailure>(null));
     expect(await db.getSetting('text_size'), isNull);
-    expect(await db.getSetting('high_contrast'), isNull);
+    expect(await db.getSetting('reading_speed'), isNull);
   });
 
   test('clears the usage cache', () async {

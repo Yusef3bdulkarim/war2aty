@@ -3,7 +3,7 @@ import '../../result/result.dart';
 import '../legal_link_repository.dart';
 import '../legal_links.dart';
 
-/// Opens the privacy policy, the terms, or a mail to support (F27-T20).
+/// Opens the privacy policy, the terms, or the support chat (F27-T20).
 ///
 /// One use case over a closed [LegalLink] set rather than three: the only
 /// thing that differs is the destination, and a closed set makes this the
@@ -13,6 +13,6 @@ final class OpenLegalLink {
 
   final LegalLinkRepository _repository;
 
-  Future<Result<bool, AppFailure>> call(LegalLink link) =>
-      _repository.open(link);
+  Future<Result<bool, AppFailure>> call(LegalLink link, {String? message}) =>
+      _repository.open(link, message: message);
 }

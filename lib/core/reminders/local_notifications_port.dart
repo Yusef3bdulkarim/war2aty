@@ -26,7 +26,6 @@ abstract interface class LocalNotificationsPort {
     required int id,
     required DateTime at,
     required String title,
-    String? body,
     required String payload,
   });
 

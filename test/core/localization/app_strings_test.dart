@@ -63,11 +63,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'previewErrorMessage': (s) => s.previewErrorMessage,
   'cropContinue': (s) => s.cropContinue,
   'cropVoiceHint': (s) => s.cropVoiceHint,
-  'documentCategoryAppointment': (s) => s.documentCategoryAppointment,
-  'documentCategoryInvoice': (s) => s.documentCategoryInvoice,
-  'documentCategoryGovernment': (s) => s.documentCategoryGovernment,
-  'documentCategoryEducation': (s) => s.documentCategoryEducation,
-  'documentCategoryOther': (s) => s.documentCategoryOther,
   'timeAm': (s) => s.timeAm,
   'timePm': (s) => s.timePm,
   'monthName': (s) => s.monthName(1),
@@ -82,11 +77,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'navDocuments': (s) => s.navDocuments,
   'navReminders': (s) => s.navReminders,
   'navSettings': (s) => s.navSettings,
-  'settingsGeneralSection': (s) => s.settingsGeneralSection,
-  'settingsLanguageLabel': (s) => s.settingsLanguageLabel,
-  'languageArabic': (s) => s.languageArabic,
-  'languageEnglish': (s) => s.languageEnglish,
-  'settingsPrivacySection': (s) => s.settingsPrivacySection,
   'settingsDisplaySection': (s) => s.settingsDisplaySection,
   'settingsTextSizeLabel': (s) => s.settingsTextSizeLabel,
   'settingsTextSizeNormal': (s) => s.settingsTextSizeNormal,
@@ -97,8 +87,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'settingsTextSizeLargeDescription': (s) => s.settingsTextSizeLargeDescription,
   'settingsTextSizeVeryLargeDescription': (s) =>
       s.settingsTextSizeVeryLargeDescription,
-  'settingsAccessibilitySection': (s) => s.settingsAccessibilitySection,
-  'settingsHighContrastLabel': (s) => s.settingsHighContrastLabel,
   'settingsAudioSection': (s) => s.settingsAudioSection,
   'settingsVoiceFemale': (s) => s.settingsVoiceFemale,
   'settingsVoiceMale': (s) => s.settingsVoiceMale,
@@ -111,56 +99,24 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'settingsSpeedNormal': (s) => s.settingsSpeedNormal,
   'settingsSpeedFaster': (s) => s.settingsSpeedFaster,
   'settingsSpeedFastest': (s) => s.settingsSpeedFastest,
-  'settingsPermissionsSection': (s) => s.settingsPermissionsSection,
-  'settingsCameraPermissionLabel': (s) => s.settingsCameraPermissionLabel,
-  'settingsPermissionGranted': (s) => s.settingsPermissionGranted,
-  'settingsPermissionDenied': (s) => s.settingsPermissionDenied,
-  'settingsPermissionBlocked': (s) => s.settingsPermissionBlocked,
-  'settingsOpenCameraSettingsLabel': (s) => s.settingsOpenCameraSettingsLabel,
-  'settingsNotificationPermissionLabel': (s) =>
-      s.settingsNotificationPermissionLabel,
-  'settingsOpenNotificationSettingsLabel': (s) =>
-      s.settingsOpenNotificationSettingsLabel,
-  'settingsNotificationPrivacyLabel': (s) => s.settingsNotificationPrivacyLabel,
-  'settingsNotificationPrivacyDescription': (s) =>
-      s.settingsNotificationPrivacyDescription,
-  'settingsDeleteAllDocumentsLabel': (s) => s.settingsDeleteAllDocumentsLabel,
+  'settingsNotificationsOffTitle': (s) => s.settingsNotificationsOffTitle,
+  'settingsNotificationsOffMessage': (s) => s.settingsNotificationsOffMessage,
   'settingsDeleteAllAppDataLabel': (s) => s.settingsDeleteAllAppDataLabel,
-  'settingsDeleteAllRemindersLabel': (s) => s.settingsDeleteAllRemindersLabel,
   'settingsDeleteAllConfirmAction': (s) => s.settingsDeleteAllConfirmAction,
-  'settingsDeleteAllDocumentsConfirmTitle': (s) =>
-      s.settingsDeleteAllDocumentsConfirmTitle,
-  'settingsDeleteAllDocumentsConfirmMessage': (s) =>
-      s.settingsDeleteAllDocumentsConfirmMessage,
-  'settingsDeleteAllDocumentsSuccess': (s) =>
-      s.settingsDeleteAllDocumentsSuccess,
-  'settingsDeleteAllDocumentsError': (s) => s.settingsDeleteAllDocumentsError,
   'settingsDeleteAllAppDataConfirmTitle': (s) =>
       s.settingsDeleteAllAppDataConfirmTitle,
   'settingsDeleteAllAppDataConfirmMessage': (s) =>
       s.settingsDeleteAllAppDataConfirmMessage,
   'settingsDeleteAllAppDataSuccess': (s) => s.settingsDeleteAllAppDataSuccess,
   'settingsDeleteAllAppDataError': (s) => s.settingsDeleteAllAppDataError,
-  'settingsDeleteAllRemindersConfirmTitle': (s) =>
-      s.settingsDeleteAllRemindersConfirmTitle,
-  'settingsDeleteAllRemindersConfirmMessage': (s) =>
-      s.settingsDeleteAllRemindersConfirmMessage,
-  'settingsDeleteAllRemindersSuccess': (s) =>
-      s.settingsDeleteAllRemindersSuccess,
-  'settingsDeleteAllRemindersError': (s) => s.settingsDeleteAllRemindersError,
   'settingsAboutSection': (s) => s.settingsAboutSection,
   'settingsPrivacyPolicyLabel': (s) => s.settingsPrivacyPolicyLabel,
   'settingsTermsOfUseLabel': (s) => s.settingsTermsOfUseLabel,
   'settingsSupportLabel': (s) => s.settingsSupportLabel,
   'privacyFullPolicyLabel': (s) => s.privacyFullPolicyLabel,
   'legalPageOpenFailed': (s) => s.legalPageOpenFailed,
-  'legalSupportOpenFailed': (s) =>
-      s.legalSupportOpenFailed('war2aty.support@gmail.com'),
-  'settingsSupportedDocumentTypesLabel': (s) =>
-      s.settingsSupportedDocumentTypesLabel,
-  'settingsUsageLimitLabel': (s) => s.settingsUsageLimitLabel,
-  'settingsUsageLimitValue': (s) => s.settingsUsageLimitValue(1, 3),
-  'settingsUsageLimitUnavailable': (s) => s.settingsUsageLimitUnavailable,
+  'legalSupportOpenFailed': (s) => s.legalSupportOpenFailed('01064715451'),
+  'supportWhatsAppMessage': (s) => s.supportWhatsAppMessage('1.1.0'),
   'settingsVersionLabel': (s) => s.settingsVersionLabel('1.0.0'),
   'analysisResultBackLabel': (s) => s.analysisResultBackLabel,
   'analysisFailedTitle': (s) => s.analysisFailedTitle,

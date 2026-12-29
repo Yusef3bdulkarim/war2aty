@@ -229,21 +229,6 @@ final class EnStrings implements AppStrings {
   String reminderDueOn(String date, String time) => 'On $date at $time';
 
   @override
-  String get documentCategoryAppointment => 'Appointment';
-
-  @override
-  String get documentCategoryInvoice => 'Bill';
-
-  @override
-  String get documentCategoryGovernment => 'Government';
-
-  @override
-  String get documentCategoryEducation => 'School';
-
-  @override
-  String get documentCategoryOther => 'Other';
-
-  @override
   @override
   String get documentsEmptyTitle => 'No papers saved yet';
 
@@ -269,21 +254,6 @@ final class EnStrings implements AppStrings {
 
   @override
   String get navSettings => 'Settings';
-
-  @override
-  String get settingsGeneralSection => 'General';
-
-  @override
-  String get settingsLanguageLabel => 'App language';
-
-  @override
-  String get languageArabic => 'Arabic';
-
-  @override
-  String get languageEnglish => 'English';
-
-  @override
-  String get settingsPrivacySection => 'Privacy';
 
   // Display / Accessibility (F11-T05)
   @override
@@ -311,13 +281,6 @@ final class EnStrings implements AppStrings {
   @override
   String get settingsTextSizeVeryLargeDescription =>
       'The largest size — for when you need the clearest text';
-
-  // Accessibility (F11-T06)
-  @override
-  String get settingsAccessibilitySection => 'Accessibility';
-
-  @override
-  String get settingsHighContrastLabel => 'High contrast';
 
   // Audio & reading defaults (F11-T07)
   @override
@@ -354,56 +317,16 @@ final class EnStrings implements AppStrings {
   @override
   String get settingsSpeedFastest => 'Fast';
 
-  // Permissions (F11-T08)
   @override
-  String get settingsPermissionsSection => 'Permissions & notifications';
+  String get settingsNotificationsOffTitle => 'Notifications are off';
   @override
-  String get settingsCameraPermissionLabel => 'Camera permission';
-  @override
-  String get settingsPermissionGranted => 'Allowed';
-  @override
-  String get settingsPermissionDenied => 'Not allowed';
-  @override
-  String get settingsPermissionBlocked => 'Blocked';
-  @override
-  String get settingsOpenCameraSettingsLabel => 'Open camera settings';
+  String get settingsNotificationsOffMessage =>
+      'Reminders will not reach you. Tap here to turn them on.';
 
-  // Permissions (F11-T09)
-  @override
-  String get settingsNotificationPermissionLabel => 'Notification permission';
-  @override
-  String get settingsOpenNotificationSettingsLabel =>
-      'Open notification settings';
-
-  // Notification privacy (F11-T10)
-  @override
-  String get settingsNotificationPrivacyLabel =>
-      'Hide sensitive details on the lock screen';
-  @override
-  String get settingsNotificationPrivacyDescription =>
-      "Only the reminder's name will show, not your note.";
-
-  @override
-  String get settingsDeleteAllDocumentsLabel => 'Delete all documents';
   @override
   String get settingsDeleteAllAppDataLabel => 'Delete all app data';
   @override
-  String get settingsDeleteAllRemindersLabel => 'Delete all reminders';
-
-  @override
   String get settingsDeleteAllConfirmAction => 'Delete all';
-
-  @override
-  String get settingsDeleteAllDocumentsConfirmTitle => 'Delete all documents?';
-  @override
-  String get settingsDeleteAllDocumentsConfirmMessage =>
-      'This will permanently delete every saved document and its picture — '
-      "you won't be able to get them back.";
-  @override
-  String get settingsDeleteAllDocumentsSuccess => 'All documents deleted.';
-  @override
-  String get settingsDeleteAllDocumentsError =>
-      "Couldn't delete the documents. Try again.";
 
   @override
   String get settingsDeleteAllAppDataConfirmTitle => 'Delete all app data?';
@@ -416,18 +339,6 @@ final class EnStrings implements AppStrings {
   @override
   String get settingsDeleteAllAppDataError =>
       "Couldn't delete the app data. Try again.";
-
-  @override
-  String get settingsDeleteAllRemindersConfirmTitle => 'Delete all reminders?';
-  @override
-  String get settingsDeleteAllRemindersConfirmMessage =>
-      'This will permanently delete upcoming, missed, and completed '
-      'reminders.';
-  @override
-  String get settingsDeleteAllRemindersSuccess => 'All reminders deleted.';
-  @override
-  String get settingsDeleteAllRemindersError =>
-      "Couldn't delete the reminders. Try again.";
 
   @override
   String get settingsAboutSection => 'About';
@@ -449,20 +360,12 @@ final class EnStrings implements AppStrings {
       "We couldn't open the page. Check that you have a browser and try again.";
 
   @override
-  String legalSupportOpenFailed(String address) =>
-      "We couldn't open your mail app. Write to us at $address";
+  String legalSupportOpenFailed(String number) =>
+      "We couldn't open WhatsApp. Write to us at $number";
 
   @override
-  String get settingsSupportedDocumentTypesLabel => 'Supported paper types';
-
-  @override
-  String get settingsUsageLimitLabel => 'Usage limit';
-
-  @override
-  String settingsUsageLimitValue(int used, int limit) => '$used / $limit';
-
-  @override
-  String get settingsUsageLimitUnavailable => 'Not available right now';
+  String supportWhatsAppMessage(String version) =>
+      'Hello, I am writing from the Waraqti app (version $version).\nMy message: ';
 
   @override
   String settingsVersionLabel(String version) => 'Version $version';

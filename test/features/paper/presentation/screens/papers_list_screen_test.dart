@@ -12,7 +12,6 @@ import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/papers/usecases/record_paper_reading.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
-import 'package:war2aty/core/theme/app_colors.dart';
 import 'package:war2aty/core/voice/voice_playback_cubit.dart';
 import 'package:war2aty/core/voice/voice_playback_state.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_voice_failure_cubit.dart';
@@ -78,7 +77,6 @@ void main() {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
     bool settle = false,
-    AppColors colors = AppColors.light,
   }) => pumpApp(
     tester,
     MultiBlocProvider(
@@ -92,15 +90,12 @@ void main() {
         valueListenable: onScreen,
         builder: (context, enabled, child) =>
             TickerMode(enabled: enabled, child: child!),
-        child: AppColorsScope(
-          colors: colors,
-          child: PapersListScreen(
-            onScan: () => scans++,
-            onOpenPaper: (id) {
-              opened.add(id);
-              return paperClosed.future;
-            },
-          ),
+        child: PapersListScreen(
+          onScan: () => scans++,
+          onOpenPaper: (id) {
+            opened.add(id);
+            return paperClosed.future;
+          },
         ),
       ),
     ),
@@ -114,7 +109,6 @@ void main() {
     WidgetTester tester, {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
-    AppColors colors = AppColors.light,
   }) {
     reduceMotion(tester);
     return pumpMovingList(
@@ -122,7 +116,6 @@ void main() {
       locale: locale,
       textScaler: textScaler,
       settle: true,
-      colors: colors,
     );
   }
 
@@ -236,15 +229,6 @@ void main() {
     );
     expect(find.bySemanticsLabel(ar.paperDetailsAction), findsNothing);
     handle.dispose();
-  });
-
-  testWidgets('the cards follow the high contrast palette', (tester) async {
-    seedTwoPapers();
-    await pumpList(tester, colors: AppColors.highContrast);
-
-    final title = tester.widget<Text>(find.text('فاتورة كهرباء').first);
-    expect(title.style?.color, AppColors.highContrast.ink);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a card opens its paper', (tester) async {

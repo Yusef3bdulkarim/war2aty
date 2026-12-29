@@ -5,7 +5,7 @@ import '../legal_links.dart';
 import '../usecases/open_legal_link.dart';
 import 'legal_links_state.dart';
 
-/// Opens the published policy pages and the support mailbox (F27-T20).
+/// Opens the published policy pages and the support chat (F27-T20).
 ///
 /// In `core/` rather than in the settings feature because two screens in
 /// different places need it — the settings «عن التطبيق» rows and the privacy
@@ -26,12 +26,12 @@ final class LegalLinksCubit extends Cubit<LegalLinksState> {
   /// failure, and a device with nothing registered for the scheme. The user's
   /// situation is identical either way, and the copy does not pretend to know
   /// which it was.
-  Future<void> open(LegalLink link) async {
+  Future<void> open(LegalLink link, {String? message}) async {
     // Cleared first, so tapping the same row twice shows the message twice
     // instead of the second tap looking ignored.
     emit(const LegalLinksIdle());
 
-    final result = await _openLegalLink(link);
+    final result = await _openLegalLink(link, message: message);
     final opened = switch (result) {
       Ok(value: final launched) => launched,
       Err() => false,

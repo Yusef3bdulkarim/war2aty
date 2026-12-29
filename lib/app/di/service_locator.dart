@@ -7,13 +7,9 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
-import '../../core/accessibility/high_contrast_cubit.dart';
-import '../../core/accessibility/high_contrast_store.dart';
 import '../../core/accessibility/text_size_cubit.dart';
 import '../../core/accessibility/text_size_store.dart';
-import '../../core/accessibility/usecases/get_high_contrast.dart';
 import '../../core/accessibility/usecases/get_text_size.dart';
-import '../../core/accessibility/usecases/set_high_contrast.dart';
 import '../../core/accessibility/usecases/set_text_size.dart';
 import '../../core/audio/default_reading_speed_store.dart';
 import '../../core/audio/reading_speed_cubit.dart';
@@ -40,10 +36,6 @@ import '../../core/legal/legal_link_repository.dart';
 import '../../core/legal/presentation/legal_links_cubit.dart';
 import '../../core/legal/system_legal_link_repository.dart';
 import '../../core/legal/usecases/open_legal_link.dart';
-import '../../core/localization/locale_cubit.dart';
-import '../../core/localization/locale_store.dart';
-import '../../core/localization/usecases/get_saved_locale.dart';
-import '../../core/localization/usecases/set_locale.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/logging/error_report_remote_data_source.dart';
 import '../../core/logging/error_report_sink.dart';
@@ -78,15 +70,12 @@ import '../../core/reminders/drift_reminders_repository.dart';
 import '../../core/reminders/flutter_local_notifications_port.dart';
 import '../../core/reminders/flutter_local_notifications_reminder_scheduler.dart';
 import '../../core/reminders/local_notifications_port.dart';
-import '../../core/reminders/notification_privacy_store.dart';
 import '../../core/reminders/reminder_scheduler.dart';
 import '../../core/reminders/reminders_repository.dart';
 import '../../core/reminders/usecases/complete_reminder.dart';
 import '../../core/reminders/usecases/create_manual_reminder.dart';
 import '../../core/reminders/usecases/delete_all_reminders.dart';
 import '../../core/reminders/usecases/delete_reminder.dart';
-import '../../core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import '../../core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import '../../core/reminders/usecases/snooze_reminder.dart';
 import '../../core/reminders/usecases/watch_reminder.dart';
 import '../../core/reminders/usecases/watch_reminders.dart';
@@ -101,7 +90,6 @@ import '../../core/usage/remote_usage_repository.dart';
 import '../../core/usage/stub_usage_repository.dart';
 import '../../core/usage/usage_remote_data_source.dart';
 import '../../core/usage/usage_repository.dart';
-import '../../core/usage/usecases/get_daily_usage.dart';
 import '../../core/usage/usecases/sync_daily_usage.dart';
 import '../../core/usage/usecases/watch_daily_usage.dart';
 import '../../core/voice/drift_narrator_voice_store.dart';
@@ -230,7 +218,6 @@ Future<void> configureDependencies(
 }) async {
   _registerCore(env);
   _registerDatabase(database);
-  _registerLocalization();
   _registerAccessibility();
   _registerIdentity(env);
   _registerNetwork(env);
@@ -296,16 +283,6 @@ void _registerDatabase(AppDatabase? database) {
   getIt.registerSingleton<AppDatabase>(database ?? AppDatabase());
 }
 
-void _registerLocalization() {
-  getIt
-    ..registerLazySingleton<LocaleStore>(() => DriftLocaleStore(getIt()))
-    ..registerFactory<GetSavedLocale>(() => GetSavedLocale(getIt()))
-    ..registerFactory<SetLocale>(() => SetLocale(getIt()))
-    ..registerFactory<LocaleCubit>(
-      () => LocaleCubit(getSavedLocale: getIt(), setLocale: getIt()),
-    );
-}
-
 void _registerAccessibility() {
   getIt
     ..registerLazySingleton<TextSizeStore>(() => DriftTextSizeStore(getIt()))
@@ -313,16 +290,6 @@ void _registerAccessibility() {
     ..registerFactory<SetTextSize>(() => SetTextSize(getIt()))
     ..registerFactory<TextSizeCubit>(
       () => TextSizeCubit(getTextSize: getIt(), setTextSize: getIt()),
-    )
-    // F11-T06. Same `app_settings` table.
-    ..registerLazySingleton<HighContrastStore>(
-      () => DriftHighContrastStore(getIt()),
-    )
-    ..registerFactory<GetHighContrast>(() => GetHighContrast(getIt()))
-    ..registerFactory<SetHighContrast>(() => SetHighContrast(getIt()))
-    ..registerFactory<HighContrastCubit>(
-      () =>
-          HighContrastCubit(getHighContrast: getIt(), setHighContrast: getIt()),
     );
 }
 
@@ -560,9 +527,6 @@ Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
 void _registerHome() {
   getIt
     ..registerFactory<WatchDailyUsage>(() => WatchDailyUsage(getIt()))
-    // Settings' «حدود الاستخدام» row (F11-T12) — a one-shot snapshot rather
-    // than `WatchDailyUsage`'s live stream, registered next to it.
-    ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
     ..registerFactory<HomeCubit>(
       () => HomeCubit(watchDailyUsage: getIt(), watchPapers: getIt()),
@@ -675,23 +639,8 @@ void _registerReminders() {
       // doc comment for why this one string isn't locale-aware.
       () => FlutterLocalNotificationsPort(getIt(), 'التذكيرات'),
     )
-    // F09-T14. Same `app_settings` table `DriftLocaleStore` reads/writes.
-    ..registerLazySingleton<NotificationPrivacyStore>(
-      () => DriftNotificationPrivacyStore(getIt()),
-    )
-    ..registerFactory<GetHideSensitiveNotificationDetails>(
-      () => GetHideSensitiveNotificationDetails(getIt()),
-    )
-    ..registerFactory<SetHideSensitiveNotificationDetails>(
-      () => SetHideSensitiveNotificationDetails(getIt()),
-    )
     ..registerLazySingleton<ReminderScheduler>(
-      () => LocalNotificationsReminderScheduler(
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-      ),
+      () => LocalNotificationsReminderScheduler(getIt(), getIt()),
     )
     ..registerFactory<CreateManualReminder>(
       () => CreateManualReminder(getIt(), getIt()),
@@ -781,7 +730,7 @@ void _registerAudioReader() {
     ..registerLazySingleton<ReadingQueue>(
       () => ReadingQueue(getIt(), getIt(), getIt(), getIt(), getIt()),
     )
-    // F11-T07. Same `app_settings` table `DriftLocaleStore` reads/writes.
+    // F11-T07. Same `app_settings` table `DriftTextSizeStore` reads/writes.
     ..registerLazySingleton<DefaultReadingSpeedStore>(
       () => DriftDefaultReadingSpeedStore(getIt()),
     )
@@ -982,21 +931,6 @@ void _registerLegal() {
 }
 
 void _registerSettings() {
-  // F11-T08. Reuses `GetCameraPermission`/`OpenPermissionSettings`
-  // `_registerCapture` already registered — Settings reads and re-opens the
-  // same camera permission the capture flow gates itself on.
-  // F11-T09. Reuses `GetNotificationPermission`/`OpenNotificationPermissionSettings`
-  // `_registerReminders` already registered — same reasoning, for
-  // notifications.
-  // F11-T10. Reuses `GetHideSensitiveNotificationDetails`/
-  // `SetHideSensitiveNotificationDetails` `_registerReminders` already
-  // registered (F09-T14) — Settings is their first UI.
-  // F11-T11. `AppSettingsRepository`/`DeleteAllAppData` are new here;
-  // `DeleteAllPapers`/`DeleteAllReminders` reuse what `_registerPapers`
-  // and `_registerReminders` already registered.
-  // F11-T12. Reuses `GetDailyUsage` `_registerLaunch` already registered
-  // (next to `WatchDailyUsage`). `GetAppVersion` is new here, over the same
-  // `AppEnvironment` singleton `_registerCore` registered.
   getIt
     ..registerLazySingleton<AppSettingsRepository>(
       () => DriftAppSettingsRepository(getIt()),
@@ -1010,15 +944,8 @@ void _registerSettings() {
         getNarratorVoice: getIt(),
         setNarratorVoice: getIt(),
         speakFixedLine: getIt(),
-        getCameraPermission: getIt(),
-        openPermissionSettings: getIt(),
         getNotificationPermission: getIt(),
         openNotificationSettings: getIt(),
-        getHideSensitiveNotificationDetails: getIt(),
-        setHideSensitiveNotificationDetails: getIt(),
-        deleteAllPapers: getIt(),
-        deleteAllReminders: getIt(),
-        getDailyUsage: getIt(),
         getAppVersion: getIt(),
         deleteAllAppData: getIt(),
       ),

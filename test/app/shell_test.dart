@@ -12,12 +12,9 @@ import 'package:war2aty/app/notifications/reminder_notification_taps.dart';
 import 'package:war2aty/app/router/app_router.dart';
 import 'package:war2aty/app/share/shared_image_opener.dart';
 import 'package:war2aty/app/shell/scaffold_with_nav_bar.dart';
-import 'package:war2aty/core/accessibility/high_contrast_cubit.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_cubit.dart';
-import 'package:war2aty/core/accessibility/usecases/get_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/get_text_size.dart';
-import 'package:war2aty/core/accessibility/usecases/set_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/set_text_size.dart';
 import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
@@ -29,21 +26,14 @@ import 'package:war2aty/core/legal/presentation/legal_links_cubit.dart';
 import 'package:war2aty/core/legal/system_legal_link_repository.dart';
 import 'package:war2aty/core/legal/usecases/open_legal_link.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/localization/en_strings.dart';
-import 'package:war2aty/core/localization/locale_cubit.dart';
-import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
-import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
-import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
-import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
@@ -88,7 +78,6 @@ void main() {
   /// Boots the real app widget.
   Future<void> pumpShell(
     WidgetTester tester, {
-    String? persisted,
     bool hasReminderTap = false,
     bool settle = true,
   }) async {
@@ -96,13 +85,6 @@ void main() {
     addTearDown(usage.dispose);
     registerPaperCardsVoice();
     getIt
-      ..registerFactory<LocaleCubit>(() {
-        final store = FakeLocaleStore(persisted);
-        return LocaleCubit(
-          getSavedLocale: GetSavedLocale(store),
-          setLocale: SetLocale(store),
-        );
-      })
       // An empty launch sequence succeeds immediately, so the shell is shown.
       ..registerFactory<BootstrapCubit>(
         () => BootstrapCubit(
@@ -158,13 +140,6 @@ void main() {
           setTextSize: SetTextSize(store),
         );
       })
-      ..registerFactory<HighContrastCubit>(() {
-        final store = FakeHighContrastStore();
-        return HighContrastCubit(
-          getHighContrast: GetHighContrast(store),
-          setHighContrast: SetHighContrast(store),
-        );
-      })
       ..registerFactory<ReadingSpeedCubit>(() {
         final store = FakeDefaultReadingSpeedStore();
         return ReadingSpeedCubit(
@@ -175,13 +150,9 @@ void main() {
       })
       ..registerFactory<SettingsCubit>(() {
         final voiceStore = FakeNarratorVoiceStore();
-        final cameraPermissions = FakeCameraPermissionRepository(
-          status: PermissionOutcome.denied,
-        );
         final notificationPermissions = FakeNotificationPermissionRepository(
           status: PermissionOutcome.denied,
         );
-        final notificationPrivacyStore = FakeNotificationPrivacyStore();
         final papersRepository = FakePapersRepository();
         final remindersRepository = FakeRemindersRepository();
         final reminderScheduler = FakeReminderScheduler();
@@ -190,29 +161,17 @@ void main() {
           getNarratorVoice: GetNarratorVoice(voiceStore),
           setNarratorVoice: SetNarratorVoice(voiceStore),
           speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
-          getCameraPermission: GetCameraPermission(cameraPermissions),
-          openPermissionSettings: OpenPermissionSettings(cameraPermissions),
           getNotificationPermission: GetNotificationPermission(
             notificationPermissions,
           ),
           openNotificationSettings: OpenNotificationPermissionSettings(
             notificationPermissions,
           ),
-          getHideSensitiveNotificationDetails:
-              GetHideSensitiveNotificationDetails(notificationPrivacyStore),
-          setHideSensitiveNotificationDetails:
-              SetHideSensitiveNotificationDetails(notificationPrivacyStore),
-          deleteAllPapers: DeleteAllPapers(papersRepository),
-          deleteAllReminders: DeleteAllReminders(
-            remindersRepository,
-            reminderScheduler,
-          ),
           deleteAllAppData: DeleteAllAppData(
             DeleteAllPapers(papersRepository),
             DeleteAllReminders(remindersRepository, reminderScheduler),
             settingsRepository,
           ),
-          getDailyUsage: GetDailyUsage(usage),
           getAppVersion: GetAppVersion(AppEnvironment.dev(isAndroid: false)),
         );
       })
@@ -304,30 +263,24 @@ void main() {
     });
   });
 
-  for (final language in ['ar', 'en']) {
-    testWidgets('the tab names are whole at the largest text — $language', (
-      tester,
-    ) async {
-      await loadAppFont(tester);
-      setAuditSurface(tester);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await pumpShell(tester, persisted: language);
+  testWidgets('the tab names are whole at the largest text', (tester) async {
+    await loadAppFont(tester);
+    setAuditSurface(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpShell(tester);
 
-      final strings = language == 'ar' ? const ArStrings() : const EnStrings();
-      for (final name in [
-        strings.navHome,
-        strings.navDocuments,
-        strings.navReminders,
-        strings.navSettings,
-      ]) {
-        final label = tester.renderObject<RenderParagraph>(
-          find.text(name).last,
-        );
-        expect(label.didExceedMaxLines, isFalse, reason: name);
-      }
-    });
-  }
+    const strings = ArStrings();
+    for (final name in [
+      strings.navHome,
+      strings.navDocuments,
+      strings.navReminders,
+      strings.navSettings,
+    ]) {
+      final label = tester.renderObject<RenderParagraph>(find.text(name).last);
+      expect(label.didExceedMaxLines, isFalse, reason: name);
+    }
+  });
 
   Future<void> pumpUntilTealLeaves(WidgetTester tester) async {
     await tester.pump();
@@ -376,6 +329,16 @@ void main() {
     expect(find.text(ar.navDocuments), findsWidgets);
     expect(find.text(ar.navReminders), findsWidgets);
     expect(find.text(ar.navSettings), findsWidgets);
+    expect(navDirection(tester), TextDirection.rtl);
+  });
+
+  testWidgets('stays Arabic on a phone set to English', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    await pumpShell(tester);
+
+    expect(find.text(const ArStrings().navSettings), findsWidgets);
     expect(navDirection(tester), TextDirection.rtl);
   });
 
@@ -447,17 +410,6 @@ void main() {
     );
   });
 
-  testWidgets('boots in English (LTR) when that language is persisted', (
-    tester,
-  ) async {
-    await pumpShell(tester, persisted: 'en');
-    const en = EnStrings();
-
-    expect(find.text(en.navHome), findsWidgets);
-    expect(find.text(en.navSettings), findsWidgets);
-    expect(navDirection(tester), TextDirection.ltr);
-  });
-
   testWidgets('the settings tab opens the real settings screen (F11-T01)', (
     tester,
   ) async {
@@ -468,6 +420,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  group('a settings sheet on a small phone at the largest text', () {
+    const ar = ArStrings();
+
+    Future<double> openAndFindBottomOf(
+      WidgetTester tester, {
+      required String row,
+      required String lastThingInTheSheet,
+    }) async {
+      await loadAppFont(tester);
+      setAuditSurface(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpShell(tester);
+      await tester.tap(find.text(ar.navSettings).last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(row));
+      await tester.pumpAndSettle();
+      final centre = tester.getCenter(find.text(row));
+      if (centre.dy > 520) {
+        await tester.drag(
+          find.byType(SingleChildScrollView).first,
+          Offset(0, 300 - centre.dy),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      final last = find.text(lastThingInTheSheet).last;
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      return tester.getBottomLeft(last).dy;
+    }
+
+    testWidgets('shows the way out of deleting everything', (tester) async {
+      final bottom = await openAndFindBottomOf(
+        tester,
+        row: ar.settingsDeleteAllAppDataLabel,
+        lastThingInTheSheet: ar.actionCancel,
+      );
+
+      expect(bottom, lessThan(kAuditPhoneSize.height));
+    });
+
+    testWidgets('opens over the bottom bar', (tester) async {
+      await openAndFindBottomOf(
+        tester,
+        row: ar.settingsTextSizeLabel,
+        lastThingInTheSheet: ar.settingsTextSizeVeryLargeDescription,
+      );
+
+      expect(find.text(ar.navHome).hitTestable(), findsNothing);
+    });
+
+    testWidgets('a chosen text size closes it and keeps Settings open', (
+      tester,
+    ) async {
+      await openAndFindBottomOf(
+        tester,
+        row: ar.settingsTextSizeLabel,
+        lastThingInTheSheet: ar.settingsTextSizeVeryLargeDescription,
+      );
+
+      await tester.tap(find.text(ar.settingsTextSizeVeryLargeDescription));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ar.settingsTextSizeVeryLargeDescription), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    });
   });
 
   group('into capture', () {

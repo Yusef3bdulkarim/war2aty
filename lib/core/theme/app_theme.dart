@@ -7,12 +7,9 @@ import 'app_typography.dart';
 
 /// Assembles [ThemeData] for the app from the Waraqti design tokens.
 ///
-/// Two themes are exposed: [light] and [highContrast]. Both share the Cairo
-/// type scale ([AppTypography]) and differ only in their [AppColors] palette.
+/// One theme, [light], over the Cairo type scale ([AppTypography]).
 abstract final class AppTheme {
   static ThemeData light() => _build(AppColors.light);
-
-  static ThemeData highContrast() => _build(AppColors.highContrast);
 
   static ThemeData _build(AppColors c) {
     final colorScheme = ColorScheme(
