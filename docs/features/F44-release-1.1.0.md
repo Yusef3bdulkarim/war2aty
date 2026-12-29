@@ -78,7 +78,7 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
   - `anon` and `authenticated` can run no function in `public`, cannot read `owner_alerts`, and cannot reach `net` over the API.
   - [ ] The daily report, first due at 21:00 on 2026-12-29. **Then remove the two `TELEGRAM_*` secrets from staging.**
   - [x] The owner got both messages and finds them clear.
-  - [ ] On the phone, with a new test build (installed 2026-12-29 17:08; the release key signs dev builds too, so a copy is signed with the debug key to go over the one on the phone): a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
+  - [x] On the phone, with a new test build (installed 2026-12-29 17:08; the release key signs dev builds too, so a copy is signed with the debug key to go over the one on the phone): a paper with 10/1/2027, one ordinary paper, the voice, and a reminder. The owner walked it and it is fine (2026-12-29).
 
 ### D. Production, the server (each step after his yes)
 
