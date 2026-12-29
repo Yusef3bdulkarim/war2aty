@@ -169,15 +169,6 @@ abstract interface class AppStrings {
   String get navSettings;
 
   // Settings
-  /// The settings screen's «عام» section (F11-T04).
-  String get settingsGeneralSection;
-
-  /// The language-switch row's label (F11-T04).
-  String get settingsLanguageLabel;
-
-  String get languageArabic;
-  String get languageEnglish;
-
   /// The settings screen's «الخصوصية» section (F11-T02).
   String get settingsPrivacySection;
 

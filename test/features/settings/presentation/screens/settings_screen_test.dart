@@ -25,9 +25,6 @@ import 'package:war2aty/core/legal/usecases/open_legal_link.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/localization/en_strings.dart';
-import 'package:war2aty/core/localization/locale_cubit.dart';
-import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
-import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
@@ -54,14 +51,13 @@ import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
 
-// F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the language
-// switch, the text-size picker, the high-contrast toggle, the audio prefs,
+// F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the
+// text-size picker, the high-contrast toggle, the audio prefs,
 // the camera/notification permission status rows, and the
 // notification-privacy toggle.
 void main() {
   const ar = ArStrings();
 
-  late FakeLocaleStore localeStore;
   late FakeTextSizeStore textSizeStore;
   late FakeHighContrastStore highContrastStore;
   late FakeDefaultReadingSpeedStore speedStore;
@@ -77,14 +73,12 @@ void main() {
   late FakeAppSettingsRepository settingsRepository;
   late FakeUsageRepository usageRepository;
   late SettingsCubit cubit;
-  late LocaleCubit localeCubit;
   late TextSizeCubit textSizeCubit;
   late HighContrastCubit highContrastCubit;
   late LegalLinksCubit legalLinksCubit;
   late FakeExternalLinkService links;
 
   setUp(() {
-    localeStore = FakeLocaleStore();
     textSizeStore = FakeTextSizeStore();
     highContrastStore = FakeHighContrastStore();
     speedStore = FakeDefaultReadingSpeedStore();
@@ -138,10 +132,6 @@ void main() {
         AppEnvironment.dev(isAndroid: false, appVersion: '2.3.1'),
       ),
     );
-    localeCubit = LocaleCubit(
-      getSavedLocale: GetSavedLocale(localeStore),
-      setLocale: SetLocale(localeStore),
-    );
     textSizeCubit = TextSizeCubit(
       getTextSize: GetTextSize(textSizeStore),
       setTextSize: SetTextSize(textSizeStore),
@@ -161,7 +151,6 @@ void main() {
   tearDown(() {
     legalLinksCubit.close();
     cubit.close();
-    localeCubit.close();
     textSizeCubit.close();
     highContrastCubit.close();
     speedCubit.close();
@@ -182,7 +171,6 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<SettingsCubit>.value(value: cubit),
-          BlocProvider<LocaleCubit>.value(value: localeCubit),
           BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
           BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
           BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
@@ -223,7 +211,6 @@ void main() {
           MultiBlocProvider(
             providers: [
               BlocProvider<SettingsCubit>.value(value: cubit),
-              BlocProvider<LocaleCubit>.value(value: localeCubit),
               BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
               BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
               BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
@@ -238,7 +225,6 @@ void main() {
         );
 
         // The sections with their own app-wide cubit render immediately...
-        expect(find.text(ar.settingsGeneralSection), findsOneWidget);
         expect(find.text(ar.settingsDisplaySection), findsOneWidget);
         expect(find.text(ar.settingsAccessibilitySection), findsOneWidget);
 
@@ -283,8 +269,6 @@ void main() {
   });
 
   testWidgets('lays out under Large Text and in English', (tester) async {
-    await localeStore.writeLanguageCode('en');
-    await localeCubit.load();
     await pumpScreen(
       tester,
       locale: AppLocalizations.english,
@@ -293,101 +277,6 @@ void main() {
 
     expect(find.text(const EnStrings().navSettings), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  group('the language switch (F11-T04)', () {
-    testWidgets('shows the general section with Arabic selected by default', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      expect(find.text(ar.settingsGeneralSection), findsOneWidget);
-      expect(find.text(ar.settingsLanguageLabel), findsOneWidget);
-      expect(find.text(ar.languageArabic), findsOneWidget);
-    });
-
-    testWidgets('reflects a previously saved English locale', (tester) async {
-      await localeStore.writeLanguageCode('en');
-      await localeCubit.load();
-      await pumpScreen(tester);
-
-      // The row's value shows the English label (in Arabic strings, since the
-      // app locale hasn't switched in this test harness).
-      expect(find.text(ar.languageEnglish), findsOneWidget);
-    });
-
-    testWidgets('tapping the row opens the language picker sheet', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      await tester.tap(find.text(ar.settingsLanguageLabel));
-      await tester.pumpAndSettle();
-
-      // «العربية» appears on the row's value and in the sheet option — two.
-      // «الإنجليزية» appears only in the sheet.
-      expect(find.text(ar.languageArabic), findsNWidgets(2));
-      expect(find.text(ar.languageEnglish), findsOneWidget);
-    });
-
-    testWidgets(
-      'the sheet exposes which option is selected to assistive tech (F12-T01)',
-      (tester) async {
-        await pumpScreen(tester);
-
-        await tester.tap(find.text(ar.settingsLanguageLabel));
-        await tester.pumpAndSettle();
-
-        // The last `العربية` in the tree is the sheet's own option — the
-        // first is the row's value text, outside the sheet.
-        expect(
-          tester.getSemantics(find.text(ar.languageArabic).last),
-          isSemantics(isSelected: true),
-        );
-        expect(
-          tester.getSemantics(find.text(ar.languageEnglish)),
-          isSemantics(isSelected: false),
-        );
-      },
-    );
-
-    testWidgets('selecting English persists and updates the row', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      // Open picker.
-      await tester.tap(find.text(ar.settingsLanguageLabel));
-      await tester.pumpAndSettle();
-
-      // Pick English.
-      await tester.tap(find.text(ar.languageEnglish));
-      await tester.pumpAndSettle();
-
-      // Sheet dismissed, locale persisted.
-      expect(await localeStore.readLanguageCode(), 'en');
-      expect(localeCubit.state.languageCode, 'en');
-    });
-
-    testWidgets('selecting Arabic from English persists and updates', (
-      tester,
-    ) async {
-      // Start with English.
-      await localeStore.writeLanguageCode('en');
-      await localeCubit.load();
-      await pumpScreen(tester);
-
-      // Open picker.
-      await tester.tap(find.text(ar.settingsLanguageLabel));
-      await tester.pumpAndSettle();
-
-      // Pick Arabic.
-      await tester.tap(find.text(ar.languageArabic));
-      await tester.pumpAndSettle();
-
-      expect(await localeStore.readLanguageCode(), 'ar');
-      expect(localeCubit.state.languageCode, 'ar');
-    });
   });
 
   group('the text-size row (F11-T05)', () {

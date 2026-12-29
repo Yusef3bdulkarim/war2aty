@@ -9,7 +9,6 @@ import '../core/accessibility/text_size_cubit.dart';
 import '../core/audio/reading_speed_cubit.dart';
 import '../core/legal/presentation/legal_links_cubit.dart';
 import '../core/localization/app_localizations.dart';
-import '../core/localization/locale_cubit.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
@@ -27,8 +26,8 @@ import 'share/shared_image_opener.dart';
 ///
 /// The app launches into [LaunchScreen], which shows the launch frame while the
 /// ordered init sequence runs and offers a retry if a critical step fails. Once
-/// launch succeeds the router shell replaces it. Text direction follows the
-/// active locale automatically (Arabic → RTL, English → LTR).
+/// launch succeeds the router shell replaces it. The app is Arabic for everyone
+/// (F49), whatever the phone's language.
 ///
 /// The app is built *under* the opaque launch screen and only revealed once it
 /// has its content, which [LaunchHandOff] then fades off it — never a cut from
@@ -40,7 +39,6 @@ class WaraqtiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<LocaleCubit>(create: (_) => getIt<LocaleCubit>()..load()),
         BlocProvider<TextSizeCubit>(
           create: (_) => getIt<TextSizeCubit>()..load(),
         ),
@@ -68,81 +66,73 @@ class WaraqtiApp extends StatelessWidget {
         // route outside it. One provider here beats one on each route.
         BlocProvider<LegalLinksCubit>(create: (_) => getIt<LegalLinksCubit>()),
       ],
-      child: BlocBuilder<LocaleCubit, Locale>(
-        builder: (context, locale) {
-          return BlocBuilder<TextSizeCubit, TextSize>(
-            builder: (context, textSize) {
-              return BlocBuilder<HighContrastCubit, bool>(
-                builder: (context, highContrast) {
-                  return BlocConsumer<BootstrapCubit, BootstrapState>(
-                    listenWhen: (previous, current) =>
-                        previous is! BootstrapSuccess &&
-                        current is BootstrapSuccess,
-                    listener: (_, _) =>
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => getIt<SharedImageOpener>().start(),
-                        ),
-                    // Only the launch/ready switch matters here, not every
-                    // stage tick.
-                    buildWhen: (previous, current) =>
-                        (previous is BootstrapSuccess) !=
-                        (current is BootstrapSuccess),
-                    builder: (context, bootstrapState) {
-                      return LaunchHandOff(
-                        isContentReady: () =>
+      child: BlocBuilder<TextSizeCubit, TextSize>(
+        builder: (context, textSize) {
+          return BlocBuilder<HighContrastCubit, bool>(
+            builder: (context, highContrast) {
+              return BlocConsumer<BootstrapCubit, BootstrapState>(
+                listenWhen: (previous, current) =>
+                    previous is! BootstrapSuccess &&
+                    current is BootstrapSuccess,
+                listener: (_, _) =>
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => getIt<SharedImageOpener>().start(),
+                    ),
+                // Only the launch/ready switch matters here, not every
+                // stage tick.
+                buildWhen: (previous, current) =>
+                    (previous is BootstrapSuccess) !=
+                    (current is BootstrapSuccess),
+                builder: (context, bootstrapState) {
+                  return LaunchHandOff(
+                    isContentReady: () => getIt<LaunchStatus>().opensSharedImage
+                        ? getIt<SharedImageOpener>().hasShownArrival
+                        : getIt<LaunchStatus>().firstScreenReady,
+                    landingTile: () =>
+                        getIt<ReminderNotificationTaps>().hasPending ||
+                            getIt<LaunchStatus>().hasRecoveredPhoto ||
                             getIt<LaunchStatus>().opensSharedImage
-                            ? getIt<SharedImageOpener>().hasShownArrival
-                            : getIt<LaunchStatus>().firstScreenReady,
-                        landingTile: () =>
-                            getIt<ReminderNotificationTaps>().hasPending ||
-                                getIt<LaunchStatus>().hasRecoveredPhoto ||
-                                getIt<LaunchStatus>().opensSharedImage
-                            ? null
-                            : getIt<LaunchStatus>().cameraTileOnScreen,
-                        onRevealed: () {
-                          // Order matters: a notification tap that launched
-                          // the app opens as soon as the launch screen is
-                          // gone, before the housekeeping it no longer waits
-                          // for.
-                          getIt<LaunchStatus>().markHandedOff();
-                          context.read<BootstrapCubit>().finishLaunch();
-                        },
-                        app: bootstrapState is BootstrapSuccess
-                            ? MaterialApp.router(
-                                onGenerateTitle: (context) =>
-                                    context.strings.appName,
-                                debugShowCheckedModeBanner: false,
-                                theme: highContrast
-                                    ? AppTheme.highContrast()
-                                    : AppTheme.light(),
-                                locale: locale,
-                                supportedLocales:
-                                    AppLocalizations.supportedLocales,
-                                localizationsDelegates:
-                                    AppLocalizations.delegates,
-                                localeResolutionCallback:
-                                    AppLocalizations.resolve,
-                                routerConfig: getIt<GoRouter>(),
-                                builder: _withNotificationOpener(
-                                  _appBuilder(textSize, highContrast),
-                                ),
-                              )
-                            : null,
-                        launchScreen: MaterialApp(
-                          onGenerateTitle: (context) => context.strings.appName,
-                          debugShowCheckedModeBanner: false,
-                          theme: highContrast
-                              ? AppTheme.highContrast()
-                              : AppTheme.light(),
-                          locale: locale,
-                          supportedLocales: AppLocalizations.supportedLocales,
-                          localizationsDelegates: AppLocalizations.delegates,
-                          localeResolutionCallback: AppLocalizations.resolve,
-                          home: const LaunchScreen(),
-                          builder: _appBuilder(textSize, highContrast),
-                        ),
-                      );
+                        ? null
+                        : getIt<LaunchStatus>().cameraTileOnScreen,
+                    onRevealed: () {
+                      // Order matters: a notification tap that launched
+                      // the app opens as soon as the launch screen is
+                      // gone, before the housekeeping it no longer waits
+                      // for.
+                      getIt<LaunchStatus>().markHandedOff();
+                      context.read<BootstrapCubit>().finishLaunch();
                     },
+                    app: bootstrapState is BootstrapSuccess
+                        ? MaterialApp.router(
+                            onGenerateTitle: (context) =>
+                                context.strings.appName,
+                            debugShowCheckedModeBanner: false,
+                            theme: highContrast
+                                ? AppTheme.highContrast()
+                                : AppTheme.light(),
+                            locale: AppLocalizations.arabic,
+                            supportedLocales: AppLocalizations.supportedLocales,
+                            localizationsDelegates: AppLocalizations.delegates,
+                            localeResolutionCallback: AppLocalizations.resolve,
+                            routerConfig: getIt<GoRouter>(),
+                            builder: _withNotificationOpener(
+                              _appBuilder(textSize, highContrast),
+                            ),
+                          )
+                        : null,
+                    launchScreen: MaterialApp(
+                      onGenerateTitle: (context) => context.strings.appName,
+                      debugShowCheckedModeBanner: false,
+                      theme: highContrast
+                          ? AppTheme.highContrast()
+                          : AppTheme.light(),
+                      locale: AppLocalizations.arabic,
+                      supportedLocales: AppLocalizations.supportedLocales,
+                      localizationsDelegates: AppLocalizations.delegates,
+                      localeResolutionCallback: AppLocalizations.resolve,
+                      home: const LaunchScreen(),
+                      builder: _appBuilder(textSize, highContrast),
+                    ),
                   );
                 },
               );

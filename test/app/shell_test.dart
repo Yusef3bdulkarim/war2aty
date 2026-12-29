@@ -29,10 +29,6 @@ import 'package:war2aty/core/legal/presentation/legal_links_cubit.dart';
 import 'package:war2aty/core/legal/system_legal_link_repository.dart';
 import 'package:war2aty/core/legal/usecases/open_legal_link.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/localization/en_strings.dart';
-import 'package:war2aty/core/localization/locale_cubit.dart';
-import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
-import 'package:war2aty/core/localization/usecases/set_locale.dart';
 import 'package:war2aty/core/papers/usecases/delete_all_papers.dart';
 import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
@@ -88,7 +84,6 @@ void main() {
   /// Boots the real app widget.
   Future<void> pumpShell(
     WidgetTester tester, {
-    String? persisted,
     bool hasReminderTap = false,
     bool settle = true,
   }) async {
@@ -96,13 +91,6 @@ void main() {
     addTearDown(usage.dispose);
     registerPaperCardsVoice();
     getIt
-      ..registerFactory<LocaleCubit>(() {
-        final store = FakeLocaleStore(persisted);
-        return LocaleCubit(
-          getSavedLocale: GetSavedLocale(store),
-          setLocale: SetLocale(store),
-        );
-      })
       // An empty launch sequence succeeds immediately, so the shell is shown.
       ..registerFactory<BootstrapCubit>(
         () => BootstrapCubit(
@@ -304,30 +292,24 @@ void main() {
     });
   });
 
-  for (final language in ['ar', 'en']) {
-    testWidgets('the tab names are whole at the largest text — $language', (
-      tester,
-    ) async {
-      await loadAppFont(tester);
-      setAuditSurface(tester);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await pumpShell(tester, persisted: language);
+  testWidgets('the tab names are whole at the largest text', (tester) async {
+    await loadAppFont(tester);
+    setAuditSurface(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpShell(tester);
 
-      final strings = language == 'ar' ? const ArStrings() : const EnStrings();
-      for (final name in [
-        strings.navHome,
-        strings.navDocuments,
-        strings.navReminders,
-        strings.navSettings,
-      ]) {
-        final label = tester.renderObject<RenderParagraph>(
-          find.text(name).last,
-        );
-        expect(label.didExceedMaxLines, isFalse, reason: name);
-      }
-    });
-  }
+    const strings = ArStrings();
+    for (final name in [
+      strings.navHome,
+      strings.navDocuments,
+      strings.navReminders,
+      strings.navSettings,
+    ]) {
+      final label = tester.renderObject<RenderParagraph>(find.text(name).last);
+      expect(label.didExceedMaxLines, isFalse, reason: name);
+    }
+  });
 
   Future<void> pumpUntilTealLeaves(WidgetTester tester) async {
     await tester.pump();
@@ -376,6 +358,16 @@ void main() {
     expect(find.text(ar.navDocuments), findsWidgets);
     expect(find.text(ar.navReminders), findsWidgets);
     expect(find.text(ar.navSettings), findsWidgets);
+    expect(navDirection(tester), TextDirection.rtl);
+  });
+
+  testWidgets('stays Arabic on a phone set to English', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    await pumpShell(tester);
+
+    expect(find.text(const ArStrings().navSettings), findsWidgets);
     expect(navDirection(tester), TextDirection.rtl);
   });
 
@@ -445,17 +437,6 @@ void main() {
       regions.map((region) => region.value),
       everyElement(SystemUiOverlayStyle.dark),
     );
-  });
-
-  testWidgets('boots in English (LTR) when that language is persisted', (
-    tester,
-  ) async {
-    await pumpShell(tester, persisted: 'en');
-    const en = EnStrings();
-
-    expect(find.text(en.navHome), findsWidgets);
-    expect(find.text(en.navSettings), findsWidgets);
-    expect(navDirection(tester), TextDirection.ltr);
   });
 
   testWidgets('the settings tab opens the real settings screen (F11-T01)', (

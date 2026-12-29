@@ -271,18 +271,6 @@ final class EnStrings implements AppStrings {
   String get navSettings => 'Settings';
 
   @override
-  String get settingsGeneralSection => 'General';
-
-  @override
-  String get settingsLanguageLabel => 'App language';
-
-  @override
-  String get languageArabic => 'Arabic';
-
-  @override
-  String get languageEnglish => 'English';
-
-  @override
   String get settingsPrivacySection => 'Privacy';
 
   // Display / Accessibility (F11-T05)

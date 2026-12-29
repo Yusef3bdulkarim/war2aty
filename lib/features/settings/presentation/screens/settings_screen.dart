@@ -14,7 +14,6 @@ import '../../../../core/legal/presentation/legal_links_cubit.dart';
 import '../../../../core/legal/presentation/legal_links_state.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/app_strings.dart';
-import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -110,7 +109,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: _headerGapBelow),
-              const _LanguageSection(),
               const _DisplaySection(),
               const _PrivacySection(),
               const _AccessibilitySection(),
@@ -231,179 +229,6 @@ const double _rowPaddingV = 15;
 const double _rowGap = 12;
 const double _rowIconSize = 20;
 const double _rowLabelFontSize = 15;
-
-/// «عام» — the language switch (F11-T04).
-///
-/// Reads the app-scoped [LocaleCubit] directly rather than routing through
-/// [SettingsCubit]: the locale is an app-wide concern shared with
-/// [MaterialApp], not a settings-screen-only value.
-class _LanguageSection extends StatelessWidget {
-  const _LanguageSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.strings;
-
-    return BlocBuilder<LocaleCubit, Locale>(
-      builder: (context, locale) => SettingsSection(
-        title: strings.settingsGeneralSection,
-        rows: [
-          SettingsValueRow(
-            glyph: StrokeGlyph.globe,
-            label: strings.settingsLanguageLabel,
-            value: _languageName(locale, strings),
-            onTap: () => _showLanguagePicker(context, locale),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The display name for the current [locale].
-String _languageName(Locale locale, AppStrings strings) =>
-    locale.languageCode == 'ar'
-    ? strings.languageArabic
-    : strings.languageEnglish;
-
-// ---------------------------------------------------------------------------
-// Language picker sheet (F11-T04)
-// ---------------------------------------------------------------------------
-
-void _showLanguagePicker(BuildContext context, Locale current) {
-  final localeCubit = context.read<LocaleCubit>();
-
-  showModalBottomSheet<void>(
-    context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
-    ),
-    backgroundColor: AppColors.of(context).card,
-    builder: (_) => _LanguageSheet(
-      current: current,
-      onSelected: (code) {
-        localeCubit.setLanguage(code);
-        Navigator.of(context).pop();
-      },
-    ),
-  );
-}
-
-class _LanguageSheet extends StatelessWidget {
-  const _LanguageSheet({required this.current, required this.onSelected});
-
-  final Locale current;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final strings = context.strings;
-
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          _sheetPaddingH,
-          _sheetPaddingTop,
-          _sheetPaddingH,
-          _sheetPaddingBottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                strings.settingsLanguageLabel,
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: AppTypography.bold,
-                  color: colors.ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: _sheetTitleGap),
-            _RadioOption(
-              title: strings.languageArabic,
-              selected: current.languageCode == 'ar',
-              onTap: () => onSelected('ar'),
-            ),
-            const SizedBox(height: _optionGap),
-            _RadioOption(
-              title: strings.languageEnglish,
-              selected: current.languageCode == 'en',
-              onTap: () => onSelected('en'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RadioOption extends StatelessWidget {
-  const _RadioOption({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    // Selection is otherwise conveyed only by border color/weight (the
-    // `_Radio` dot) — invisible to a screen reader without this (F12-T01).
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: title,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              border: Border.all(
-                color: selected ? colors.brandPrimary : colors.surfaceAlt,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: _optionPaddingH,
-                vertical: _optionPaddingV,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppTypography.bodyMedium.copyWith(
-                        fontWeight: AppTypography.semiBold,
-                        color: colors.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  _Radio(selected: selected),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// «العرض» — the text-size setting (F11-T05).
 ///
@@ -690,8 +515,6 @@ class _PrivacySection extends StatelessWidget {
       await context.read<HighContrastCubit>().load();
       if (!context.mounted) return;
       await context.read<ReadingSpeedCubit>().load();
-      if (!context.mounted) return;
-      context.read<LocaleCubit>().resetToDefault();
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
@@ -713,8 +536,8 @@ class _PrivacySection extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// Sheet layout constants, matching the design's pattern for option sheets —
-/// shared by every picker sheet on this screen (language, text size,
-/// supported document types).
+/// shared by every picker sheet on this screen (text size, supported
+/// document types).
 const double _sheetRadius = 20;
 const double _sheetPaddingH = 20;
 const double _sheetPaddingTop = 24;

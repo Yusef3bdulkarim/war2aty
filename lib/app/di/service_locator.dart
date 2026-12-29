@@ -40,10 +40,6 @@ import '../../core/legal/legal_link_repository.dart';
 import '../../core/legal/presentation/legal_links_cubit.dart';
 import '../../core/legal/system_legal_link_repository.dart';
 import '../../core/legal/usecases/open_legal_link.dart';
-import '../../core/localization/locale_cubit.dart';
-import '../../core/localization/locale_store.dart';
-import '../../core/localization/usecases/get_saved_locale.dart';
-import '../../core/localization/usecases/set_locale.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/logging/error_report_remote_data_source.dart';
 import '../../core/logging/error_report_sink.dart';
@@ -230,7 +226,6 @@ Future<void> configureDependencies(
 }) async {
   _registerCore(env);
   _registerDatabase(database);
-  _registerLocalization();
   _registerAccessibility();
   _registerIdentity(env);
   _registerNetwork(env);
@@ -294,16 +289,6 @@ LogSink _buildLogSink(AppEnvironment env) {
 
 void _registerDatabase(AppDatabase? database) {
   getIt.registerSingleton<AppDatabase>(database ?? AppDatabase());
-}
-
-void _registerLocalization() {
-  getIt
-    ..registerLazySingleton<LocaleStore>(() => DriftLocaleStore(getIt()))
-    ..registerFactory<GetSavedLocale>(() => GetSavedLocale(getIt()))
-    ..registerFactory<SetLocale>(() => SetLocale(getIt()))
-    ..registerFactory<LocaleCubit>(
-      () => LocaleCubit(getSavedLocale: getIt(), setLocale: getIt()),
-    );
 }
 
 void _registerAccessibility() {
@@ -675,7 +660,7 @@ void _registerReminders() {
       // doc comment for why this one string isn't locale-aware.
       () => FlutterLocalNotificationsPort(getIt(), 'التذكيرات'),
     )
-    // F09-T14. Same `app_settings` table `DriftLocaleStore` reads/writes.
+    // F09-T14. Same `app_settings` table `DriftTextSizeStore` reads/writes.
     ..registerLazySingleton<NotificationPrivacyStore>(
       () => DriftNotificationPrivacyStore(getIt()),
     )
@@ -686,12 +671,7 @@ void _registerReminders() {
       () => SetHideSensitiveNotificationDetails(getIt()),
     )
     ..registerLazySingleton<ReminderScheduler>(
-      () => LocalNotificationsReminderScheduler(
-        getIt(),
-        getIt(),
-        getIt(),
-        getIt(),
-      ),
+      () => LocalNotificationsReminderScheduler(getIt(), getIt(), getIt()),
     )
     ..registerFactory<CreateManualReminder>(
       () => CreateManualReminder(getIt(), getIt()),
@@ -781,7 +761,7 @@ void _registerAudioReader() {
     ..registerLazySingleton<ReadingQueue>(
       () => ReadingQueue(getIt(), getIt(), getIt(), getIt(), getIt()),
     )
-    // F11-T07. Same `app_settings` table `DriftLocaleStore` reads/writes.
+    // F11-T07. Same `app_settings` table `DriftTextSizeStore` reads/writes.
     ..registerLazySingleton<DefaultReadingSpeedStore>(
       () => DriftDefaultReadingSpeedStore(getIt()),
     )

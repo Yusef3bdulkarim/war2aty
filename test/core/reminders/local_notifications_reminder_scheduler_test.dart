@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/localization/en_strings.dart';
-import 'package:war2aty/core/localization/usecases/get_saved_locale.dart';
 import 'package:war2aty/core/reminders/alert_time_offset.dart';
 import 'package:war2aty/core/reminders/flutter_local_notifications_reminder_scheduler.dart';
 import 'package:war2aty/core/reminders/notification_id.dart';
@@ -30,7 +28,7 @@ void main() {
     scheduler = LocalNotificationsReminderScheduler(
       notifications,
       repository,
-      GetSavedLocale(FakeLocaleStore()),
+
       GetHideSensitiveNotificationDetails(privacyStore),
     );
   });
@@ -58,32 +56,6 @@ void main() {
     await scheduler.reconcile();
 
     expect(notifications.payloads[id], 'r7');
-  });
-
-  test('words the notification in the saved language', () async {
-    final english = LocalNotificationsReminderScheduler(
-      notifications,
-      repository,
-      GetSavedLocale(FakeLocaleStore('en')),
-      GetHideSensitiveNotificationDetails(privacyStore),
-    );
-    final future = DateTime.now().toUtc().add(const Duration(days: 1));
-    repository.pendingOutcome = Ok([
-      fakeReminder(alertTimes: [future]),
-    ]);
-
-    await english.reconcile();
-
-    final (title, body) = notifications.scheduled.values.single;
-    expect(
-      title,
-      const EnStrings().reminderNotificationTitleNow(
-        const EnStrings().reminderNotificationHiddenTitleOf(
-          'دفع فاتورة الكهرباء',
-        ),
-      ),
-    );
-    expect(body, isNull);
   });
 
   test('never schedules an alert already in the past', () async {
@@ -287,7 +259,7 @@ void main() {
         LocalNotificationsReminderScheduler(
           notifications,
           repository,
-          GetSavedLocale(FakeLocaleStore()),
+
           GetHideSensitiveNotificationDetails(privacyStore),
         );
 

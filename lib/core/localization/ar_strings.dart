@@ -261,18 +261,6 @@ final class ArStrings implements AppStrings {
   String get navSettings => 'الإعدادات';
 
   @override
-  String get settingsGeneralSection => 'عام';
-
-  @override
-  String get settingsLanguageLabel => 'لغة التطبيق';
-
-  @override
-  String get languageArabic => 'العربية';
-
-  @override
-  String get languageEnglish => 'الإنجليزية';
-
-  @override
   String get settingsPrivacySection => 'الخصوصية';
 
   // Display / Accessibility (F11-T05)

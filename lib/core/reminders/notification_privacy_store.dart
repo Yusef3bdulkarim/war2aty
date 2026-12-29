@@ -2,7 +2,7 @@ import '../database/app_database.dart';
 
 /// Persists the «إخفاء التفاصيل الحساسة» notification setting (F09-T14)
 /// across launches — the same `app_settings` key/value table
-/// [DriftLocaleStore] uses for the saved language.
+/// `DriftTextSizeStore` uses for the text size.
 abstract interface class NotificationPrivacyStore {
   /// `null` means the user has never touched the setting — the caller
   /// decides the privacy-safe default for that case, not this store.

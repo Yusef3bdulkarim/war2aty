@@ -12,7 +12,6 @@ import 'package:war2aty/core/audio/tts_voice.dart';
 import 'package:war2aty/core/connectivity/connectivity_service.dart';
 import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/localization/locale_store.dart';
 import 'package:war2aty/core/logging/log_sink.dart';
 import 'package:war2aty/core/papers/explain_outcome.dart';
 import 'package:war2aty/core/papers/paper_explanation.dart';
@@ -73,19 +72,6 @@ import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
 /// An [AppDatabase] backed by a fresh in-memory SQLite instance.
 AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
 
-/// In-memory [LocaleStore] — no persistence, seedable for tests.
-final class FakeLocaleStore implements LocaleStore {
-  FakeLocaleStore([this._code]);
-
-  String? _code;
-
-  @override
-  Future<String?> readLanguageCode() async => _code;
-
-  @override
-  Future<void> writeLanguageCode(String code) async => _code = code;
-}
-
 /// [ExternalLinkService] that records instead of leaving the app (F27-T20).
 ///
 /// Every test that builds a screen with the legal rows needs one, because the
@@ -137,7 +123,7 @@ final class FakeExternalLinkService implements ExternalLinkService {
 
 /// In-memory [NotificationPrivacyStore] (F09-T14) — no persistence,
 /// seedable. `null` (the default) models a user who has never touched the
-/// setting, the same as [FakeLocaleStore]'s own default.
+/// setting.
 final class FakeNotificationPrivacyStore implements NotificationPrivacyStore {
   FakeNotificationPrivacyStore([this._hide]);
 
@@ -151,8 +137,7 @@ final class FakeNotificationPrivacyStore implements NotificationPrivacyStore {
 }
 
 /// In-memory [TextSizeStore] (F11-T05) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeTextSizeStore implements TextSizeStore {
   FakeTextSizeStore([this._size]);
 
@@ -181,8 +166,7 @@ final class FakeHighContrastStore implements HighContrastStore {
 }
 
 /// In-memory [DefaultReadingSpeedStore] (F11-T07) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
   FakeDefaultReadingSpeedStore([this._speed]);
 

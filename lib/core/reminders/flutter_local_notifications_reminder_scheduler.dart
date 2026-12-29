@@ -1,8 +1,5 @@
 import '../error/app_failure.dart';
-import '../localization/app_strings.dart';
 import '../localization/ar_strings.dart';
-import '../localization/en_strings.dart';
-import '../localization/usecases/get_saved_locale.dart';
 import '../result/result.dart';
 import 'local_notifications_port.dart';
 import 'notification_id.dart';
@@ -27,13 +24,11 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
   const LocalNotificationsReminderScheduler(
     this._notifications,
     this._repository,
-    this._getSavedLocale,
     this._getHideSensitiveDetails,
   );
 
   final LocalNotificationsPort _notifications;
   final RemindersRepository _repository;
-  final GetSavedLocale _getSavedLocale;
 
   /// Reads the notification-privacy setting's current value (F09-T14),
   /// defaulting on (hidden) until the user explicitly reveals it.
@@ -84,7 +79,6 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
 
     if (due.isEmpty) return const Ok(0);
 
-    final strings = await _currentStrings();
     // Read once per reconcile, not once per alert — the setting cannot
     // change mid-batch, and there is no reason to hit the database again
     // for every alert in it.
@@ -93,7 +87,7 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
     for (final (reminder, alert) in due) {
       final content = reminderNotificationContent(
         reminder,
-        strings,
+        const ArStrings(),
         firesAt: alert.scheduledAt,
         hideSensitiveDetails: hideSensitiveDetails,
       );
@@ -123,10 +117,5 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
     }
 
     return Ok(scheduledCount);
-  }
-
-  Future<AppStrings> _currentStrings() async {
-    final code = await _getSavedLocale();
-    return code == 'en' ? const EnStrings() : const ArStrings();
   }
 }
