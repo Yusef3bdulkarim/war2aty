@@ -265,6 +265,16 @@ Deno.test("a success that lost fields is downgraded to partial", () => {
   assertEquals(report.statusChanged, true);
 });
 
+Deno.test("a paper the model could not read is unsupported even when it wrote nothing", () => {
+  const { body } = build({
+    status: "unsupported",
+    document_type: { type: "other", title: "", confidence: "low" },
+    summary: { short: "", detailed: "" },
+  });
+
+  assertEquals(body.status, "unsupported");
+});
+
 Deno.test("an unsupported status is never promoted", () => {
   const { body } = build({
     status: "unsupported",
