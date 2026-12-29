@@ -1,6 +1,6 @@
 # F50 · Two spoken lines removed, and no tashkeel on the screens
 
-- **Status:** done, not merged.
+- **Status:** done, merged into `develop` (PR #55, 2026-12-29).
 - **Branch:** `feature/quiet-guidance`, cut from `feature/explain-providers` (F48), and merged after it.
 - **Asked by the owner:** 2026-12-29, before F49.
 

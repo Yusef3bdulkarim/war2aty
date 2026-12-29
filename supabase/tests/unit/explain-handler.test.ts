@@ -12,6 +12,10 @@
 
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 
+import {
+  SILENT_OWNER_ALERTS,
+  type UsedUpCause,
+} from "../../functions/_shared/alerts/owner-alerts.ts";
 import { createExplainHandler } from "../../functions/_shared/explain/explain-handler.ts";
 import { buildExplainResponse } from "../../functions/_shared/explain/explain-response.ts";
 import type { AuthenticatedUser } from "../../functions/_shared/auth/require-user.ts";
@@ -70,6 +74,8 @@ interface Harness {
   readonly explainInputs: ExplainPromptInput[];
   readonly readerStageSeconds: number[];
   readonly explainerStageSeconds: number[];
+  readonly papersAnnounced: (number | null)[];
+  readonly usedUpCauses: UsedUpCause[];
 }
 
 interface HarnessOptions {
@@ -89,6 +95,8 @@ function createHarness(options: HarnessOptions = {}): Harness {
   const explainInputs: ExplainPromptInput[] = [];
   const readerStageSeconds: number[] = [];
   const explainerStageSeconds: number[] = [];
+  const papersAnnounced: (number | null)[] = [];
+  const usedUpCauses: UsedUpCause[] = [];
 
   const config = testConfig({ explainEnabled: true, ...options.config });
 
@@ -142,6 +150,10 @@ function createHarness(options: HarnessOptions = {}): Harness {
         };
       },
       hashInstallation: (id) => Promise.resolve(`hashed:${id.slice(0, 4)}`),
+      ownerAlerts: {
+        paperExplained: (dailyCap) => papersAnnounced.push(dailyCap),
+        serviceUsedUp: (cause) => usedUpCauses.push(cause),
+      },
       now: () => NOW,
     }),
   });
@@ -166,6 +178,8 @@ function createHarness(options: HarnessOptions = {}): Harness {
     explainInputs,
     readerStageSeconds,
     explainerStageSeconds,
+    papersAnnounced,
+    usedUpCauses,
   };
 }
 
@@ -359,6 +373,50 @@ Deno.test("global_capacity_reached → 429 GLOBAL_CAPACITY_REACHED", async () =>
   assertEquals(await errorCode(response), "GLOBAL_CAPACITY_REACHED");
 });
 
+// ── what the owner hears about ──────────────────────────────────────────
+
+Deno.test("an explained paper is announced with the day's cap", async () => {
+  const test = createHarness({ config: { globalDailyCallCap: 500 } });
+  await test.call();
+
+  assertEquals(test.papersAnnounced, [500]);
+  assertEquals(test.usedUpCauses, []);
+});
+
+Deno.test("a paper that costs nothing is not announced", async () => {
+  const test = createHarness({ readResult: { text: "" } });
+  await test.call();
+
+  assertEquals(test.papersAnnounced, []);
+});
+
+Deno.test("our own cap reached is announced as our cap", async () => {
+  const test = createHarness({ reserveOutcome: "global_capacity_reached" });
+  await test.call();
+
+  assertEquals(test.usedUpCauses, ["our_cap"]);
+});
+
+for (const stage of ["readError", "explainError"] as const) {
+  Deno.test(`every model's day spent is announced as the models (${stage})`, async () => {
+    const test = createHarness({ [stage]: ApiError.globalCapacityReached() });
+    const response = await test.call();
+
+    assertEquals(await errorCode(response), "GLOBAL_CAPACITY_REACHED");
+    assertEquals(test.usedUpCauses, ["models"]);
+    assertEquals(test.finalizes[0].success, false);
+  });
+}
+
+Deno.test("a busy minute and a user's own limit are not announced", async () => {
+  const busy = createHarness({ explainError: ApiError.aiRateLimited() });
+  await busy.call();
+  const limited = createHarness({ reserveOutcome: "limit_reached" });
+  await limited.call();
+
+  assertEquals([...busy.usedUpCauses, ...limited.usedUpCauses], []);
+});
+
 // ── duplicate request ───────────────────────────────────────────────────
 
 Deno.test("duplicate request id → 500 ANALYSIS_FAILED", async () => {
@@ -505,6 +563,7 @@ Deno.test("a credential failure never reserves a slot", async () => {
         throw new Error("not reached");
       },
       hashInstallation: (id) => Promise.resolve(`hashed:${id.slice(0, 4)}`),
+      ownerAlerts: SILENT_OWNER_ALERTS,
       now: () => NOW,
     }),
   });

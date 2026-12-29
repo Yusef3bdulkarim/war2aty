@@ -11,6 +11,13 @@
  * fails at startup.
  */
 
+import {
+  createOwnerAlerts,
+  type OwnerAlerts,
+  SILENT_OWNER_ALERTS,
+} from "../_shared/alerts/owner-alerts.ts";
+import { createSupabaseOwnerAlertStore } from "../_shared/alerts/supabase-owner-alert-store.ts";
+import { createTelegramSender, telegramOptionsFromEnv } from "../_shared/alerts/telegram-sender.ts";
 import { createExplainHandler } from "../_shared/explain/explain-handler.ts";
 import { createSupabaseTokenVerifier } from "../_shared/auth/supabase-token-verifier.ts";
 import { loadRuntimeConfig } from "../_shared/config/supabase-runtime-config.ts";
@@ -26,13 +33,30 @@ import { createReadingChain } from "../_shared/ai/reading-chain.ts";
 import { createExplainChain } from "../_shared/ai/explain-chain.ts";
 import { EXPLAIN_RESPONSE_FORMAT_WITH_SHORT_TITLE } from "../_shared/schemas/explain-output.schema.ts";
 import { createEndpoint } from "../_shared/http/endpoint.ts";
+import { logEvent } from "../_shared/observability/log.ts";
 import { installationHasherFromEnv } from "../_shared/usage/installation-hash.ts";
 import {
   createServiceRoleClient,
   createSupabaseSlotStore,
 } from "../_shared/usage/supabase-usage-store.ts";
 
+declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
+
 const serviceClient = createServiceRoleClient();
+
+function ownerAlertsFromEnv(): OwnerAlerts {
+  const telegram = telegramOptionsFromEnv();
+  if (telegram === null) {
+    logEvent("owner_alert.not_configured");
+    return SILENT_OWNER_ALERTS;
+  }
+  return createOwnerAlerts({
+    store: createSupabaseOwnerAlertStore(serviceClient),
+    send: createTelegramSender(telegram),
+    now: () => new Date(),
+    runInBackground: (work) => EdgeRuntime.waitUntil(work),
+  });
+}
 
 /**
  * Builds the reading chain for one request.
@@ -78,6 +102,7 @@ Deno.serve(
       createReader,
       createExplainer,
       hashInstallation: installationHasherFromEnv(),
+      ownerAlerts: ownerAlertsFromEnv(),
       now: () => new Date(),
     }),
   }),
