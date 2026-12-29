@@ -49,6 +49,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/app.dart';
 import 'package:war2aty/app/di/service_locator.dart';
+import 'package:war2aty/core/app_update/minimum_app_version_store.dart';
 import 'package:war2aty/core/connectivity/connectivity_service.dart';
 import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/env/app_environment.dart';
@@ -166,6 +167,7 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
     this.usedToday = 0,
     this.analysisEnabled = true,
     this.explainEnabled = true,
+    this.minimumAppVersion = '1.0.0',
     Map<String, Object?>? explainBody,
   }) : explainBody = explainBody ?? journeyExplainBody();
 
@@ -176,6 +178,7 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
   int usedToday;
   bool analysisEnabled;
   bool explainEnabled;
+  String minimumAppVersion;
 
   /// The explain-document success body. Defaults to the bundled invoice
   /// fixture with a reminder-worthy deadline (see [journeyExplainBody]).
@@ -273,6 +276,7 @@ final class FakeEdgeFunctions implements HttpClientAdapter {
       'resets_at': nextCairoResetAfter(DateTime.now()).toIso8601String(),
       'analysis_enabled': analysisEnabled,
       'explain_enabled': explainEnabled,
+      'minimum_app_version': minimumAppVersion,
     };
   }
 
@@ -496,6 +500,8 @@ Future<AppHarness> bootApp(
   bool openedByShare = false,
   bool stopsAtFirstFrame = false,
   DateTime? deadline,
+  String minimumAppVersion = '1.0.0',
+  String? savedMinimumAppVersion,
 }) async {
   if (!stopsAtFirstFrame) reduceMotion(tester);
 
@@ -517,6 +523,9 @@ Future<AppHarness> bootApp(
 
   final database = memoryDatabase();
   addTearDown(database.close);
+  if (savedMinimumAppVersion != null) {
+    await DriftMinimumAppVersionStore(database).write(savedMinimumAppVersion);
+  }
 
   // A *configured* dev environment: `isConfigured` is what makes DI choose the
   // real Edge Function datasources and the real usage repository over the
@@ -527,6 +536,7 @@ Future<AppHarness> bootApp(
       flavor: Flavor.dev,
       supabaseUrl: 'http://127.0.0.1:54321',
       supabaseAnonKey: 'journey-publishable-key',
+      appVersion: '1.1.0',
     ),
     database: database,
   );
@@ -544,6 +554,7 @@ Future<AppHarness> bootApp(
     usedToday: usedToday,
     analysisEnabled: analysisEnabled,
     explainEnabled: explainEnabled,
+    minimumAppVersion: minimumAppVersion,
     explainBody: journeyExplainBody(deadline: paperDeadline),
   );
   final camera = FakeCameraService(photo: CapturedPhoto(photo.path));

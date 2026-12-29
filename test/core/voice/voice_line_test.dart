@@ -210,10 +210,10 @@ void main() {
         final total = files.fold<int>(0, (sum, f) => sum + f.lengthSync());
         expect(
           total,
-          lessThan(420 * 1024),
+          lessThan(470 * 1024),
           reason:
               '${(total / 1024).round()} KB of fixed lines is past the '
-              '420 KB budget F43 set',
+              '470 KB budget F52 set',
         );
       });
 

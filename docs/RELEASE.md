@@ -82,6 +82,8 @@ If `PackageInfo` throws, the app falls back to the compiled-in constant
 an unreadable version costs one gate decision instead of the whole launch
 (`lib/bootstrap.dart`). Side effect: raising the floor above `1.0.0` also locks
 out any client whose version read failed, on any build. Expect a small tail.
+The update page (F52) does not show to such a client, because updating would not
+help it; its papers are still refused.
 
 ## 3. Branches and tags
 
@@ -166,6 +168,12 @@ at fault (`docs/OPERATIONS.md` §4.7 has the query against `error_reports`) — 
 code that appears only under the new `app_version` is the release, not the
 backend. And remember §2: if the floor you need equals the version name of the
 broken build, the floor cannot help you, and the answer is a new version name.
+
+**Raise it only after the newer version is live in the store for everyone**, never
+during a staged rollout. From 1.1.0 on, an app below the floor opens on the
+update page and on nothing else (F52), saved papers included. If the store has
+nothing newer to offer, that user is shut out until it does. Lowering the floor
+again opens the app the next time it is started with internet.
 
 `schema_version` is the neighbouring row and is **not** a release lever. Do not
 set it by hand; it moves with an app release.

@@ -22,12 +22,16 @@ const String privacyPolicyUrl = '$legalSiteBase/privacy.html';
 /// disclaimer (F27-M5).
 const String termsOfUseUrl = '$legalSiteBase/terms.html';
 
+/// The app's page on Google Play.
+const String storePageUrl =
+    'https://play.google.com/store/apps/details?id=com.war2aty.app';
+
 /// The owner's WhatsApp number for support, as people in Egypt dial it.
 const String supportWhatsAppNumber = '01064715451';
 
-/// One of the three places the app can send the user outside itself.
+/// One of the places the app can send the user outside itself.
 ///
-/// An enum rather than three use cases, because the only thing that differs is
+/// An enum rather than a use case each, because the only thing that differs is
 /// the destination — and because a closed set is what lets
 /// `OpenLegalLink` be the single audited exit from the app.
 enum LegalLink {
@@ -38,12 +42,15 @@ enum LegalLink {
   termsOfUse,
 
   /// The support chat on WhatsApp.
-  support;
+  support,
+
+  storePage;
 
   /// The destination, ready to hand to the platform.
   Uri get uri => switch (this) {
     LegalLink.privacyPolicy => Uri.parse(privacyPolicyUrl),
     LegalLink.termsOfUse => Uri.parse(termsOfUseUrl),
+    LegalLink.storePage => Uri.parse(storePageUrl),
     LegalLink.support => Uri.https('wa.me', '/2$supportWhatsAppNumber'),
   };
 }

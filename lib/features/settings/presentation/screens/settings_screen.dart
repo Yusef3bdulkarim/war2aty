@@ -595,6 +595,7 @@ class _AboutSection extends StatelessWidget {
                 LegalLink.support => strings.legalSupportOpenFailed(
                   supportWhatsAppNumber,
                 ),
+                LegalLink.storePage => strings.updateStoreOpenFailed,
                 LegalLink.privacyPolicy ||
                 LegalLink.termsOfUse => strings.legalPageOpenFailed,
               }),

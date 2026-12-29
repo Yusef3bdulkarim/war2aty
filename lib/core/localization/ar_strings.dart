@@ -357,6 +357,24 @@ final class ArStrings implements AppStrings {
       'السلام عليكم، أنا بكلمك من تطبيق ورقتي (الإصدار $version).\nرسالتي: ';
 
   @override
+  String get updateRequiredTitle => 'ورقتي محتاج تحديث';
+
+  @override
+  String get updateRequiredMessage =>
+      'النسخة اللي على موبايلك بقت قديمة ووقفت. دوس على الزرار، وبعدها '
+      'دوس «تحديث» في المتجر.\nورقك وتذكيراتك هيفضلوا زي ما هم.';
+
+  @override
+  String get updateRequiredAction => 'تحديث ورقتي';
+
+  @override
+  String get updateRequiredHearAgain => 'اسمع تاني';
+
+  @override
+  String get updateStoreOpenFailed =>
+      'مقدرناش نفتح المتجر. افتحه من موبايلك واكتب ورقتي.';
+
+  @override
   String settingsVersionLabel(String version) => 'الإصدار $version';
 
   // Analysis result

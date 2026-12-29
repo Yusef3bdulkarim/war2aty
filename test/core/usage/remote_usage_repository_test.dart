@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/app_update/minimum_app_version_store.dart';
 import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/result/result.dart';
@@ -52,7 +53,12 @@ void main() {
   tearDown(() => db.close());
 
   RemoteUsageRepository repository(UsageRemoteDataSource remote) =>
-      RemoteUsageRepository(remote, db, clock: () => _now);
+      RemoteUsageRepository(
+        remote,
+        db,
+        DriftMinimumAppVersionStore(db),
+        clock: () => _now,
+      );
 
   group('syncUsage', () {
     test('returns the backend numbers and caches them', () async {
@@ -71,6 +77,27 @@ void main() {
       final cached = await repo.cachedUsage();
       expect(cached.valueOrNull!.usedCount, 1);
     });
+
+    test('the oldest version still served is remembered', () async {
+      await repository(
+        _FakeRemote.ok({..._body, 'minimum_app_version': '1.2.0'}),
+      ).syncUsage();
+
+      final saved = await DriftMinimumAppVersionStore(db).read();
+      expect(saved.valueOrNull, '1.2.0');
+    });
+
+    test(
+      'a server that does not name a version leaves the saved one',
+      () async {
+        final store = DriftMinimumAppVersionStore(db);
+        await store.write('1.2.0');
+
+        await repository(_FakeRemote.ok()).syncUsage();
+
+        expect((await store.read()).valueOrNull, '1.2.0');
+      },
+    );
 
     test('the Cairo day is stored as a UTC-midnight date', () async {
       // `DateTime.parse` on a bare date yields *local* midnight, which lands on
@@ -305,7 +332,12 @@ void main() {
         'as it was', () async {
       var now = _now;
       final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
-      final repo = RemoteUsageRepository(remote, db, clock: () => now);
+      final repo = RemoteUsageRepository(
+        remote,
+        db,
+        DriftMinimumAppVersionStore(db),
+        clock: () => now,
+      );
       await repo.syncUsage();
       expect(repo.lastKnownExplainEnabled, isTrue);
 

@@ -60,6 +60,13 @@ void main() {
       expect(LegalLink.termsOfUse.uri.scheme, 'https');
     });
 
+    test('the store page is the one of the published app', () {
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      final id = LegalLink.storePage.uri.queryParameters['id'];
+
+      expect(gradle, contains('applicationId = "$id"'));
+    });
+
     test('support is the WhatsApp chat of the support number', () {
       expect(LegalLink.support.uri.toString(), 'https://wa.me/201064715451');
     });

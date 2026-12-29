@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:war2aty/app/di/service_locator.dart';
@@ -22,6 +23,7 @@ import 'package:war2aty/core/theme/app_theme.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
+import 'package:war2aty/features/bootstrap/presentation/cubit/app_update_cubit.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/check_capture_readiness.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -45,6 +47,7 @@ import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/paper_screen_cubit.dart';
 import 'package:war2aty/features/paper/presentation/cubit/phone_dialer_cubit.dart';
 
+import '../support/app_update.dart';
 import '../support/fakes.dart';
 import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
@@ -145,13 +148,16 @@ void main() {
     final router = createAppRouter();
     reduceMotion(tester);
     await tester.pumpWidget(
-      withReadingSpeed(
-        MaterialApp.router(
-          theme: AppTheme.light(),
-          locale: AppLocalizations.arabic,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.delegates,
-          routerConfig: router,
+      BlocProvider<AppUpdateCubit>(
+        create: (_) => appUpdateCubit(usage: usage),
+        child: withReadingSpeed(
+          MaterialApp.router(
+            theme: AppTheme.light(),
+            locale: AppLocalizations.arabic,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.delegates,
+            routerConfig: router,
+          ),
         ),
       ),
     );
