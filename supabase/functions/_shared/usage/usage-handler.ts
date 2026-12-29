@@ -70,6 +70,7 @@ export interface UsageResponseBody {
   readonly explain_enabled: boolean;
   readonly explain_daily_limit: number;
   readonly explain_remaining_today: number;
+  readonly minimum_app_version: string;
 }
 
 export interface UsageDependencies {
@@ -109,6 +110,7 @@ export function createUsageHandler(
       explain_enabled: config.explainEnabled,
       explain_daily_limit: explainDecision.dailyLimit,
       explain_remaining_today: explainDecision.remainingToday,
+      minimum_app_version: config.minimumAppVersion,
     };
 
     logEvent("usage.read", {

@@ -75,6 +75,7 @@ Deno.test("a fresh day reports the full allowance", async () => {
     explain_enabled: false,
     explain_daily_limit: 5,
     explain_remaining_today: 5,
+    minimum_app_version: "1.0.0",
   });
 });
 
@@ -217,6 +218,7 @@ Deno.test("the fields the published app reads are untouched by the explain ones"
     "explain_daily_limit",
     "explain_enabled",
     "explain_remaining_today",
+    "minimum_app_version",
     "online_ocr_enabled",
     "remaining_today",
     "resets_at",
@@ -244,4 +246,10 @@ Deno.test("one count of used papers is measured against each flow's own limit", 
   assertEquals(body.remaining_today, 0);
   assertEquals(body.explain_daily_limit, 5);
   assertEquals(body.explain_remaining_today, 2);
+});
+
+Deno.test("the oldest version still served is on the wire", async () => {
+  const response = await harness({ config: { minimumAppVersion: "1.2.0" } }).call();
+
+  assertEquals((await response.json()).minimum_app_version, "1.2.0");
 });

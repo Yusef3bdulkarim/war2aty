@@ -902,7 +902,8 @@ token**, never from a parameter — a caller cannot read another install's quota
   "online_ocr_enabled": false,                   // online reading live? (F20-T14)
   "explain_enabled":    false,                   // explain-document live? (F36-T05)
   "explain_daily_limit":     5,                  // the limit of explain-document (F41-T16)
-  "explain_remaining_today": 4                   // the same day, against that limit
+  "explain_remaining_today": 4,                  // the same day, against that limit
+  "minimum_app_version":     "1.0.0"             // the oldest version still served (F52)
 }
 ```
 
@@ -916,6 +917,7 @@ token**, never from a parameter — a caller cannot read another install's quota
 | `online_ocr_enabled` | `onlineOcrEnabled` (F20-T17; was `azure_ocr_enabled` / `azureOcrEnabled`). Absent reads as `false`, so an older app stays on the on-device route |
 | `explain_enabled` | `explainEnabled` (F36-T05). The capture gate for F34's one-call flow, a `bool?` (F39+F40 T02, D4): `false` shows the "our problem" screen before the camera rather than claiming the phone is offline; absent or unreadable reads as `null` (unknown), and so does any reading rebuilt from the local cache, never `false`. On unknown the gate runs one fresh sync and, if that also fails, lets the capture proceed so the server's 503 decides. **Additive** — the published 1.0.2 app reads named keys only and ignores it |
 | `explain_daily_limit`, `explain_remaining_today` | `dailyLimit`, `remainingCount` when present (F41-T16). `daily_limit` and `remaining_today` describe `analyze-document`, which only 1.0.x calls; this app falls back to them when a server does not send the new pair. **Additive** |
+| `minimum_app_version` | Not part of `DailyUsage`. Saved on the phone, and compared with the installed version when the app opens (F52): below it, the update page replaces the app. Absent leaves the saved value alone. **Additive** |
 
 `remaining_today` also subtracts **in-flight reservations**, so for the few
 seconds an analysis is running it can be lower than `daily_limit - used_today`.
@@ -1169,7 +1171,7 @@ result (§33.6).
 | Either gate off | `ANALYSIS_DISABLED` | 503 | "our problem" screen |
 | Bad body, oversized image | `INVALID_REQUEST` | 400 | "our problem" screen |
 | `explain_schema_version` mismatch | `UNSUPPORTED_SCHEMA` | 400 | "our problem" screen (a build older than the server) |
-| Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | "our problem" screen — **gap:** an "update the app" screen is intended and does not exist yet |
+| Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | the update page (F52): the app asks `get-usage` for the minimum and closes itself. 1.0.x shows the "our problem" screen |
 | Missing or invalid token | `UNAUTHORIZED` | 401 | silent re-auth, then retry |
 | Caller's 5/day spent | `DAILY_LIMIT_REACHED` | 429 | "daily limit" screen + `fail_limit` |
 | Service-wide cap spent | `GLOBAL_CAPACITY_REACHED` | 429 | "used up for today" screen + `fail_service_day` |
