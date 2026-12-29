@@ -73,7 +73,8 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
   - [x] **On staging (2026-12-29):** the three new migrations, `explain-document`, `get-usage`, `report-error`, `service-watch`, and `analyze-document` from `fix/unreadable-paper-1.0`. The schedule ran by itself at 17:00 and sent the failure alert, and closing `explain_enabled` for a moment sent the other one. A paper with 10/1/2027 came back as 10 January twice. A report about the explaining stage was stored with version 1.1.0. Two unreadable texts sent the way 1.0.2 sends them came back `unsupported` with empty texts: that is the bug of T06, seen for real, and fixed.
   - `anon` and `authenticated` can run no function in `public`, cannot read `owner_alerts`, and cannot reach `net` over the API.
   - [ ] The daily report, first due at 21:00 on 2026-12-29. **Then remove the two `TELEGRAM_*` secrets from staging.**
-  - [ ] On the phone, with a new test build: a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
+  - [x] The owner got both messages and finds them clear.
+  - [ ] On the phone, with a new test build (installed 2026-12-29 17:08; the release key signs dev builds too, so a copy is signed with the debug key to go over the one on the phone): a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
 
 ### D. Production, the server (each step after his yes)
 
