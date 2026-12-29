@@ -10,6 +10,7 @@ When the installed version is below `minimum_app_version`, the app opens on one 
 
 - **It replaces the whole app, as soon as it opens** (the owner). Saved papers cannot be opened until the update; reminders already set still arrive.
 - **It is the opening screen, kept.** The mark moves up from where the splash left it, then the words appear.
+- **The line opens with «تطبيق ورقتي»**, one word more than the title on the screen (the owner, after hearing it, 2026-12-29).
 - **The line is said once.** «اسمع تاني» says it again.
 - **It stays without internet**, because the last minimum heard from the server is kept on the phone.
 
