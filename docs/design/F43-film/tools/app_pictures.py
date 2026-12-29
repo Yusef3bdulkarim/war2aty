@@ -4,7 +4,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 SCRATCH, SOURCE = sys.argv[1:]
 OUT = 'assets/images/intro_video'
-SURFACE, CARD, CAPSULE = (245, 244, 239), (255, 255, 255), (228, 241, 242)
+SURFACE, CARD = (245, 244, 239), (255, 255, 255)
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -39,8 +39,7 @@ def middle(a, b, c):
 
 def waiting():
     still = middle(page('wait_1'), page('wait_3'), page('wait_5'))
-    fill(still, 143, 514, 38, 25, CAPSULE)
-    fill(still, 150, 600, 60, 16, SURFACE)
+    fill(still, 150, 571, 60, 17, SURFACE)
     return cut(still, 40, 200, 280, 400)
 
 

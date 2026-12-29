@@ -7,28 +7,13 @@ import '../film_motion.dart';
 import '../film_picture.dart';
 
 const Offset _still = Offset(40, 200);
-const Rect _paper = Rect.fromLTWH(85, 214.5, 190, 250);
-const Rect _bars = Rect.fromLTWH(144, 515.5, 36, 22);
-const Rect _dots = Rect.fromLTWH(157, 603.5, 46, 10);
-const double _barStep = 8;
+const Rect _paper = Rect.fromLTWH(85, 243.5, 190, 250);
+const Rect _dots = Rect.fromLTWH(157, 574.5, 46, 10);
 const double _dotStep = 18;
 
 void paintWaitingPage(FilmBrush brush, double since, AppColors colors) {
   brush.picture(FilmPicture.waiting, _still);
   _paintScanLine(brush, since, colors.mint);
-  for (var bar = 0; bar < 5; bar++) {
-    final height =
-        _bars.height * (0.35 + 0.65 * triangleWave(since + bar * 0.15));
-    brush.box(
-      Rect.fromCenter(
-        center: Offset(_bars.right - 2 - bar * _barStep, _bars.center.dy),
-        width: 4,
-        height: height,
-      ),
-      colors.brandPrimary,
-      radius: 2,
-    );
-  }
   for (var dot = 0; dot < 3; dot++) {
     final glow = triangleWave(since / 1.2 + dot / 6);
     brush.canvas.drawCircle(

@@ -253,7 +253,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 180));
       await _shot(t, 'wait_$i');
     }
-    for (final n in ['_WaitingPaper', '_WaveBars', '_WaitingDots', '_VoiceCapsule']) {
+    for (final n in ['_WaitingPaper', '_WaitingDots']) {
       _rect(t, n, find.byWidgetPredicate((w) => w.runtimeType.toString() == n));
     }
     await h.settleExplainRun();
