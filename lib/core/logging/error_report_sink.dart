@@ -28,9 +28,15 @@ import 'log_sink.dart';
 ///    minute. [maxReportsPerSession] is the stop: enough to see what broke,
 ///    far too few to drain a free-tier quota or flood the table.
 final class ErrorReportSink implements LogSink {
-  ErrorReportSink(this._remote, {this.maxReportsPerSession = 20});
+  ErrorReportSink(
+    this._remote, {
+    required this.appVersion,
+    this.maxReportsPerSession = 20,
+  });
 
   final ErrorReportRemoteDataSource _remote;
+
+  final String appVersion;
 
   /// How many reports one app run may send. Reached, the sink goes quiet for
   /// the rest of the session.
@@ -47,7 +53,10 @@ final class ErrorReportSink implements LogSink {
   void write(Map<String, Object> fields) {
     if (_sending || _sent >= maxReportsPerSession) return;
 
-    final report = ErrorReportDto.fromLogFields(fields);
+    final report = ErrorReportDto.fromLogFields({
+      ...fields,
+      'appVersion': appVersion,
+    });
     if (report == null) return;
 
     _sent++;
