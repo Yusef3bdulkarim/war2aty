@@ -580,8 +580,8 @@ class _AboutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.strings;
 
-    // F27-T20: the two rows below leave the app, and on a device with no
-    // browser or no mail app nothing happens at all. The listener is what
+    // F27-T20: two of the rows below leave the app, and on a device with
+    // nothing to open them nothing happens at all. The listener is what
     // turns that into a sentence instead of a tap that looks ignored
     // (CLAUDE.md §A3: no silent failures).
     return BlocListener<LegalLinksCubit, LegalLinksState>(
@@ -592,10 +592,8 @@ class _AboutSection extends StatelessWidget {
           ..showSnackBar(
             SnackBar(
               content: Text(switch (linkState.link) {
-                // The support case names the address, so a user with no
-                // mail app can still write to us.
                 LegalLink.support => strings.legalSupportOpenFailed(
-                  supportEmailAddress,
+                  supportWhatsAppNumber,
                 ),
                 LegalLink.privacyPolicy ||
                 LegalLink.termsOfUse => strings.legalPageOpenFailed,
@@ -606,11 +604,7 @@ class _AboutSection extends StatelessWidget {
       child: SettingsSection(
         title: strings.settingsAboutSection,
         rows: [
-          SettingsNavRow(
-            label: strings.settingsSupportLabel,
-            onTap: () =>
-                context.read<LegalLinksCubit>().open(LegalLink.support),
-          ),
+          const _SupportRow(),
           SettingsNavRow(
             label: strings.settingsPrivacyPolicyLabel,
             onTap: onOpenPrivacyPolicy,
@@ -626,13 +620,38 @@ class _AboutSection extends StatelessWidget {
   }
 }
 
+class _SupportRow extends StatelessWidget {
+  const _SupportRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+
+    return BlocSelector<SettingsCubit, SettingsState, String?>(
+      selector: _appVersionOf,
+      builder: (context, appVersion) => SettingsNavRow(
+        label: strings.settingsSupportLabel,
+        onTap: appVersion == null
+            ? null
+            : () => context.read<LegalLinksCubit>().open(
+                LegalLink.support,
+                message: strings.supportWhatsAppMessage(appVersion),
+              ),
+      ),
+    );
+  }
+}
+
+String? _appVersionOf(SettingsState state) =>
+    state is SettingsReady ? state.appVersion : null;
+
 class _VersionLine extends StatelessWidget {
   const _VersionLine();
 
   @override
   Widget build(BuildContext context) {
     return BlocSelector<SettingsCubit, SettingsState, String?>(
-      selector: (state) => state is SettingsReady ? state.appVersion : null,
+      selector: _appVersionOf,
       builder: (context, appVersion) => appVersion == null
           ? const SizedBox.shrink()
           : Text(

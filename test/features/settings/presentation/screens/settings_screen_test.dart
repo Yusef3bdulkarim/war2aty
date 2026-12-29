@@ -515,7 +515,7 @@ void main() {
       expect(links.opened, [Uri.parse(termsOfUseUrl)]);
     });
 
-    testWidgets('«الدعم والتواصل» opens a mail to the published address', (
+    testWidgets('«الدعم والتواصل» opens WhatsApp with the message started', (
       tester,
     ) async {
       await pumpScreen(tester);
@@ -524,14 +524,20 @@ void main() {
       await tester.tap(find.text(ar.settingsSupportLabel));
       await tester.pumpAndSettle();
 
-      expect(links.opened, [Uri(scheme: 'mailto', path: supportEmailAddress)]);
+      final opened = links.opened.single;
+      expect(opened.host, 'wa.me');
+      expect(opened.path, '/201064715451');
+      expect(
+        opened.queryParameters['text'],
+        'السلام عليكم، أنا بكلمك من تطبيق ورقتي (الإصدار 2.3.1).\nرسالتي: ',
+      );
     });
 
-    testWidgets('a row that cannot open says so, and names the address', (
+    testWidgets('a row that cannot open says so, and names the number', (
       tester,
     ) async {
       // CLAUDE.md §A3, and the reason the support case has its own message:
-      // a user with no mail app still needs to know where to write.
+      // a user with no WhatsApp still needs to know where to write.
       links.result = false;
       await pumpScreen(tester);
 
@@ -540,7 +546,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(ar.legalSupportOpenFailed(supportEmailAddress)),
+        find.text(ar.legalSupportOpenFailed(supportWhatsAppNumber)),
         findsOneWidget,
       );
     });

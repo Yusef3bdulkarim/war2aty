@@ -360,8 +360,12 @@ final class EnStrings implements AppStrings {
       "We couldn't open the page. Check that you have a browser and try again.";
 
   @override
-  String legalSupportOpenFailed(String address) =>
-      "We couldn't open your mail app. Write to us at $address";
+  String legalSupportOpenFailed(String number) =>
+      "We couldn't open WhatsApp. Write to us at $number";
+
+  @override
+  String supportWhatsAppMessage(String version) =>
+      'Hello, I am writing from the Waraqti app (version $version).\nMy message: ';
 
   @override
   String settingsVersionLabel(String version) => 'Version $version';

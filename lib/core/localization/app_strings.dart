@@ -235,9 +235,11 @@ abstract interface class AppStrings {
   /// a phone with no browser. Never a silent no-op (CLAUDE.md §3).
   String get legalPageOpenFailed;
 
-  /// Shown when no mail app could be opened: the address itself, so the user
-  /// can still write it down or copy it from the screen.
-  String legalSupportOpenFailed(String address);
+  /// Shown when neither WhatsApp nor a browser could be opened: the number
+  /// itself, so the user can still write to us.
+  String legalSupportOpenFailed(String number);
+
+  String supportWhatsAppMessage(String version);
 
   /// «الإصدار 1.0.0», read from the platform bundle at launch.
   String settingsVersionLabel(String version);

@@ -106,7 +106,7 @@ final class FakeExternalLinkService implements ExternalLinkService {
   FakeExternalLinkService({this.result = true});
 
   /// What the device is pretending to answer: false models a phone with no
-  /// browser, or no mail app for a `mailto:`.
+  /// browser and no WhatsApp.
   bool result;
 
   /// Everything it was asked to open, in order.

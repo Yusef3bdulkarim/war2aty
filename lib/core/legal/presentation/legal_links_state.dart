@@ -3,7 +3,7 @@ import '../legal_links.dart';
 /// States of the legal-link rows (F27-T20).
 ///
 /// There is no "opening" state on purpose: handing a `Uri` to the platform
-/// returns in a few milliseconds and the browser or mail app then takes the
+/// returns in a few milliseconds and the browser or WhatsApp then takes the
 /// screen, so a spinner would flash and never be read. Only the failing case
 /// needs saying out loud.
 sealed class LegalLinksState {

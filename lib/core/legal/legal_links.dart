@@ -1,9 +1,8 @@
-/// Where the app's published policy pages and support address live (F27-T20).
+/// Where the app's published policy pages and support chat live (F27-T20).
 ///
-/// One place, because four surfaces need the same three values and must not
-/// drift: the settings screen's rows, the policy screen's footer, the pages
+/// One place, because the settings rows, the policy screen's footer, the pages
 /// themselves (`legal/`, published to the `gh-pages` branch) and the Play
-/// listing T21 fills in. `legal_links_test` asserts the URLs point at files
+/// listing must not drift. `legal_links_test` asserts the URLs point at files
 /// that actually exist in `legal/`, so a renamed page cannot leave a dead link
 /// shipped inside the app.
 ///
@@ -23,9 +22,8 @@ const String privacyPolicyUrl = '$legalSiteBase/privacy.html';
 /// disclaimer (F27-M5).
 const String termsOfUseUrl = '$legalSiteBase/terms.html';
 
-/// The published support address (Q17). Deliberately not the owner's personal
-/// mailbox: this one appears on a public page and in a store listing.
-const String supportEmailAddress = 'war2aty.support@gmail.com';
+/// The owner's WhatsApp number for support, as people in Egypt dial it.
+const String supportWhatsAppNumber = '01064715451';
 
 /// One of the three places the app can send the user outside itself.
 ///
@@ -39,17 +37,13 @@ enum LegalLink {
   /// The terms of use page.
   termsOfUse,
 
-  /// A pre-addressed email to support.
+  /// The support chat on WhatsApp.
   support;
 
   /// The destination, ready to hand to the platform.
   Uri get uri => switch (this) {
     LegalLink.privacyPolicy => Uri.parse(privacyPolicyUrl),
     LegalLink.termsOfUse => Uri.parse(termsOfUseUrl),
-    // `Uri(scheme:, path:)` rather than `Uri.parse('mailto:…')`: parse treats
-    // the address as an opaque path and gets it right by luck, while this
-    // states the shape. No subject or body — a prefilled Arabic subject
-    // arrives percent-encoded in some mail clients and reads as noise.
-    LegalLink.support => Uri(scheme: 'mailto', path: supportEmailAddress),
+    LegalLink.support => Uri.https('wa.me', '/2$supportWhatsAppNumber'),
   };
 }

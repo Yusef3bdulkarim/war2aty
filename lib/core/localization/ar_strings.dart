@@ -349,8 +349,12 @@ final class ArStrings implements AppStrings {
       'مقدرناش نفتح الصفحة. اتأكد إن عندك متصفح وجرب تاني.';
 
   @override
-  String legalSupportOpenFailed(String address) =>
-      'مقدرناش نفتح بريدك. ابعتلنا على $address';
+  String legalSupportOpenFailed(String number) =>
+      'مقدرناش نفتح واتساب. ابعتلنا على $number';
+
+  @override
+  String supportWhatsAppMessage(String version) =>
+      'السلام عليكم، أنا بكلمك من تطبيق ورقتي (الإصدار $version).\nرسالتي: ';
 
   @override
   String settingsVersionLabel(String version) => 'الإصدار $version';

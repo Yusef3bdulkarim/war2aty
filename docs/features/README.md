@@ -57,11 +57,11 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F45 | Share a paper from WhatsApp | [F45-share-from-whatsapp.md](F45-share-from-whatsapp.md) | `feature/share-from-whatsapp` | post-F46 | 9 |
 | F47 | The voice says what each card is | [F47-spoken-card-intros.md](F47-spoken-card-intros.md) | `feature/spoken-card-intros` | post-F45 | 1 |
 | F48 | Free models that keep the explanation running | [F48-explain-providers.md](F48-explain-providers.md) | `feature/explain-providers` | post-F43 | 13 |
-| F49 | A shorter Settings page | [F49-settings-trim.md](F49-settings-trim.md) | `feature/settings-trim` | post-F51 | 4 |
+| F49 | A shorter Settings page | [F49-settings-trim.md](F49-settings-trim.md) | `feature/settings-trim` | post-F51 | 5 |
 | F50 | Two spoken lines removed, no tashkeel on screens | [F50-quiet-guidance.md](F50-quiet-guidance.md) | `feature/quiet-guidance` | post-F48 | 3 |
 | F51 | A Telegram message to the owner when the day runs out | [F51-owner-alerts.md](F51-owner-alerts.md) | `feature/owner-alert` | post-F50 | 3 |
 
-**Total: 614 tasks across 45 features.**
+**Total: 615 tasks across 45 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built

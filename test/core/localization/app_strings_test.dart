@@ -115,8 +115,8 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'settingsSupportLabel': (s) => s.settingsSupportLabel,
   'privacyFullPolicyLabel': (s) => s.privacyFullPolicyLabel,
   'legalPageOpenFailed': (s) => s.legalPageOpenFailed,
-  'legalSupportOpenFailed': (s) =>
-      s.legalSupportOpenFailed('war2aty.support@gmail.com'),
+  'legalSupportOpenFailed': (s) => s.legalSupportOpenFailed('01064715451'),
+  'supportWhatsAppMessage': (s) => s.supportWhatsAppMessage('1.1.0'),
   'settingsVersionLabel': (s) => s.settingsVersionLabel('1.0.0'),
   'analysisResultBackLabel': (s) => s.analysisResultBackLabel,
   'analysisFailedTitle': (s) => s.analysisFailedTitle,

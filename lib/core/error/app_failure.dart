@@ -153,7 +153,7 @@ final class AudioPlaybackFailure extends LocalFailure {
 
 /// Nothing on the device could open a link the app handed out (F27-T20).
 ///
-/// A phone with no browser, or no mail app for a `mailto:`, is unusual but
+/// A phone with no browser and no WhatsApp is unusual but
 /// real — and an invisible no-op on «شروط الاستخدام» would leave the user
 /// tapping a row that does nothing, so the screen says so instead.
 final class ExternalLinkFailure extends LocalFailure {

@@ -60,20 +60,8 @@ void main() {
       expect(LegalLink.termsOfUse.uri.scheme, 'https');
     });
 
-    test('support is a mailto with the published address and nothing else', () {
-      final uri = LegalLink.support.uri;
-
-      expect(uri.scheme, 'mailto');
-      expect(uri.path, supportEmailAddress);
-      // No subject or body: prefilled Arabic arrives percent-encoded in some
-      // mail clients and reads as noise.
-      expect(uri.query, isEmpty);
-    });
-
-    test('the published address is not the owner\'s personal mailbox', () {
-      // Q17 named a personal address; T20 published a dedicated one instead,
-      // because this string appears on a public page and in a store listing.
-      expect(supportEmailAddress, 'war2aty.support@gmail.com');
+    test('support is the WhatsApp chat of the support number', () {
+      expect(LegalLink.support.uri.toString(), 'https://wa.me/201064715451');
     });
   });
 
@@ -104,6 +92,25 @@ void main() {
         completion(const Ok<bool, AppFailure>(false)),
       );
     });
+
+    test(
+      'a message arrives written in the chat, line break included',
+      () async {
+        final service = _FakeExternalLinkService();
+
+        await SystemLegalLinkRepository(
+          service,
+        ).open(LegalLink.support, message: 'من ورقتي (1.1.0).\nرسالتي: ');
+
+        final opened = service.opened.single;
+        expect(opened.queryParameters, {'text': 'من ورقتي (1.1.0).\nرسالتي: '});
+        expect(opened.toString(), isNot(contains('+')));
+        expect(
+          opened.toString(),
+          startsWith('https://wa.me/201064715451?text='),
+        );
+      },
+    );
 
     test('it hands the platform the link\'s own uri', () {
       final service = _FakeExternalLinkService();
@@ -145,7 +152,7 @@ void main() {
 
       await cubit.open(LegalLink.support);
 
-      // Which link matters: the support case names the address in its
+      // Which link matters: the support case names the number in its
       // message, and the page case does not.
       expect(cubit.state, const LegalLinkUnavailable(LegalLink.support));
       await cubit.close();
@@ -210,16 +217,6 @@ void main() {
         contains(
           '<intent> <action android:name="android.intent.action.VIEW"/> '
           '<data android:scheme="https"/> </intent>',
-        ),
-      );
-    });
-
-    test('a mailto SENDTO intent is declared', () {
-      expect(
-        manifest,
-        contains(
-          '<intent> <action android:name="android.intent.action.SENDTO"/> '
-          '<data android:scheme="mailto"/> </intent>',
         ),
       );
     });
