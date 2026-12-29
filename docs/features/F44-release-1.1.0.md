@@ -93,6 +93,10 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
   - Done on 2026-12-29 at 17:46 with the owner's yes: the seven are set, each with the same fingerprint as on staging. No function running on production reads any of them yet: `ocr-document` there reads `GEMINI_MODEL`, which was not touched. `project_url` is still to come.
   - A made-up paper sent the way 1.0.2 sends it was read in 3.7 s and explained in 3.2 s.
 - [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
+  - [x] On 2026-12-29 at 17:48, with the owner's yes: `explain-document`, `service-watch`, `get-usage` and `report-error`. The `get-usage` and `report-error` that were running were downloaded first and match `fix/groq-primary-analysis` file for file, so that branch is the way back.
+    - After it, a made-up paper sent the way 1.0.2 sends it was read (2.1 s) and explained (2.1 s), the limit is still 3, and a report in the shape 1.0.2 sends was accepted. `explain-document` refuses with `ANALYSIS_DISABLED`. `service-watch` starts; it was not run, because it would send a message.
+  - [ ] `speech-tokens`: refused with 413, `request entity too large`. `--use-api` sends its files unpacked, and they are over the limit. It has to be bundled with Docker (no `--use-api`), as it was for staging: 16 MB of the 20 allowed. Nothing on production needs it before T15.
+  - [ ] `analyze-document`, from its own branch (T06).
 - [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
 - [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
 
