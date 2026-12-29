@@ -221,21 +221,6 @@ final class ArStrings implements AppStrings {
   String reminderDueOn(String date, String time) => 'يوم $date، الساعة $time';
 
   @override
-  String get documentCategoryAppointment => 'موعد';
-
-  @override
-  String get documentCategoryInvoice => 'فاتورة';
-
-  @override
-  String get documentCategoryGovernment => 'حكومي';
-
-  @override
-  String get documentCategoryEducation => 'تعليمي';
-
-  @override
-  String get documentCategoryOther => 'أخرى';
-
-  @override
   @override
   String get documentsEmptyTitle => 'لسه مفيش ورق محفوظ';
 
@@ -260,12 +245,9 @@ final class ArStrings implements AppStrings {
   @override
   String get navSettings => 'الإعدادات';
 
-  @override
-  String get settingsPrivacySection => 'الخصوصية';
-
   // Display / Accessibility (F11-T05)
   @override
-  String get settingsDisplaySection => 'العرض';
+  String get settingsDisplaySection => 'الشكل';
 
   @override
   String get settingsTextSizeLabel => 'حجم الخط';
@@ -289,7 +271,6 @@ final class ArStrings implements AppStrings {
   String get settingsTextSizeVeryLargeDescription =>
       'أكبر حجم — مناسب لو محتاج خط واضح جدا';
 
-  // Accessibility (F11-T06)
   // Audio & reading defaults (F11-T07)
   @override
   String get settingsAudioSection => 'الصوت والقراءة';
@@ -325,47 +306,16 @@ final class ArStrings implements AppStrings {
   @override
   String get settingsSpeedFastest => 'سريع';
 
-  // Permissions (F11-T08)
   @override
-  String get settingsPermissionsSection => 'الأذونات والتنبيهات';
+  String get settingsNotificationsOffTitle => 'التنبيهات مقفولة';
   @override
-  String get settingsCameraPermissionLabel => 'إذن الكاميرا';
-  @override
-  String get settingsPermissionGranted => 'مسموح';
-  @override
-  String get settingsPermissionDenied => 'غير مسموح';
-  @override
-  String get settingsPermissionBlocked => 'ممنوع';
-  @override
-  String get settingsOpenCameraSettingsLabel => 'فتح إعدادات الكاميرا';
+  String get settingsNotificationsOffMessage =>
+      'التذكيرات مش هتوصلك. دوس هنا وافتحها.';
 
-  // Permissions (F11-T09)
-  @override
-  String get settingsNotificationPermissionLabel => 'إذن الإشعارات';
-  @override
-  String get settingsOpenNotificationSettingsLabel => 'فتح إعدادات الإشعارات';
-
-  // Notification privacy (F11-T10)
-  @override
-  String get settingsDeleteAllDocumentsLabel => 'حذف كل المستندات';
   @override
   String get settingsDeleteAllAppDataLabel => 'حذف كل بيانات التطبيق';
   @override
-  String get settingsDeleteAllRemindersLabel => 'حذف كل التذكيرات';
-
-  @override
   String get settingsDeleteAllConfirmAction => 'حذف الكل';
-
-  @override
-  String get settingsDeleteAllDocumentsConfirmTitle => 'حذف كل المستندات؟';
-  @override
-  String get settingsDeleteAllDocumentsConfirmMessage =>
-      'هيتم حذف كل المستندات المحفوظة وصورها نهائيا، ومش هتقدر ترجعها تاني.';
-  @override
-  String get settingsDeleteAllDocumentsSuccess => 'تم حذف كل المستندات.';
-  @override
-  String get settingsDeleteAllDocumentsError =>
-      'مقدرناش نحذف المستندات. جرب تاني.';
 
   @override
   String get settingsDeleteAllAppDataConfirmTitle => 'حذف كل بيانات التطبيق؟';
@@ -378,17 +328,6 @@ final class ArStrings implements AppStrings {
   @override
   String get settingsDeleteAllAppDataError =>
       'مقدرناش نحذف بيانات التطبيق. جرب تاني.';
-
-  @override
-  String get settingsDeleteAllRemindersConfirmTitle => 'حذف كل التذكيرات؟';
-  @override
-  String get settingsDeleteAllRemindersConfirmMessage =>
-      'هيتم حذف التذكيرات القادمة والفائتة والمكتملة نهائيا.';
-  @override
-  String get settingsDeleteAllRemindersSuccess => 'تم حذف كل التذكيرات.';
-  @override
-  String get settingsDeleteAllRemindersError =>
-      'مقدرناش نحذف التذكيرات. جرب تاني.';
 
   @override
   String get settingsAboutSection => 'عن التطبيق';
@@ -412,18 +351,6 @@ final class ArStrings implements AppStrings {
   @override
   String legalSupportOpenFailed(String address) =>
       'مقدرناش نفتح بريدك. ابعتلنا على $address';
-
-  @override
-  String get settingsSupportedDocumentTypesLabel => 'أنواع الأوراق المدعومة';
-
-  @override
-  String get settingsUsageLimitLabel => 'حدود الاستخدام';
-
-  @override
-  String settingsUsageLimitValue(int used, int limit) => '$used / $limit';
-
-  @override
-  String get settingsUsageLimitUnavailable => 'غير متاح دلوقتي';
 
   @override
   String settingsVersionLabel(String version) => 'الإصدار $version';

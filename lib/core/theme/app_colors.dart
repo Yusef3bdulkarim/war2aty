@@ -44,7 +44,6 @@ final class AppColors {
     required this.accentBlueTint,
     required this.error,
     required this.errorTint,
-    required this.switchTrackOff,
   });
 
   final Color brandPrimary;
@@ -139,10 +138,6 @@ final class AppColors {
   final Color error;
   final Color errorTint;
 
-  /// An off (inactive) toggle switch's track — every settings toggle in the
-  /// design shares this one grey.
-  final Color switchTrackOff;
-
   /// Default light theme — the exact Waraqti hex values.
   static const AppColors light = AppColors(
     brandPrimary: Color(0xFF0E7C86),
@@ -184,7 +179,6 @@ final class AppColors {
     accentBlueTint: Color(0xFFE6EEF9),
     error: Color(0xFFC4362A),
     errorTint: Color(0xFFFBECEA),
-    switchTrackOff: Color(0xFFD7D2C7),
   );
 
   static AppColors of(BuildContext context) => light;

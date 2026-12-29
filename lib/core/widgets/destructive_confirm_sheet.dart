@@ -15,6 +15,7 @@ const double _buttonsGapAbove = 22;
 const double _buttonGap = 10;
 const double _buttonHeight = 50;
 const double _buttonRadius = AppRadii.md;
+const double _maxHeightShare = 0.88;
 
 /// Shows a destructive-action confirmation sheet — the shape
 /// `showDeleteReminderSheet` already uses (F09-T12), generalized for the
@@ -33,6 +34,11 @@ Future<bool> showDestructiveConfirmSheet(
 }) async {
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * _maxHeightShare,
+    ),
     backgroundColor: AppColors.of(context).card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
@@ -65,7 +71,8 @@ class _DestructiveConfirmSheetBody extends StatelessWidget {
     final colors = AppColors.of(context);
 
     return SafeArea(
-      child: Padding(
+      top: false,
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           _sheetPadding,
           _sheetPadding + 4,

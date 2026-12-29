@@ -126,13 +126,6 @@ abstract interface class AppStrings {
   /// Shown when preparing the confirmed image fails.
   String get previewErrorMessage;
 
-  /// Category names, also used by the documents list filters (F08).
-  String get documentCategoryAppointment;
-  String get documentCategoryInvoice;
-  String get documentCategoryGovernment;
-  String get documentCategoryEducation;
-  String get documentCategoryOther;
-
   /// Morning / afternoon marker on a clock time.
   String get timeAm;
   String get timePm;
@@ -169,10 +162,7 @@ abstract interface class AppStrings {
   String get navSettings;
 
   // Settings
-  /// The settings screen's «الخصوصية» section (F11-T02).
-  String get settingsPrivacySection;
-
-  /// The settings screen's «العرض» section (F11-T05).
+  /// The settings screen's «الشكل» section (F11-T05).
   String get settingsDisplaySection;
 
   /// The text-size row's label (F11-T05).
@@ -203,54 +193,21 @@ abstract interface class AppStrings {
   String get settingsSpeedFaster;
   String get settingsSpeedFastest;
 
-  /// The settings screen's «الأذونات والتنبيهات» section (F11-T08 onward).
-  String get settingsPermissionsSection;
+  String get settingsNotificationsOffTitle;
+  String get settingsNotificationsOffMessage;
 
-  /// The camera permission row's label (F11-T08).
-  String get settingsCameraPermissionLabel;
-
-  /// Status pill labels shared by every permission row (F11-T08 onward) —
-  /// generic, not camera-specific, so F11-T09's notification row reuses them.
-  String get settingsPermissionGranted;
-  String get settingsPermissionDenied;
-  String get settingsPermissionBlocked;
-
-  /// «فتح إعدادات الكاميرا» (F11-T08).
-  String get settingsOpenCameraSettingsLabel;
-
-  /// The notification permission row's label (F11-T09).
-  String get settingsNotificationPermissionLabel;
-
-  /// «فتح إعدادات الإشعارات» (F11-T09).
-  String get settingsOpenNotificationSettingsLabel;
-
-  /// The delete-all rows' labels (F11-T11).
-  String get settingsDeleteAllDocumentsLabel;
+  /// The delete row's label (F11-T11).
   String get settingsDeleteAllAppDataLabel;
-  String get settingsDeleteAllRemindersLabel;
 
-  /// The confirm button shared by every delete-all sheet (F11-T11); cancel
-  /// reuses [actionCancel].
+  /// The delete sheet's confirm button (F11-T11); cancel reuses
+  /// [actionCancel].
   String get settingsDeleteAllConfirmAction;
-
-  /// «حذف كل المستندات؟» confirmation sheet (F11-T11).
-  String get settingsDeleteAllDocumentsConfirmTitle;
-  String get settingsDeleteAllDocumentsConfirmMessage;
-  String get settingsDeleteAllDocumentsSuccess;
-  String get settingsDeleteAllDocumentsError;
 
   /// «حذف كل بيانات التطبيق؟» confirmation sheet (F11-T11).
   String get settingsDeleteAllAppDataConfirmTitle;
   String get settingsDeleteAllAppDataConfirmMessage;
   String get settingsDeleteAllAppDataSuccess;
   String get settingsDeleteAllAppDataError;
-
-  /// «حذف كل التذكيرات؟» confirmation sheet (F11-T11) — copy matches the
-  /// design's `sheetDeleteAllRem` exactly.
-  String get settingsDeleteAllRemindersConfirmTitle;
-  String get settingsDeleteAllRemindersConfirmMessage;
-  String get settingsDeleteAllRemindersSuccess;
-  String get settingsDeleteAllRemindersError;
 
   /// The settings screen's «عن التطبيق» section (F11-T12).
   String get settingsAboutSection;
@@ -281,22 +238,6 @@ abstract interface class AppStrings {
   /// Shown when no mail app could be opened: the address itself, so the user
   /// can still write it down or copy it from the screen.
   String legalSupportOpenFailed(String address);
-
-  /// Opens the read-only sheet listing every [DocumentCategory] the app
-  /// recognises — reuses the `documentCategory*` labels, nothing new.
-  String get settingsSupportedDocumentTypesLabel;
-
-  /// The «حدود الاستخدام» row — today's quota, read once like every other
-  /// [SettingsReady] field rather than followed live.
-  String get settingsUsageLimitLabel;
-
-  /// The row's pill, e.g. «1 / 3». Numerals stay Western in both languages,
-  /// matching every other count in this screen.
-  String settingsUsageLimitValue(int used, int limit);
-
-  /// Shown instead of a count when today's quota has never been cached
-  /// locally (F11-T12) — a real answer, not a blank pill.
-  String get settingsUsageLimitUnavailable;
 
   /// «الإصدار 1.0.0», read from the platform bundle at launch.
   String settingsVersionLabel(String version);

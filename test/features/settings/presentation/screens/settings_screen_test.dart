@@ -27,18 +27,15 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
-import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
-import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/core/widgets/skeleton.dart';
 import 'package:war2aty/core/widgets/settings_section.dart';
-import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
-import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
+import 'package:war2aty/features/settings/presentation/widgets/notifications_off_row.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../../support/fakes.dart';
@@ -46,9 +43,6 @@ import '../../../../support/pump_app.dart';
 import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
 
-// F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the
-// text-size picker, the audio prefs,
-// and the camera/notification permission status rows.
 void main() {
   const ar = ArStrings();
 
@@ -57,13 +51,11 @@ void main() {
   late ReadingSpeedCubit speedCubit;
   late FakeNarratorVoiceStore voiceStore;
   late FakeFixedLinePlayer linePlayer;
-  late FakeCameraPermissionRepository cameraPermissionRepo;
   late FakeNotificationPermissionRepository notificationPermissionRepo;
   late FakePapersRepository papersRepository;
   late FakeRemindersRepository remindersRepository;
   late FakeReminderScheduler reminderScheduler;
   late FakeAppSettingsRepository settingsRepository;
-  late FakeUsageRepository usageRepository;
   late SettingsCubit cubit;
   late TextSizeCubit textSizeCubit;
   late LegalLinksCubit legalLinksCubit;
@@ -79,38 +71,26 @@ void main() {
     );
     voiceStore = FakeNarratorVoiceStore();
     linePlayer = FakeFixedLinePlayer();
-    cameraPermissionRepo = FakeCameraPermissionRepository(
-      status: PermissionOutcome.granted,
-    );
     notificationPermissionRepo = FakeNotificationPermissionRepository();
     papersRepository = FakePapersRepository();
     remindersRepository = FakeRemindersRepository();
     reminderScheduler = FakeReminderScheduler();
     settingsRepository = FakeAppSettingsRepository();
-    usageRepository = FakeUsageRepository();
     cubit = SettingsCubit(
       getNarratorVoice: GetNarratorVoice(voiceStore),
       setNarratorVoice: SetNarratorVoice(voiceStore),
       speakFixedLine: speakerThrough(linePlayer),
-      getCameraPermission: GetCameraPermission(cameraPermissionRepo),
-      openPermissionSettings: OpenPermissionSettings(cameraPermissionRepo),
       getNotificationPermission: GetNotificationPermission(
         notificationPermissionRepo,
       ),
       openNotificationSettings: OpenNotificationPermissionSettings(
         notificationPermissionRepo,
       ),
-      deleteAllPapers: DeleteAllPapers(papersRepository),
-      deleteAllReminders: DeleteAllReminders(
-        remindersRepository,
-        reminderScheduler,
-      ),
       deleteAllAppData: DeleteAllAppData(
         DeleteAllPapers(papersRepository),
         DeleteAllReminders(remindersRepository, reminderScheduler),
         settingsRepository,
       ),
-      getDailyUsage: GetDailyUsage(usageRepository),
       getAppVersion: GetAppVersion(
         AppEnvironment.dev(isAndroid: false, appVersion: '2.3.1'),
       ),
@@ -134,13 +114,12 @@ void main() {
     speedCubit.close();
   });
 
-  Future<void> pumpScreen(
+  Future<void> pumpLoadedScreen(
     WidgetTester tester, {
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
     VoidCallback? onOpenPrivacyPolicy,
   }) async {
-    await cubit.load();
     await textSizeCubit.load();
     await speedCubit.load();
     await pumpApp(
@@ -162,6 +141,21 @@ void main() {
       ),
       locale: locale,
       textScaler: textScaler,
+    );
+  }
+
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+    VoidCallback? onOpenPrivacyPolicy,
+  }) async {
+    await cubit.load();
+    await pumpLoadedScreen(
+      tester,
+      locale: locale,
+      textScaler: textScaler,
+      onOpenPrivacyPolicy: onOpenPrivacyPolicy,
     );
   }
 
@@ -198,18 +192,11 @@ void main() {
           settle: false,
         );
 
-        // The sections with their own app-wide cubit render immediately...
         expect(find.text(ar.settingsDisplaySection), findsOneWidget);
-
-        // ...while the four sections still waiting on SettingsCubit show a
-        // skeleton, not their real title or content yet (F11-T12 added the
-        // «عن التطبيق» section as the fourth).
-        expect(find.text(ar.settingsPrivacySection), findsNothing);
+        expect(find.text(ar.settingsAboutSection), findsOneWidget);
         expect(find.text(ar.settingsAudioSection), findsNothing);
-        expect(find.text(ar.settingsPermissionsSection), findsNothing);
-        expect(find.text(ar.settingsAboutSection), findsNothing);
-        expect(find.byType(Shimmer), findsNWidgets(4));
-        expect(find.bySemanticsLabel(ar.stateLoading), findsNWidgets(4));
+        expect(find.byType(Shimmer), findsOneWidget);
+        expect(find.bySemanticsLabel(ar.stateLoading), findsOneWidget);
       },
     );
 
@@ -219,9 +206,7 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.byType(Shimmer), findsNothing);
-      expect(find.text(ar.settingsPrivacySection), findsOneWidget);
       expect(find.text(ar.settingsAudioSection), findsOneWidget);
-      expect(find.text(ar.settingsPermissionsSection), findsOneWidget);
       expect(find.text(ar.settingsAboutSection), findsOneWidget);
     });
   });
@@ -400,182 +385,74 @@ void main() {
     });
   });
 
-  group('camera permission status (F11-T08)', () {
-    testWidgets('shows the section with the granted pill by default', (
+  group('the notifications row', () {
+    Finder row() => find.byType(NotificationsOffRow);
+
+    testWidgets('is not there while notifications are allowed', (tester) async {
+      await pumpScreen(tester);
+
+      expect(row(), findsNothing);
+    });
+
+    testWidgets('says so above everything else when they are off', (
       tester,
     ) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsPermissionsSection));
-      expect(find.text(ar.settingsPermissionsSection), findsOneWidget);
-      expect(find.text(ar.settingsCameraPermissionLabel), findsOneWidget);
-      // Both rows default to granted (F11-T09 added the notification row
-      // alongside this one), so the pill text appears twice.
-      expect(find.text(ar.settingsPermissionGranted), findsNWidgets(2));
-      expect(find.text(ar.settingsOpenCameraSettingsLabel), findsOneWidget);
-    });
-
-    testWidgets('reflects a denied status', (tester) async {
-      cameraPermissionRepo.status = PermissionOutcome.denied;
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsCameraPermissionLabel));
-      expect(find.text(ar.settingsPermissionDenied), findsOneWidget);
-    });
-
-    testWidgets('reflects a permanently-denied status', (tester) async {
-      cameraPermissionRepo.status = PermissionOutcome.permanentlyDenied;
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsCameraPermissionLabel));
-      expect(find.text(ar.settingsPermissionBlocked), findsOneWidget);
-    });
-
-    testWidgets(
-      'tapping «فتح إعدادات الكاميرا» calls through to the repository',
-      (tester) async {
-        await pumpScreen(tester);
-
-        await tester.ensureVisible(
-          find.byKey(settingsOpenCameraSettingsButtonKey),
-        );
-        await tester.tap(find.byKey(settingsOpenCameraSettingsButtonKey));
-        await tester.pumpAndSettle();
-
-        expect(cameraPermissionRepo.openSettingsCount, 1);
-      },
-    );
-  });
-
-  group('notification permission status (F11-T09)', () {
-    testWidgets('shows the section with the granted pill by default', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(
-        find.text(ar.settingsNotificationPermissionLabel),
-      );
-      expect(find.text(ar.settingsNotificationPermissionLabel), findsOneWidget);
-      // Both rows default to granted (the camera row alongside this one), so
-      // the pill text appears twice.
-      expect(find.text(ar.settingsPermissionGranted), findsNWidgets(2));
-      expect(
-        find.text(ar.settingsOpenNotificationSettingsLabel),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('reflects a denied status', (tester) async {
       notificationPermissionRepo.status = PermissionOutcome.denied;
       await pumpScreen(tester);
 
-      await tester.ensureVisible(
-        find.text(ar.settingsNotificationPermissionLabel),
+      expect(find.text(ar.settingsNotificationsOffTitle), findsOneWidget);
+      expect(find.text(ar.settingsNotificationsOffMessage), findsOneWidget);
+      expect(
+        tester.getBottomLeft(row()).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.text(ar.settingsAudioSection)).dy,
+        ),
       );
-      expect(find.text(ar.settingsPermissionDenied), findsOneWidget);
     });
 
-    testWidgets('reflects a permanently-denied status', (tester) async {
+    testWidgets('opens the phone settings', (tester) async {
       notificationPermissionRepo.status = PermissionOutcome.permanentlyDenied;
       await pumpScreen(tester);
 
-      await tester.ensureVisible(
-        find.text(ar.settingsNotificationPermissionLabel),
-      );
-      expect(find.text(ar.settingsPermissionBlocked), findsOneWidget);
-    });
-
-    testWidgets(
-      'tapping «فتح إعدادات الإشعارات» calls through to the repository',
-      (tester) async {
-        await pumpScreen(tester);
-
-        await tester.ensureVisible(
-          find.byKey(settingsOpenNotificationSettingsButtonKey),
-        );
-        await tester.tap(find.byKey(settingsOpenNotificationSettingsButtonKey));
-        await tester.pumpAndSettle();
-
-        expect(notificationPermissionRepo.openSettingsCount, 1);
-      },
-    );
-  });
-
-  group('delete all documents (F11-T11)', () {
-    testWidgets('shows the row', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllDocumentsLabel));
-      expect(find.text(ar.settingsDeleteAllDocumentsLabel), findsOneWidget);
-    });
-
-    testWidgets('cancel dismisses without deleting anything', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.tap(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.actionCancel));
+      await tester.tap(row());
       await tester.pumpAndSettle();
 
-      expect(papersRepository.deleteAllCalled, isFalse);
+      expect(notificationPermissionRepo.openSettingsCount, 1);
     });
 
-    testWidgets('confirming deletes and shows a success snackbar', (
+    testWidgets('leaves once the user comes back having allowed them', (
       tester,
     ) async {
+      notificationPermissionRepo.status = PermissionOutcome.denied;
       await pumpScreen(tester);
 
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.tap(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.settingsDeleteAllConfirmAction));
+      notificationPermissionRepo.status = PermissionOutcome.granted;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
-      expect(papersRepository.deleteAllCalled, isTrue);
-      expect(find.text(ar.settingsDeleteAllDocumentsSuccess), findsOneWidget);
+      expect(row(), findsNothing);
     });
 
-    testWidgets('a failure shows an error snackbar', (tester) async {
-      papersRepository.deleteAllOutcome = const Err(LocalDatabaseFailure());
-      await pumpScreen(tester);
+    testWidgets('is not shown for a permission given before Settings was '
+        'first opened', (tester) async {
+      notificationPermissionRepo.status = PermissionOutcome.denied;
+      await cubit.load();
+      notificationPermissionRepo.status = PermissionOutcome.granted;
 
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.tap(find.text(ar.settingsDeleteAllDocumentsLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.settingsDeleteAllConfirmAction));
-      await tester.pumpAndSettle();
+      await pumpLoadedScreen(tester);
 
-      expect(find.text(ar.settingsDeleteAllDocumentsError), findsOneWidget);
-    });
-  });
-
-  group('delete all reminders (F11-T11)', () {
-    testWidgets('confirming deletes and reconciles', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllRemindersLabel));
-      await tester.tap(find.text(ar.settingsDeleteAllRemindersLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.settingsDeleteAllConfirmAction));
-      await tester.pumpAndSettle();
-
-      expect(remindersRepository.deleteAllCalled, isTrue);
-      expect(reminderScheduler.reconcileCount, 1);
-      expect(find.text(ar.settingsDeleteAllRemindersSuccess), findsOneWidget);
+      expect(row(), findsNothing);
     });
 
-    testWidgets('cancel dismisses without deleting anything', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsDeleteAllRemindersLabel));
-      await tester.tap(find.text(ar.settingsDeleteAllRemindersLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(ar.actionCancel));
-      await tester.pumpAndSettle();
-
-      expect(remindersRepository.deleteAllCalled, isFalse);
+    auditScreenLayout('SettingsScreen with notifications off', (
+      tester,
+      locale,
+      scaler,
+    ) {
+      notificationPermissionRepo.status = PermissionOutcome.denied;
+      return pumpScreen(tester, locale: locale, textScaler: scaler);
     });
   });
 
@@ -611,19 +488,16 @@ void main() {
   });
 
   group('the about section (F11-T12)', () {
-    testWidgets('shows the section, the four nav rows, and the version line', (
+    testWidgets('shows support, the two legal pages and the version', (
       tester,
     ) async {
       await pumpScreen(tester);
 
-      await tester.ensureVisible(find.text(ar.settingsAboutSection));
       expect(find.text(ar.settingsAboutSection), findsOneWidget);
+      expect(find.byType(SettingsNavRow), findsNWidgets(3));
       expect(find.text(ar.settingsPrivacyPolicyLabel), findsOneWidget);
-      // F27-T20 added these two.
       expect(find.text(ar.settingsTermsOfUseLabel), findsOneWidget);
       expect(find.text(ar.settingsSupportLabel), findsOneWidget);
-      expect(find.text(ar.settingsSupportedDocumentTypesLabel), findsOneWidget);
-      expect(find.text(ar.settingsUsageLimitLabel), findsOneWidget);
       expect(find.text(ar.settingsVersionLabel('2.3.1')), findsOneWidget);
     });
 
@@ -682,47 +556,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(opened, isTrue);
-    });
-
-    testWidgets(
-      'tapping «أنواع الأوراق المدعومة» opens a sheet listing every category',
-      (tester) async {
-        await pumpScreen(tester);
-
-        await tester.ensureVisible(
-          find.text(ar.settingsSupportedDocumentTypesLabel),
-        );
-        await tester.tap(find.text(ar.settingsSupportedDocumentTypesLabel));
-        await tester.pumpAndSettle();
-
-        // The row's own label doubles as the sheet's title — two now.
-        expect(
-          find.text(ar.settingsSupportedDocumentTypesLabel),
-          findsNWidgets(2),
-        );
-        expect(find.text(ar.documentCategoryAppointment), findsOneWidget);
-        expect(find.text(ar.documentCategoryInvoice), findsOneWidget);
-        expect(find.text(ar.documentCategoryGovernment), findsOneWidget);
-        expect(find.text(ar.documentCategoryEducation), findsOneWidget);
-        expect(find.text(ar.documentCategoryOther), findsOneWidget);
-      },
-    );
-
-    testWidgets('shows «غير متاح دلوقتي» when nothing is cached yet', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsUsageLimitLabel));
-      expect(find.text(ar.settingsUsageLimitUnavailable), findsOneWidget);
-    });
-
-    testWidgets('shows the cached quota as a pill', (tester) async {
-      usageRepository.emit(usageWith(limit: 3, remaining: 1));
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(find.text(ar.settingsUsageLimitLabel));
-      expect(find.text(ar.settingsUsageLimitValue(2, 3)), findsOneWidget);
     });
   });
 }

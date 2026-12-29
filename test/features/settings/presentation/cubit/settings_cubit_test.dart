@@ -11,12 +11,9 @@ import 'package:war2aty/core/permissions/usecases/open_notification_permission_s
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
-import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
 import 'package:war2aty/core/voice/voice_line.dart';
-import 'package:war2aty/features/capture/domain/usecases/get_camera_permission.dart';
-import 'package:war2aty/features/capture/domain/usecases/open_permission_settings.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/cubit/settings_state.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
@@ -29,46 +26,35 @@ void main() {
   SettingsCubit buildCubit({
     FakeNarratorVoiceStore? voiceStore,
     FakeFixedLinePlayer? linePlayer,
-    FakeCameraPermissionRepository? cameraPermissionRepo,
     FakeNotificationPermissionRepository? notificationPermissionRepo,
     FakePapersRepository? papersRepository,
     FakeRemindersRepository? remindersRepository,
     FakeReminderScheduler? reminderScheduler,
     FakeAppSettingsRepository? settingsRepository,
-    FakeUsageRepository? usageRepository,
     String appVersion = '1.0.0',
   }) {
     final voice = voiceStore ?? FakeNarratorVoiceStore();
-    final cameraPermission =
-        cameraPermissionRepo ??
-        FakeCameraPermissionRepository(status: PermissionOutcome.granted);
     final notificationPermission =
         notificationPermissionRepo ?? FakeNotificationPermissionRepository();
     final papers = papersRepository ?? FakePapersRepository();
     final reminders = remindersRepository ?? FakeRemindersRepository();
     final scheduler = reminderScheduler ?? FakeReminderScheduler();
     final settings = settingsRepository ?? FakeAppSettingsRepository();
-    final usage = usageRepository ?? FakeUsageRepository();
     final cubit = SettingsCubit(
       getNarratorVoice: GetNarratorVoice(voice),
       setNarratorVoice: SetNarratorVoice(voice),
       speakFixedLine: speakerThrough(linePlayer ?? FakeFixedLinePlayer()),
-      getCameraPermission: GetCameraPermission(cameraPermission),
-      openPermissionSettings: OpenPermissionSettings(cameraPermission),
       getNotificationPermission: GetNotificationPermission(
         notificationPermission,
       ),
       openNotificationSettings: OpenNotificationPermissionSettings(
         notificationPermission,
       ),
-      deleteAllPapers: DeleteAllPapers(papers),
-      deleteAllReminders: DeleteAllReminders(reminders, scheduler),
       deleteAllAppData: DeleteAllAppData(
         DeleteAllPapers(papers),
         DeleteAllReminders(reminders, scheduler),
         settings,
       ),
-      getDailyUsage: GetDailyUsage(usage),
       getAppVersion: GetAppVersion(
         AppEnvironment.dev(isAndroid: false, appVersion: appVersion),
       ),
@@ -79,9 +65,7 @@ void main() {
 
   const readyDefaults = SettingsReady(
     narratorVoice: NarratorVoice.female,
-    cameraPermission: PermissionOutcome.granted,
-    notificationPermission: PermissionOutcome.granted,
-    dailyUsage: null,
+    notificationsAreOff: false,
     appVersion: '1.0.0',
   );
 
@@ -186,330 +170,91 @@ void main() {
     });
   });
 
-  group('camera permission status (F11-T08)', () {
-    test('load() reflects a denied camera permission', () async {
+  group('notifications being off', () {
+    bool areOff(SettingsCubit cubit) =>
+        (cubit.state as SettingsReady).notificationsAreOff;
+
+    for (final permission in [
+      PermissionOutcome.denied,
+      PermissionOutcome.permanentlyDenied,
+    ]) {
+      test('is known from a ${permission.name} permission', () async {
+        final cubit = buildCubit(
+          notificationPermissionRepo: FakeNotificationPermissionRepository(
+            status: permission,
+          ),
+        );
+
+        await cubit.load();
+
+        expect(areOff(cubit), isTrue);
+      });
+    }
+
+    test('is not claimed when the permission cannot be read', () async {
       final cubit = buildCubit(
-        cameraPermissionRepo: FakeCameraPermissionRepository(
-          status: PermissionOutcome.denied,
-        ),
-      );
-
-      await cubit.load();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(cameraPermission: PermissionOutcome.denied),
-      );
-    });
-
-    test('load() reflects a permanently-denied camera permission', () async {
-      final cubit = buildCubit(
-        cameraPermissionRepo: FakeCameraPermissionRepository(
-          status: PermissionOutcome.permanentlyDenied,
-        ),
-      );
-
-      await cubit.load();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(
-          cameraPermission: PermissionOutcome.permanentlyDenied,
-        ),
-      );
-    });
-
-    test('load() falls back to denied when the read fails', () async {
-      final cubit = buildCubit(
-        cameraPermissionRepo: FakeCameraPermissionRepository(
-          status: PermissionOutcome.granted,
+        notificationPermissionRepo: FakeNotificationPermissionRepository(
           fails: true,
         ),
       );
 
       await cubit.load();
 
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(cameraPermission: PermissionOutcome.denied),
-      );
+      expect(areOff(cubit), isFalse);
     });
 
-    test('refreshCameraPermission() updates only cameraPermission', () async {
-      final repo = FakeCameraPermissionRepository(
+    test('ends once a refresh finds them allowed', () async {
+      final repo = FakeNotificationPermissionRepository(
         status: PermissionOutcome.denied,
       );
-      final cubit = buildCubit(cameraPermissionRepo: repo);
+      final cubit = buildCubit(notificationPermissionRepo: repo);
       await cubit.load();
 
       repo.status = PermissionOutcome.granted;
-      await cubit.refreshCameraPermission();
+      await cubit.refreshNotifications();
 
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(cameraPermission: PermissionOutcome.granted),
-      );
-    });
-
-    test('refreshCameraPermission() before load() is a no-op', () async {
-      final cubit = buildCubit();
-
-      await cubit.refreshCameraPermission();
-
-      expect(cubit.state, const SettingsLoading());
-    });
-
-    test('refreshCameraPermission() falls back to denied, same as load(), '
-        'when the re-check fails after a successful load()', () async {
-      final repo = FakeCameraPermissionRepository(
-        status: PermissionOutcome.granted,
-      );
-      final cubit = buildCubit(cameraPermissionRepo: repo);
-      await cubit.load();
       expect(cubit.state, readyDefaults);
-
-      repo.fails = true;
-      await cubit.refreshCameraPermission();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(cameraPermission: PermissionOutcome.denied),
-      );
-    });
-
-    test('openCameraSettings() calls through to the repository', () async {
-      final repo = FakeCameraPermissionRepository(
-        status: PermissionOutcome.permanentlyDenied,
-      );
-      final cubit = buildCubit(cameraPermissionRepo: repo);
-      await cubit.load();
-
-      await cubit.openCameraSettings();
-
-      expect(repo.openSettingsCount, 1);
     });
 
     test(
-      'openCameraSettings() does not throw when the repository fails',
+      'a refresh keeps a preview that started while it was reading',
       () async {
-        final repo = FakeCameraPermissionRepository(
-          status: PermissionOutcome.permanentlyDenied,
-          fails: true,
-        );
-        final cubit = buildCubit(cameraPermissionRepo: repo);
+        final player = FakeFixedLinePlayer()..playToEndGate = Completer<void>();
+        final cubit = buildCubit(linePlayer: player);
         await cubit.load();
 
-        await cubit.openCameraSettings();
-
-        expect(repo.openSettingsCount, 1);
-      },
-    );
-  });
-
-  group('notification permission status (F11-T09)', () {
-    test('load() reflects a denied notification permission', () async {
-      final cubit = buildCubit(
-        notificationPermissionRepo: FakeNotificationPermissionRepository(
-          status: PermissionOutcome.denied,
-        ),
-      );
-
-      await cubit.load();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(
-          notificationPermission: PermissionOutcome.denied,
-        ),
-      );
-    });
-
-    test(
-      'load() reflects a permanently-denied notification permission',
-      () async {
-        final cubit = buildCubit(
-          notificationPermissionRepo: FakeNotificationPermissionRepository(
-            status: PermissionOutcome.permanentlyDenied,
-          ),
-        );
-
-        await cubit.load();
+        final refreshed = cubit.refreshNotifications();
+        final played = cubit.previewVoice(NarratorVoice.male);
+        await refreshed;
 
         expect(
-          cubit.state,
-          readyDefaults.copyWith(
-            notificationPermission: PermissionOutcome.permanentlyDenied,
-          ),
+          (cubit.state as SettingsReady).previewingVoice,
+          NarratorVoice.male,
         );
+        player.playToEndGate!.complete();
+        await played;
       },
     );
 
-    test('load() falls back to denied when the read fails', () async {
-      final cubit = buildCubit(
-        notificationPermissionRepo: FakeNotificationPermissionRepository(
-          fails: true,
-        ),
-      );
-
-      await cubit.load();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(
-          notificationPermission: PermissionOutcome.denied,
-        ),
-      );
-    });
-
-    test(
-      'refreshNotificationPermission() updates only notificationPermission',
-      () async {
-        final repo = FakeNotificationPermissionRepository(
-          status: PermissionOutcome.denied,
-        );
-        final cubit = buildCubit(notificationPermissionRepo: repo);
-        await cubit.load();
-
-        repo.status = PermissionOutcome.granted;
-        await cubit.refreshNotificationPermission();
-
-        expect(
-          cubit.state,
-          readyDefaults.copyWith(
-            notificationPermission: PermissionOutcome.granted,
-          ),
-        );
-      },
-    );
-
-    test('refreshNotificationPermission() before load() is a no-op', () async {
+    test('a refresh before load() is a no-op', () async {
       final cubit = buildCubit();
 
-      await cubit.refreshNotificationPermission();
+      await cubit.refreshNotifications();
 
       expect(cubit.state, const SettingsLoading());
     });
 
-    test('refreshNotificationPermission() falls back to denied, same as '
-        'load(), when the re-check fails after a successful load()', () async {
-      final repo = FakeNotificationPermissionRepository();
+    test('opening the phone settings survives a failure', () async {
+      final repo = FakeNotificationPermissionRepository(
+        status: PermissionOutcome.permanentlyDenied,
+        fails: true,
+      );
       final cubit = buildCubit(notificationPermissionRepo: repo);
       await cubit.load();
-      expect(cubit.state, readyDefaults);
 
-      repo.fails = true;
-      await cubit.refreshNotificationPermission();
+      await cubit.openNotificationSettings();
 
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(
-          notificationPermission: PermissionOutcome.denied,
-        ),
-      );
-    });
-
-    test(
-      'openNotificationSettings() calls through to the repository',
-      () async {
-        final repo = FakeNotificationPermissionRepository(
-          status: PermissionOutcome.permanentlyDenied,
-        );
-        final cubit = buildCubit(notificationPermissionRepo: repo);
-        await cubit.load();
-
-        await cubit.openNotificationSettings();
-
-        expect(repo.openSettingsCount, 1);
-      },
-    );
-
-    test(
-      'openNotificationSettings() does not throw when the repository fails',
-      () async {
-        final repo = FakeNotificationPermissionRepository(
-          status: PermissionOutcome.permanentlyDenied,
-          fails: true,
-        );
-        final cubit = buildCubit(notificationPermissionRepo: repo);
-        await cubit.load();
-
-        await cubit.openNotificationSettings();
-
-        expect(repo.openSettingsCount, 1);
-      },
-    );
-  });
-
-  group('delete all documents (F11-T11)', () {
-    test('deleteAllDocuments() calls through to the repository', () async {
-      final repo = FakePapersRepository();
-      final cubit = buildCubit(papersRepository: repo);
-      await cubit.load();
-
-      final ok = await cubit.deleteAllDocuments();
-
-      expect(ok, isTrue);
-      expect(repo.deleteAllCalled, isTrue);
-    });
-
-    test('deleteAllDocuments() answers false on failure', () async {
-      final repo = FakePapersRepository()
-        ..deleteAllOutcome = const Err(LocalDatabaseFailure());
-      final cubit = buildCubit(papersRepository: repo);
-      await cubit.load();
-
-      final ok = await cubit.deleteAllDocuments();
-
-      expect(ok, isFalse);
-    });
-
-    test('deleteAllDocuments() before load() is a no-op', () async {
-      final repo = FakePapersRepository();
-      final cubit = buildCubit(papersRepository: repo);
-
-      final ok = await cubit.deleteAllDocuments();
-
-      expect(ok, isFalse);
-      expect(repo.deleteAllCalled, isFalse);
-    });
-  });
-
-  group('delete all reminders (F11-T11)', () {
-    test('deleteAllReminders() calls through and reconciles', () async {
-      final repo = FakeRemindersRepository();
-      final scheduler = FakeReminderScheduler();
-      final cubit = buildCubit(
-        remindersRepository: repo,
-        reminderScheduler: scheduler,
-      );
-      await cubit.load();
-
-      final ok = await cubit.deleteAllReminders();
-
-      expect(ok, isTrue);
-      expect(repo.deleteAllCalled, isTrue);
-      expect(scheduler.reconcileCount, 1);
-    });
-
-    test('deleteAllReminders() answers false on failure', () async {
-      final repo = FakeRemindersRepository()
-        ..deleteAllOutcome = const Err(LocalDatabaseFailure());
-      final cubit = buildCubit(remindersRepository: repo);
-      await cubit.load();
-
-      final ok = await cubit.deleteAllReminders();
-
-      expect(ok, isFalse);
-    });
-
-    test('deleteAllReminders() before load() is a no-op', () async {
-      final repo = FakeRemindersRepository();
-      final cubit = buildCubit(remindersRepository: repo);
-
-      final ok = await cubit.deleteAllReminders();
-
-      expect(ok, isFalse);
-      expect(repo.deleteAllCalled, isFalse);
+      expect(repo.openSettingsCount, 1);
     });
   });
 
@@ -553,29 +298,6 @@ void main() {
   });
 
   group('about section (F11-T12)', () {
-    test('load() reflects nothing cached yet as a null dailyUsage', () async {
-      final cubit = buildCubit();
-
-      await cubit.load();
-
-      expect(cubit.state, readyDefaults);
-      expect((cubit.state as SettingsReady).dailyUsage, isNull);
-    });
-
-    test('load() reflects today\'s cached quota', () async {
-      final usage = FakeUsageRepository(
-        seed: usageWith(limit: 3, remaining: 2),
-      );
-      final cubit = buildCubit(usageRepository: usage);
-
-      await cubit.load();
-
-      expect(
-        (cubit.state as SettingsReady).dailyUsage,
-        usageWith(limit: 3, remaining: 2),
-      );
-    });
-
     test('load() reads the platform version', () async {
       final cubit = buildCubit(appVersion: '2.3.1');
 

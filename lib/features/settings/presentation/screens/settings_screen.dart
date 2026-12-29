@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -5,26 +7,23 @@ import '../../../../core/accessibility/text_size.dart';
 import '../../../../core/accessibility/text_size_cubit.dart';
 import '../../../../core/audio/reading_speed.dart';
 import '../../../../core/audio/reading_speed_cubit.dart';
-import '../../../../core/documents/document_category.dart';
-import '../../../../core/documents/document_category_style.dart';
 import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/legal/legal_links.dart';
 import '../../../../core/legal/presentation/legal_links_cubit.dart';
 import '../../../../core/legal/presentation/legal_links_state.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/app_strings.dart';
-import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/usage/daily_usage.dart';
 import '../../../../core/widgets/destructive_confirm_sheet.dart';
 import '../../../../core/widgets/settings_section.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../voice/domain/entities/narrator_voice.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
+import '../widgets/notifications_off_row.dart';
 import '../widgets/voice_and_speed_section.dart';
 
 // From `Waraqti.dc.html` → `isSettings`. The 64px top already accounts for
@@ -35,32 +34,9 @@ const double _pageSide = 20;
 const double _pageBottom = 108;
 const double _headerGapBelow = 20;
 
-/// The «فتح إعدادات الكاميرا» row (F11-T08).
-const Key settingsOpenCameraSettingsButtonKey = Key(
-  'settings-open-camera-settings-button',
-);
-
-/// The «فتح إعدادات الإشعارات» row (F11-T09).
-const Key settingsOpenNotificationSettingsButtonKey = Key(
-  'settings-open-notification-settings-button',
-);
-
-/// The delete-all rows (F11-T11).
-const Key settingsDeleteAllDocumentsButtonKey = Key(
-  'settings-delete-all-documents-button',
-);
-const Key settingsDeleteAllAppDataButtonKey = Key(
-  'settings-delete-all-app-data-button',
-);
-const Key settingsDeleteAllRemindersButtonKey = Key(
-  'settings-delete-all-reminders-button',
-);
-
 /// The «الإعدادات» tab (F11-T01 onward).
 ///
-/// The heading is a scaffold; the body below it grows one [SettingsSection]
-/// per task, in the design's own order — nothing is drawn ahead of the task
-/// that owns it. [SettingsCubit] backs every section from F11-T02 on.
+/// What it holds, and what was taken off it, is F49's.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({this.onOpenPrivacyPolicy, super.key});
 
@@ -99,11 +75,12 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: _headerGapBelow),
-              const _DisplaySection(),
-              const _PrivacySection(),
+              const _NotificationsOffSection(),
               const _AudioSection(),
-              const _PermissionsSection(),
+              const _DisplaySection(),
               _AboutSection(onOpenPrivacyPolicy: onOpenPrivacyPolicy),
+              const _DeleteSection(),
+              const _VersionLine(),
             ],
           ),
         ),
@@ -113,8 +90,7 @@ class SettingsScreen extends StatelessWidget {
 }
 
 /// The loading silhouette for a [SettingsSection] backed by [SettingsCubit]
-/// — «الخصوصية», «الصوت والقراءة», and «الأذونات والتنبيهات» all show one of
-/// these while [SettingsState] is [SettingsLoading], instead of vanishing
+/// — «الصوت والقراءة» shows one of these while [SettingsState] is [SettingsLoading], instead of vanishing
 /// outright and popping into place once the reads settle (the settings
 /// screen's perceived-hang bug: this replaces what used to be a bare
 /// `SizedBox.shrink()`).
@@ -219,11 +195,11 @@ const double _rowGap = 12;
 const double _rowIconSize = 20;
 const double _rowLabelFontSize = 15;
 
-/// «العرض» — the text-size setting (F11-T05).
+/// «الشكل» — the text-size setting (F11-T05).
 ///
 /// Reads the app-scoped [TextSizeCubit] directly rather than routing through
-/// [SettingsCubit]: like locale, the text size is an app-wide concern that
-/// feeds [MediaQuery.textScaler] at the root, not a settings-screen-only flag.
+/// [SettingsCubit]: the text size is an app-wide concern that feeds
+/// [MediaQuery.textScaler] at the root, not a settings-screen-only flag.
 class _DisplaySection extends StatelessWidget {
   const _DisplaySection();
 
@@ -264,15 +240,20 @@ void _showTextSizePicker(BuildContext context, TextSize current) {
 
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * _sheetMaxHeightShare,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
     ),
     backgroundColor: AppColors.of(context).card,
-    builder: (_) => _TextSizeSheet(
+    builder: (sheetContext) => _TextSizeSheet(
       current: current,
       onSelected: (size) {
         textSizeCubit.setTextSize(size);
-        Navigator.of(context).pop();
+        Navigator.of(sheetContext).pop();
       },
     ),
   );
@@ -418,68 +399,23 @@ class _TextSizeOption extends StatelessWidget {
   }
 }
 
-/// «الخصوصية» — the delete-all-documents / delete-all-app-data rows
-/// (F11-T11).
-class _PrivacySection extends StatelessWidget {
-  const _PrivacySection();
+class _DeleteSection extends StatelessWidget {
+  const _DeleteSection();
 
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
 
-    return BlocBuilder<SettingsCubit, SettingsState>(
-      builder: (context, state) => switch (state) {
-        // The two delete-all rows (F11-T11) — two rows.
-        SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 2),
-        SettingsReady() => SettingsSection(
-          title: strings.settingsPrivacySection,
-          rows: [
-            SettingsActionRow(
-              key: settingsDeleteAllDocumentsButtonKey,
-              glyph: StrokeGlyph.trash,
-              label: strings.settingsDeleteAllDocumentsLabel,
-              destructive: true,
-              onTap: () => _deleteAllDocuments(context, strings),
-            ),
-            SettingsActionRow(
-              key: settingsDeleteAllAppDataButtonKey,
-              glyph: StrokeGlyph.trash,
-              label: strings.settingsDeleteAllAppDataLabel,
-              destructive: true,
-              onTap: () => _deleteAllAppData(context, strings),
-            ),
-          ],
+    return SettingsSection(
+      rows: [
+        SettingsActionRow(
+          glyph: StrokeGlyph.trash,
+          label: strings.settingsDeleteAllAppDataLabel,
+          destructive: true,
+          onTap: () => _deleteAllAppData(context, strings),
         ),
-      },
+      ],
     );
-  }
-
-  /// «حذف كل المستندات» (F11-T11).
-  Future<void> _deleteAllDocuments(
-    BuildContext context,
-    AppStrings strings,
-  ) async {
-    final confirmed = await showDestructiveConfirmSheet(
-      context,
-      title: strings.settingsDeleteAllDocumentsConfirmTitle,
-      message: strings.settingsDeleteAllDocumentsConfirmMessage,
-      confirmLabel: strings.settingsDeleteAllConfirmAction,
-      cancelLabel: strings.actionCancel,
-    );
-    if (!confirmed || !context.mounted) return;
-    final ok = await context.read<SettingsCubit>().deleteAllDocuments();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? strings.settingsDeleteAllDocumentsSuccess
-                : strings.settingsDeleteAllDocumentsError,
-          ),
-        ),
-      );
   }
 
   /// «حذف كل بيانات التطبيق» (F11-T11).
@@ -519,17 +455,15 @@ class _PrivacySection extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Shared option-sheet layout
+// Option-sheet layout
 // ---------------------------------------------------------------------------
 
-/// Sheet layout constants, matching the design's pattern for option sheets —
-/// shared by every picker sheet on this screen (text size, supported
-/// document types).
 const double _sheetRadius = 20;
 const double _sheetPaddingH = 20;
 const double _sheetPaddingTop = 24;
 const double _sheetPaddingBottom = 32;
 const double _sheetTitleGap = 16;
+const double _sheetMaxHeightShare = 0.88;
 const double _optionGap = 12;
 const double _optionPaddingH = 16;
 const double _optionPaddingV = 14;
@@ -597,35 +531,26 @@ class _AudioSection extends StatelessWidget {
   }
 }
 
-/// «الأذونات والتنبيهات» — the camera and notification permission rows
-/// (F11-T08, F11-T09) and the delete-all-reminders row (F11-T11).
-///
-/// Stateful only for the [AppLifecycleListener]: opening the OS settings app
-/// backgrounds this app, so only a re-check on resume notices what the user
-/// changed there ([SettingsCubit.refreshCameraPermission],
-/// [SettingsCubit.refreshNotificationPermission]).
-class _PermissionsSection extends StatefulWidget {
-  const _PermissionsSection();
+class _NotificationsOffSection extends StatefulWidget {
+  const _NotificationsOffSection();
 
   @override
-  State<_PermissionsSection> createState() => _PermissionsSectionState();
+  State<_NotificationsOffSection> createState() =>
+      _NotificationsOffSectionState();
 }
 
-class _PermissionsSectionState extends State<_PermissionsSection> {
+class _NotificationsOffSectionState extends State<_NotificationsOffSection> {
   late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
-    _lifecycleListener = AppLifecycleListener(onResume: _onResume);
+    _checkNotifications();
+    _lifecycleListener = AppLifecycleListener(onResume: _checkNotifications);
   }
 
-  void _onResume() {
-    if (!mounted) return;
-    final cubit = context.read<SettingsCubit>();
-    cubit.refreshCameraPermission();
-    cubit.refreshNotificationPermission();
-  }
+  void _checkNotifications() =>
+      unawaited(context.read<SettingsCubit>().refreshNotifications());
 
   @override
   void dispose() {
@@ -635,107 +560,17 @@ class _PermissionsSectionState extends State<_PermissionsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
-    final colors = AppColors.of(context);
-
-    return BlocBuilder<SettingsCubit, SettingsState>(
-      builder: (context, state) => switch (state) {
-        // Camera status, open-camera link, notification status,
-        // open-notification link, delete-all-reminders — five rows.
-        SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 5),
-        SettingsReady(:final cameraPermission, :final notificationPermission) =>
-          SettingsSection(
-            title: strings.settingsPermissionsSection,
-            rows: [
-              SettingsStatusRow(
-                glyph: StrokeGlyph.camera,
-                label: strings.settingsCameraPermissionLabel,
-                statusLabel: _permissionStatusLabel(cameraPermission, strings),
-                statusBackground: _permissionStatusBackground(
-                  cameraPermission,
-                  colors,
-                ),
-                statusForeground: _permissionStatusForeground(
-                  cameraPermission,
-                  colors,
-                ),
-              ),
-              SettingsLinkRow(
-                key: settingsOpenCameraSettingsButtonKey,
-                label: strings.settingsOpenCameraSettingsLabel,
-                onTap: () => context.read<SettingsCubit>().openCameraSettings(),
-              ),
-              SettingsStatusRow(
-                glyph: StrokeGlyph.navReminders,
-                label: strings.settingsNotificationPermissionLabel,
-                statusLabel: _permissionStatusLabel(
-                  notificationPermission,
-                  strings,
-                ),
-                statusBackground: _permissionStatusBackground(
-                  notificationPermission,
-                  colors,
-                ),
-                statusForeground: _permissionStatusForeground(
-                  notificationPermission,
-                  colors,
-                ),
-              ),
-              SettingsLinkRow(
-                key: settingsOpenNotificationSettingsButtonKey,
-                label: strings.settingsOpenNotificationSettingsLabel,
-                onTap: () =>
-                    context.read<SettingsCubit>().openNotificationSettings(),
-              ),
-              SettingsActionRow(
-                key: settingsDeleteAllRemindersButtonKey,
-                glyph: StrokeGlyph.trash,
-                label: strings.settingsDeleteAllRemindersLabel,
-                destructive: true,
-                onTap: () => _deleteAllReminders(context, strings),
-              ),
-            ],
-          ),
-      },
+    return BlocSelector<SettingsCubit, SettingsState, bool>(
+      selector: (state) => state is SettingsReady && state.notificationsAreOff,
+      builder: (context, notificationsAreOff) => notificationsAreOff
+          ? NotificationsOffRow(
+              onTap: context.read<SettingsCubit>().openNotificationSettings,
+            )
+          : const SizedBox.shrink(),
     );
-  }
-
-  /// «حذف كل التذكيرات» (F11-T11).
-  Future<void> _deleteAllReminders(
-    BuildContext context,
-    AppStrings strings,
-  ) async {
-    final confirmed = await showDestructiveConfirmSheet(
-      context,
-      title: strings.settingsDeleteAllRemindersConfirmTitle,
-      message: strings.settingsDeleteAllRemindersConfirmMessage,
-      confirmLabel: strings.settingsDeleteAllConfirmAction,
-      cancelLabel: strings.actionCancel,
-    );
-    if (!confirmed || !context.mounted) return;
-    final ok = await context.read<SettingsCubit>().deleteAllReminders();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? strings.settingsDeleteAllRemindersSuccess
-                : strings.settingsDeleteAllRemindersError,
-          ),
-        ),
-      );
   }
 }
 
-/// «عن التطبيق» — the privacy-policy, terms, support and
-/// supported-document-types rows, the usage-limit pill, and the version line
-/// (F11-T12; the terms and support rows are F27-T20's).
-///
-/// The version line sits under the card rather than inside it, as its own
-/// centered caption — the design draws it outside the card's white
-/// background, unlike every row above it.
 class _AboutSection extends StatelessWidget {
   const _AboutSection({this.onOpenPrivacyPolicy});
 
@@ -744,7 +579,6 @@ class _AboutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final colors = AppColors.of(context);
 
     // F27-T20: the two rows below leave the app, and on a device with no
     // browser or no mail app nothing happens at all. The listener is what
@@ -769,221 +603,50 @@ class _AboutSection extends StatelessWidget {
             ),
           );
       },
-      child: BlocBuilder<SettingsCubit, SettingsState>(
-        builder: (context, state) => switch (state) {
-          // Privacy policy, terms, support, supported types, usage limit —
-          // five rows (F27-T20 added the middle two).
-          SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 5),
-          SettingsReady(:final dailyUsage, :final appVersion) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SettingsSection(
-                title: strings.settingsAboutSection,
-                rows: [
-                  SettingsNavRow(
-                    label: strings.settingsPrivacyPolicyLabel,
-                    onTap: onOpenPrivacyPolicy,
-                  ),
-                  SettingsNavRow(
-                    label: strings.settingsTermsOfUseLabel,
-                    onTap: () => context.read<LegalLinksCubit>().open(
-                      LegalLink.termsOfUse,
-                    ),
-                  ),
-                  SettingsNavRow(
-                    label: strings.settingsSupportLabel,
-                    onTap: () =>
-                        context.read<LegalLinksCubit>().open(LegalLink.support),
-                  ),
-                  SettingsNavRow(
-                    label: strings.settingsSupportedDocumentTypesLabel,
-                    onTap: () => _showSupportedDocumentTypesSheet(context),
-                  ),
-                  SettingsStatusRow(
-                    label: strings.settingsUsageLimitLabel,
-                    statusLabel: _usageLimitValue(dailyUsage, strings),
-                    statusBackground: colors.surfaceNeutral,
-                    statusForeground: colors.iconInfo,
-                  ),
-                ],
-              ),
-              Padding(
-                // `SettingsSection` already added its own `_cardGapBelow` gap
-                // above this line — the design draws the version line tighter
-                // to the card than that, but reusing the section's shared
-                // spacing (rather than fighting it with negative padding) keeps
-                // the screen's vertical rhythm consistent with every section
-                // above it.
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  strings.settingsVersionLabel(appVersion),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: AppTypography.semiBold,
-                    color: colors.textMuted,
-                  ),
-                ),
-              ),
-            ],
+      child: SettingsSection(
+        title: strings.settingsAboutSection,
+        rows: [
+          SettingsNavRow(
+            label: strings.settingsSupportLabel,
+            onTap: () =>
+                context.read<LegalLinksCubit>().open(LegalLink.support),
           ),
-        },
+          SettingsNavRow(
+            label: strings.settingsPrivacyPolicyLabel,
+            onTap: onOpenPrivacyPolicy,
+          ),
+          SettingsNavRow(
+            label: strings.settingsTermsOfUseLabel,
+            onTap: () =>
+                context.read<LegalLinksCubit>().open(LegalLink.termsOfUse),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The «حدود الاستخدام» pill text, or [AppStrings.settingsUsageLimitUnavailable]
-/// when nothing has been cached yet (no silent blank pill, CLAUDE.md §A3).
-String _usageLimitValue(DailyUsage? usage, AppStrings strings) =>
-    switch (usage) {
-      null => strings.settingsUsageLimitUnavailable,
-      DailyUsage(:final usedCount, :final dailyLimit) =>
-        strings.settingsUsageLimitValue(usedCount, dailyLimit),
-    };
-
-// ---------------------------------------------------------------------------
-// Supported document types sheet (F11-T12)
-// ---------------------------------------------------------------------------
-
-const double _typeSheetIconBox = 40;
-const double _typeSheetGap = 12;
-const double _typeSheetRowGap = 14;
-
-void _showSupportedDocumentTypesSheet(BuildContext context) {
-  showModalBottomSheet<void>(
-    context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
-    ),
-    backgroundColor: AppColors.of(context).card,
-    builder: (_) => const _SupportedDocumentTypesSheet(),
-  );
-}
-
-/// Read-only — every [DocumentCategory] the app recognises, with the same
-/// icon/label pairing `DocumentListItem` and the category picker already use
-/// elsewhere, so a paper's category always looks the same wherever it shows.
-class _SupportedDocumentTypesSheet extends StatelessWidget {
-  const _SupportedDocumentTypesSheet();
+class _VersionLine extends StatelessWidget {
+  const _VersionLine();
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final strings = context.strings;
-
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          _sheetPaddingH,
-          _sheetPaddingTop,
-          _sheetPaddingH,
-          _sheetPaddingBottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                strings.settingsSupportedDocumentTypesLabel,
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: AppTypography.bold,
-                  color: colors.ink,
-                ),
+    return BlocSelector<SettingsCubit, SettingsState, String?>(
+      selector: (state) => state is SettingsReady ? state.appVersion : null,
+      builder: (context, appVersion) => appVersion == null
+          ? const SizedBox.shrink()
+          : Text(
+              context.strings.settingsVersionLabel(appVersion),
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                fontSize: 12.5,
+                fontWeight: AppTypography.semiBold,
+                color: AppColors.of(context).textMuted,
               ),
             ),
-            const SizedBox(height: _sheetTitleGap),
-            for (final (index, category)
-                in DocumentCategory.values.indexed) ...[
-              if (index > 0) const SizedBox(height: _typeSheetRowGap),
-              _DocumentTypeRow(category: category),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
-
-class _DocumentTypeRow extends StatelessWidget {
-  const _DocumentTypeRow({required this.category});
-
-  final DocumentCategory category;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.strings;
-    final style = DocumentCategoryStyle.of(context, category);
-
-    return Row(
-      children: [
-        Container(
-          width: _typeSheetIconBox,
-          height: _typeSheetIconBox,
-          decoration: BoxDecoration(
-            color: style.tint,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-          ),
-          child: Center(
-            child: StrokeIcon(style.glyph, color: style.foreground),
-          ),
-        ),
-        const SizedBox(width: _typeSheetGap),
-        Expanded(
-          child: Text(
-            _documentCategoryLabel(strings, category),
-            style: AppTypography.bodyMedium.copyWith(
-              fontWeight: AppTypography.semiBold,
-              color: AppColors.of(context).ink,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-String _documentCategoryLabel(AppStrings s, DocumentCategory category) =>
-    switch (category) {
-      DocumentCategory.appointment => s.documentCategoryAppointment,
-      DocumentCategory.invoice => s.documentCategoryInvoice,
-      DocumentCategory.government => s.documentCategoryGovernment,
-      DocumentCategory.education => s.documentCategoryEducation,
-      DocumentCategory.other => s.documentCategoryOther,
-    };
-
-/// The pill's text for [outcome] — always paired with a color, never color
-/// alone (CLAUDE.md).
-String _permissionStatusLabel(PermissionOutcome outcome, AppStrings strings) =>
-    switch (outcome) {
-      PermissionOutcome.granted => strings.settingsPermissionGranted,
-      PermissionOutcome.denied => strings.settingsPermissionDenied,
-      PermissionOutcome.permanentlyDenied => strings.settingsPermissionBlocked,
-    };
-
-/// The pill's background for [outcome] — the same success/warning/error
-/// triad `ReminderStatusPill` uses.
-Color _permissionStatusBackground(
-  PermissionOutcome outcome,
-  AppColors colors,
-) => switch (outcome) {
-  PermissionOutcome.granted => colors.successTint,
-  PermissionOutcome.denied => colors.warningTint,
-  PermissionOutcome.permanentlyDenied => colors.errorTint,
-};
-
-/// The pill's text color for [outcome], matching [_permissionStatusBackground].
-Color _permissionStatusForeground(
-  PermissionOutcome outcome,
-  AppColors colors,
-) => switch (outcome) {
-  PermissionOutcome.granted => colors.successInk,
-  PermissionOutcome.denied => colors.warningInk,
-  PermissionOutcome.permanentlyDenied => colors.error,
-};
 
 Future<void> _previewVoice(BuildContext context, NarratorVoice voice) async {
   final played = await context.read<SettingsCubit>().previewVoice(voice);

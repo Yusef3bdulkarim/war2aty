@@ -90,7 +90,6 @@ import '../../core/usage/remote_usage_repository.dart';
 import '../../core/usage/stub_usage_repository.dart';
 import '../../core/usage/usage_remote_data_source.dart';
 import '../../core/usage/usage_repository.dart';
-import '../../core/usage/usecases/get_daily_usage.dart';
 import '../../core/usage/usecases/sync_daily_usage.dart';
 import '../../core/usage/usecases/watch_daily_usage.dart';
 import '../../core/voice/drift_narrator_voice_store.dart';
@@ -528,9 +527,6 @@ Future<Result<void, AppFailure>> _openRecoveredPhoto() async {
 void _registerHome() {
   getIt
     ..registerFactory<WatchDailyUsage>(() => WatchDailyUsage(getIt()))
-    // Settings' «حدود الاستخدام» row (F11-T12) — a one-shot snapshot rather
-    // than `WatchDailyUsage`'s live stream, registered next to it.
-    ..registerFactory<GetDailyUsage>(() => GetDailyUsage(getIt()))
     ..registerFactory<SyncDailyUsage>(() => SyncDailyUsage(getIt()))
     ..registerFactory<HomeCubit>(
       () => HomeCubit(watchDailyUsage: getIt(), watchPapers: getIt()),
@@ -935,18 +931,6 @@ void _registerLegal() {
 }
 
 void _registerSettings() {
-  // F11-T08. Reuses `GetCameraPermission`/`OpenPermissionSettings`
-  // `_registerCapture` already registered — Settings reads and re-opens the
-  // same camera permission the capture flow gates itself on.
-  // F11-T09. Reuses `GetNotificationPermission`/`OpenNotificationPermissionSettings`
-  // `_registerReminders` already registered — same reasoning, for
-  // notifications.
-  // F11-T11. `AppSettingsRepository`/`DeleteAllAppData` are new here;
-  // `DeleteAllPapers`/`DeleteAllReminders` reuse what `_registerPapers`
-  // and `_registerReminders` already registered.
-  // F11-T12. Reuses `GetDailyUsage` `_registerLaunch` already registered
-  // (next to `WatchDailyUsage`). `GetAppVersion` is new here, over the same
-  // `AppEnvironment` singleton `_registerCore` registered.
   getIt
     ..registerLazySingleton<AppSettingsRepository>(
       () => DriftAppSettingsRepository(getIt()),
@@ -960,13 +944,8 @@ void _registerSettings() {
         getNarratorVoice: getIt(),
         setNarratorVoice: getIt(),
         speakFixedLine: getIt(),
-        getCameraPermission: getIt(),
-        openPermissionSettings: getIt(),
         getNotificationPermission: getIt(),
         openNotificationSettings: getIt(),
-        deleteAllPapers: getIt(),
-        deleteAllReminders: getIt(),
-        getDailyUsage: getIt(),
         getAppVersion: getIt(),
         deleteAllAppData: getIt(),
       ),

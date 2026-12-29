@@ -1,6 +1,6 @@
 # F49 · A shorter Settings page
 
-- **Status:** in progress.
+- **Status:** built, 4 of 4. Not seen on the owner's phone yet, not merged.
 - **Branch:** `feature/settings-trim`, cut from `develop` (d91406f).
 - **Asked by the owner:** 2026-12-28. The drawing was shown and agreed on 2026-12-29: https://claude.ai/artifact/3ws2DdktRiTsUrnwuCXHn4
 
@@ -18,6 +18,13 @@ From 19 rows in 7 sections to 8 rows: the two voices and the reading speed, the 
 - [x] **T01** Arabic for everyone: no language setting, and a saved English choice is ignored.
 - [x] **T02** High contrast is removed: the row, the palette, the theme and the stored choice.
 - [x] **T03** Reminder notifications never show the note.
-- [ ] **T04** The page as drawn: the sections, the notifications row, the delete card, and sheets that open over the bottom bar.
+- [x] **T04** The page as drawn: the sections, the notifications row, the delete card, and sheets that open over the bottom bar.
 
 ## Notes
+
+- **T01.** `EnStrings` stays in the code, reached only by the tests that check the left-to-right layout. No phone can open it any more. A saved `locale` row on an old phone is read by nothing.
+- **T03.** The notification now has a title only, so the body left the port too. The launch reconcile schedules every pending notification again under the same id, so one scheduled earlier with its note is replaced the first time the new version opens.
+- **T04, when the row shows.** Whenever the permission is known and is not "allowed". Before Android 13 a phone reports a blocked permission as plain "denied", the same word Android 13 and later use for "never asked", so the two cannot be told apart. On Android 13 and later the row therefore also shows to someone who has not made a reminder yet; it is still true, since nothing would reach them. If the permission cannot be read, nothing is claimed.
+- **T04, trap.** The settings are read when the app starts, long before the page is opened. A permission given in between (from the reminder form) would have left a false «مقفولة», so the page asks again when it is first built and each time the app comes back.
+- **T04, the sheets.** They opened inside the tab, under the bottom bar. With the largest text on a small phone the delete confirmation was cut off and «إلغاء» could not be reached. Both sheets now open over the bar and scroll. The confirmation is the shared one, so deleting a single paper gets the same fix.
+- **Published privacy policy.** Its deletion list names «حذف كل المستندات» and «حذف كل التذكيرات», in Arabic and in English. Both buttons are gone in this version, so the page has to change on the day 1.1.0 goes out (F44), not before: 1.0.x still has them.

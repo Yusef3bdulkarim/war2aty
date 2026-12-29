@@ -141,13 +141,13 @@ enum StrokeGlyph {
   /// A paper airplane — «السماح بإرسال النص للتحليل» in Settings (F11-T02).
   send,
 
-  /// A globe — the language switch in Settings (F11-T04).
+  /// A globe.
   globe,
 
   /// A large "A" beside a smaller one — the text-size setting (F11-T05).
   textSize,
 
-  /// A circle, half solid — «تباين عالي» in Settings (F11-T06).
+  /// A circle, half solid.
   contrast,
 
   /// A speaker with sound waves.
@@ -157,8 +157,7 @@ enum StrokeGlyph {
 
   stop,
 
-  /// A padlock — «إخفاء التفاصيل الحساسة من شاشة القفل» in Settings
-  /// (F11-T10).
+  /// A padlock.
   lock,
 
   /// A waste bin — the settings' delete-all rows (F11-T11), e.g. «حذف كل

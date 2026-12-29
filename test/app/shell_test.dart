@@ -34,7 +34,6 @@ import 'package:war2aty/core/permissions/usecases/open_notification_permission_s
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
-import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/set_narrator_voice.dart';
@@ -151,9 +150,6 @@ void main() {
       })
       ..registerFactory<SettingsCubit>(() {
         final voiceStore = FakeNarratorVoiceStore();
-        final cameraPermissions = FakeCameraPermissionRepository(
-          status: PermissionOutcome.denied,
-        );
         final notificationPermissions = FakeNotificationPermissionRepository(
           status: PermissionOutcome.denied,
         );
@@ -165,25 +161,17 @@ void main() {
           getNarratorVoice: GetNarratorVoice(voiceStore),
           setNarratorVoice: SetNarratorVoice(voiceStore),
           speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
-          getCameraPermission: GetCameraPermission(cameraPermissions),
-          openPermissionSettings: OpenPermissionSettings(cameraPermissions),
           getNotificationPermission: GetNotificationPermission(
             notificationPermissions,
           ),
           openNotificationSettings: OpenNotificationPermissionSettings(
             notificationPermissions,
           ),
-          deleteAllPapers: DeleteAllPapers(papersRepository),
-          deleteAllReminders: DeleteAllReminders(
-            remindersRepository,
-            reminderScheduler,
-          ),
           deleteAllAppData: DeleteAllAppData(
             DeleteAllPapers(papersRepository),
             DeleteAllReminders(remindersRepository, reminderScheduler),
             settingsRepository,
           ),
-          getDailyUsage: GetDailyUsage(usage),
           getAppVersion: GetAppVersion(AppEnvironment.dev(isAndroid: false)),
         );
       })
@@ -432,6 +420,77 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  group('a settings sheet on a small phone at the largest text', () {
+    const ar = ArStrings();
+
+    Future<double> openAndFindBottomOf(
+      WidgetTester tester, {
+      required String row,
+      required String lastThingInTheSheet,
+    }) async {
+      await loadAppFont(tester);
+      setAuditSurface(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpShell(tester);
+      await tester.tap(find.text(ar.navSettings).last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(row));
+      await tester.pumpAndSettle();
+      final centre = tester.getCenter(find.text(row));
+      if (centre.dy > 520) {
+        await tester.drag(
+          find.byType(SingleChildScrollView).first,
+          Offset(0, 300 - centre.dy),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      final last = find.text(lastThingInTheSheet).last;
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      return tester.getBottomLeft(last).dy;
+    }
+
+    testWidgets('shows the way out of deleting everything', (tester) async {
+      final bottom = await openAndFindBottomOf(
+        tester,
+        row: ar.settingsDeleteAllAppDataLabel,
+        lastThingInTheSheet: ar.actionCancel,
+      );
+
+      expect(bottom, lessThan(kAuditPhoneSize.height));
+    });
+
+    testWidgets('opens over the bottom bar', (tester) async {
+      await openAndFindBottomOf(
+        tester,
+        row: ar.settingsTextSizeLabel,
+        lastThingInTheSheet: ar.settingsTextSizeVeryLargeDescription,
+      );
+
+      expect(find.text(ar.navHome).hitTestable(), findsNothing);
+    });
+
+    testWidgets('a chosen text size closes it and keeps Settings open', (
+      tester,
+    ) async {
+      await openAndFindBottomOf(
+        tester,
+        row: ar.settingsTextSizeLabel,
+        lastThingInTheSheet: ar.settingsTextSizeVeryLargeDescription,
+      );
+
+      await tester.tap(find.text(ar.settingsTextSizeVeryLargeDescription));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ar.settingsTextSizeVeryLargeDescription), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    });
   });
 
   group('into capture', () {
