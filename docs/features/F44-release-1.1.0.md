@@ -87,9 +87,11 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 - [x] **T11** The migrations, on 2026-12-29 at 17:40 with the owner's yes: six files, the three old ones and the three of this feature.
   - `explain_enabled` is still off, `explain_daily_limit` is 4, and `daily_limit` and the cap are unchanged. Outsiders can run no function and cannot touch `owner_alerts`. The new schedule runs but calls nothing, because the project's address is not in the Vault yet.
   - A made-up paper sent the way 1.0.2 sends it was read (12.4 s, slow but near the 11.4 s seen the day before) and explained.
-- [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. And the project's address in the Vault, as `project_url`.
+- [x] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. And the project's address in the Vault, as `project_url`.
   - The values are in `supabase/.env`, the same ones staging was tested with. Send only these seven, never the whole file: the others there are not all production's.
   - Hold back `project_url` until T13 and T06's function are up. It is what starts the messages.
+  - Done on 2026-12-29 at 17:46 with the owner's yes: the seven are set, each with the same fingerprint as on staging. No function running on production reads any of them yet: `ocr-document` there reads `GEMINI_MODEL`, which was not touched. `project_url` is still to come.
+  - A made-up paper sent the way 1.0.2 sends it was read in 3.7 s and explained in 3.2 s.
 - [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
 - [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
 - [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
