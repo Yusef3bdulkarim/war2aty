@@ -48,10 +48,8 @@ void main() {
 
     expect(find.text(ar.settingsPrivacyPolicyLabel), findsOneWidget);
     expect(find.text(ar.privacyTitle), findsOneWidget);
-    expect(find.text(ar.privacyPointExtractText), findsOneWidget);
-    expect(find.text(ar.privacyPointTextOnly), findsOneWidget);
-    expect(find.text(ar.privacyPointImageOptIn), findsOneWidget);
-    expect(find.text(ar.privacyPointDeleteAnytime), findsOneWidget);
+    expect(find.text(ar.privacyPointSentOut), findsOneWidget);
+    expect(find.text(ar.privacyPointKeptOnPhone), findsOneWidget);
   });
 
   testWidgets('titles the page on the teal top bar (F26-T02)', (tester) async {
