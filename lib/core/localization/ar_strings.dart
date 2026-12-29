@@ -347,13 +347,6 @@ final class ArStrings implements AppStrings {
 
   // Notification privacy (F11-T10)
   @override
-  String get settingsNotificationPrivacyLabel =>
-      'إخفاء التفاصيل الحساسة من شاشة القفل';
-  @override
-  String get settingsNotificationPrivacyDescription =>
-      'هيظهر اسم التذكير بس، من غير ملاحظتك.';
-
-  @override
   String get settingsDeleteAllDocumentsLabel => 'حذف كل المستندات';
   @override
   String get settingsDeleteAllAppDataLabel => 'حذف كل بيانات التطبيق';

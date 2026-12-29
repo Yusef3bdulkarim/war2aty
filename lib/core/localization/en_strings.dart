@@ -359,13 +359,6 @@ final class EnStrings implements AppStrings {
 
   // Notification privacy (F11-T10)
   @override
-  String get settingsNotificationPrivacyLabel =>
-      'Hide sensitive details on the lock screen';
-  @override
-  String get settingsNotificationPrivacyDescription =>
-      "Only the reminder's name will show, not your note.";
-
-  @override
   String get settingsDeleteAllDocumentsLabel => 'Delete all documents';
   @override
   String get settingsDeleteAllAppDataLabel => 'Delete all app data';

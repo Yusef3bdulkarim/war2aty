@@ -6,10 +6,9 @@ import 'notification_id.dart';
 import 'reminder.dart';
 import 'reminder_alert.dart';
 import 'reminder_alert_status.dart';
-import 'reminder_notification_content.dart';
+import 'reminder_notification_title.dart';
 import 'reminder_scheduler.dart';
 import 'reminders_repository.dart';
-import 'usecases/get_hide_sensitive_notification_details.dart';
 
 /// [ReminderScheduler] driven by a [LocalNotificationsPort] (F09-T10).
 ///
@@ -24,15 +23,10 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
   const LocalNotificationsReminderScheduler(
     this._notifications,
     this._repository,
-    this._getHideSensitiveDetails,
   );
 
   final LocalNotificationsPort _notifications;
   final RemindersRepository _repository;
-
-  /// Reads the notification-privacy setting's current value (F09-T14),
-  /// defaulting on (hidden) until the user explicitly reveals it.
-  final GetHideSensitiveNotificationDetails _getHideSensitiveDetails;
 
   @override
   Future<Result<int, AppFailure>> reconcile() async {
@@ -79,24 +73,18 @@ final class LocalNotificationsReminderScheduler implements ReminderScheduler {
 
     if (due.isEmpty) return const Ok(0);
 
-    // Read once per reconcile, not once per alert — the setting cannot
-    // change mid-batch, and there is no reason to hit the database again
-    // for every alert in it.
-    final hideSensitiveDetails = await _getHideSensitiveDetails();
     var scheduledCount = 0;
     for (final (reminder, alert) in due) {
-      final content = reminderNotificationContent(
+      final title = reminderNotificationTitle(
         reminder,
         const ArStrings(),
         firesAt: alert.scheduledAt,
-        hideSensitiveDetails: hideSensitiveDetails,
       );
       try {
         await _notifications.schedule(
           id: notificationIdOf(alert.id),
           at: alert.scheduledAt,
-          title: content.title,
-          body: content.body,
+          title: title,
           // The reminder, not the alert: whichever of its alerts fired, a
           // tap opens the reminder (F25-T04).
           payload: reminder.id,

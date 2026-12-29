@@ -115,9 +115,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
       s.settingsNotificationPermissionLabel,
   'settingsOpenNotificationSettingsLabel': (s) =>
       s.settingsOpenNotificationSettingsLabel,
-  'settingsNotificationPrivacyLabel': (s) => s.settingsNotificationPrivacyLabel,
-  'settingsNotificationPrivacyDescription': (s) =>
-      s.settingsNotificationPrivacyDescription,
   'settingsDeleteAllDocumentsLabel': (s) => s.settingsDeleteAllDocumentsLabel,
   'settingsDeleteAllAppDataLabel': (s) => s.settingsDeleteAllAppDataLabel,
   'settingsDeleteAllRemindersLabel': (s) => s.settingsDeleteAllRemindersLabel,

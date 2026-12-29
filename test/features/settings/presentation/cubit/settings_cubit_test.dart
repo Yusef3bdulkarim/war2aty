@@ -9,8 +9,6 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
-import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
@@ -33,7 +31,6 @@ void main() {
     FakeFixedLinePlayer? linePlayer,
     FakeCameraPermissionRepository? cameraPermissionRepo,
     FakeNotificationPermissionRepository? notificationPermissionRepo,
-    FakeNotificationPrivacyStore? notificationPrivacyStore,
     FakePapersRepository? papersRepository,
     FakeRemindersRepository? remindersRepository,
     FakeReminderScheduler? reminderScheduler,
@@ -47,8 +44,6 @@ void main() {
         FakeCameraPermissionRepository(status: PermissionOutcome.granted);
     final notificationPermission =
         notificationPermissionRepo ?? FakeNotificationPermissionRepository();
-    final notificationPrivacy =
-        notificationPrivacyStore ?? FakeNotificationPrivacyStore();
     final papers = papersRepository ?? FakePapersRepository();
     final reminders = remindersRepository ?? FakeRemindersRepository();
     final scheduler = reminderScheduler ?? FakeReminderScheduler();
@@ -65,12 +60,6 @@ void main() {
       ),
       openNotificationSettings: OpenNotificationPermissionSettings(
         notificationPermission,
-      ),
-      getHideSensitiveNotificationDetails: GetHideSensitiveNotificationDetails(
-        notificationPrivacy,
-      ),
-      setHideSensitiveNotificationDetails: SetHideSensitiveNotificationDetails(
-        notificationPrivacy,
       ),
       deleteAllPapers: DeleteAllPapers(papers),
       deleteAllReminders: DeleteAllReminders(reminders, scheduler),
@@ -92,7 +81,6 @@ void main() {
     narratorVoice: NarratorVoice.female,
     cameraPermission: PermissionOutcome.granted,
     notificationPermission: PermissionOutcome.granted,
-    hideSensitiveNotificationDetails: true,
     dailyUsage: null,
     appVersion: '1.0.0',
   );
@@ -448,56 +436,6 @@ void main() {
         await cubit.openNotificationSettings();
 
         expect(repo.openSettingsCount, 1);
-      },
-    );
-  });
-
-  group('notification-privacy toggle (F11-T10)', () {
-    test('load() defaults to hidden (on)', () async {
-      final cubit = buildCubit();
-
-      await cubit.load();
-
-      expect(cubit.state, readyDefaults);
-    });
-
-    test('load() reflects a previously revealed choice', () async {
-      final cubit = buildCubit(
-        notificationPrivacyStore: FakeNotificationPrivacyStore(false),
-      );
-
-      await cubit.load();
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(hideSensitiveNotificationDetails: false),
-      );
-    });
-
-    test('setHideSensitiveNotificationDetails() emits and persists', () async {
-      final store = FakeNotificationPrivacyStore();
-      final cubit = buildCubit(notificationPrivacyStore: store);
-      await cubit.load();
-
-      await cubit.setHideSensitiveNotificationDetails(false);
-
-      expect(
-        cubit.state,
-        readyDefaults.copyWith(hideSensitiveNotificationDetails: false),
-      );
-      expect(await store.readHideSensitiveDetails(), isFalse);
-    });
-
-    test(
-      'setHideSensitiveNotificationDetails() before load() is a no-op',
-      () async {
-        final store = FakeNotificationPrivacyStore();
-        final cubit = buildCubit(notificationPrivacyStore: store);
-
-        await cubit.setHideSensitiveNotificationDetails(false);
-
-        expect(cubit.state, const SettingsLoading());
-        expect(await store.readHideSensitiveDetails(), isNull);
       },
     );
   });

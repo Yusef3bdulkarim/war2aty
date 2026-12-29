@@ -91,7 +91,6 @@ final class FlutterLocalNotificationsPort implements LocalNotificationsPort {
     required int id,
     required DateTime at,
     required String title,
-    String? body,
     required String payload,
   }) => _plugin.zonedSchedule(
     id: id,
@@ -100,16 +99,10 @@ final class FlutterLocalNotificationsPort implements LocalNotificationsPort {
       android: fln.AndroidNotificationDetails(
         reminderNotificationChannelId,
         _channelName,
-        // A note can run past one line; collapsed, Android would cut it off
-        // with no way to read the rest.
-        styleInformation: body == null
-            ? null
-            : fln.BigTextStyleInformation(body),
       ),
     ),
     androidScheduleMode: fln.AndroidScheduleMode.inexactAllowWhileIdle,
     title: title,
-    body: body,
     payload: payload,
   );
 

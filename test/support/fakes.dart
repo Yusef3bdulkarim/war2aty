@@ -24,7 +24,6 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/platform/external_link_service.dart';
 import 'package:war2aty/core/platform/system_tts_settings.dart';
 import 'package:war2aty/core/reminders/local_notifications_port.dart';
-import 'package:war2aty/core/reminders/notification_privacy_store.dart';
 import 'package:war2aty/core/reminders/reminder.dart';
 import 'package:war2aty/core/reminders/reminder_alert.dart';
 import 'package:war2aty/core/reminders/reminder_alert_status.dart';
@@ -118,21 +117,6 @@ final class FakeExternalLinkService implements ExternalLinkService {
     opened.add(destination);
     return result;
   }
-}
-
-/// In-memory [NotificationPrivacyStore] (F09-T14) — no persistence,
-/// seedable. `null` (the default) models a user who has never touched the
-/// setting.
-final class FakeNotificationPrivacyStore implements NotificationPrivacyStore {
-  FakeNotificationPrivacyStore([this._hide]);
-
-  bool? _hide;
-
-  @override
-  Future<bool?> readHideSensitiveDetails() async => _hide;
-
-  @override
-  Future<void> writeHideSensitiveDetails(bool hide) async => _hide = hide;
 }
 
 /// In-memory [TextSizeStore] (F11-T05) — no persistence, seedable.
@@ -986,8 +970,8 @@ final class FakeRemindersRepository implements RemindersRepository {
 final class FakeLocalNotificationsPort implements LocalNotificationsPort {
   int initializeCount = 0;
 
-  /// id -> (title, body) of everything currently "scheduled".
-  final Map<int, (String, String?)> scheduled = {};
+  /// id -> title of everything currently "scheduled".
+  final Map<int, String> scheduled = {};
 
   /// The `at` each id was last scheduled for, kept alongside [scheduled] so
   /// a test can assert the instant without a bespoke record type per call.
@@ -1023,13 +1007,12 @@ final class FakeLocalNotificationsPort implements LocalNotificationsPort {
     required int id,
     required DateTime at,
     required String title,
-    String? body,
     required String payload,
   }) async {
     if (failingIds.contains(id)) {
       throw StateError('scheduling failed for $id');
     }
-    scheduled[id] = (title, body);
+    scheduled[id] = title;
     scheduledAt[id] = at;
     payloads[id] = payload;
   }

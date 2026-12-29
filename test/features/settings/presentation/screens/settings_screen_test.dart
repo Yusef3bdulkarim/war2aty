@@ -27,8 +27,6 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
-import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
@@ -50,8 +48,7 @@ import '../../../../support/voice_fakes.dart';
 
 // F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the
 // text-size picker, the audio prefs,
-// the camera/notification permission status rows, and the
-// notification-privacy toggle.
+// and the camera/notification permission status rows.
 void main() {
   const ar = ArStrings();
 
@@ -62,7 +59,6 @@ void main() {
   late FakeFixedLinePlayer linePlayer;
   late FakeCameraPermissionRepository cameraPermissionRepo;
   late FakeNotificationPermissionRepository notificationPermissionRepo;
-  late FakeNotificationPrivacyStore notificationPrivacyStore;
   late FakePapersRepository papersRepository;
   late FakeRemindersRepository remindersRepository;
   late FakeReminderScheduler reminderScheduler;
@@ -87,7 +83,6 @@ void main() {
       status: PermissionOutcome.granted,
     );
     notificationPermissionRepo = FakeNotificationPermissionRepository();
-    notificationPrivacyStore = FakeNotificationPrivacyStore();
     papersRepository = FakePapersRepository();
     remindersRepository = FakeRemindersRepository();
     reminderScheduler = FakeReminderScheduler();
@@ -104,12 +99,6 @@ void main() {
       ),
       openNotificationSettings: OpenNotificationPermissionSettings(
         notificationPermissionRepo,
-      ),
-      getHideSensitiveNotificationDetails: GetHideSensitiveNotificationDetails(
-        notificationPrivacyStore,
-      ),
-      setHideSensitiveNotificationDetails: SetHideSensitiveNotificationDetails(
-        notificationPrivacyStore,
       ),
       deleteAllPapers: DeleteAllPapers(papersRepository),
       deleteAllReminders: DeleteAllReminders(
@@ -511,49 +500,6 @@ void main() {
         expect(notificationPermissionRepo.openSettingsCount, 1);
       },
     );
-  });
-
-  group('the notification-privacy toggle (F11-T10)', () {
-    Finder privacySwitch() => find.descendant(
-      of: find.byKey(settingsNotificationPrivacyToggleKey),
-      matching: find.byType(Switch),
-    );
-
-    testWidgets('shows the row, hidden (on) by default', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(
-        find.text(ar.settingsNotificationPrivacyLabel),
-      );
-      expect(find.text(ar.settingsNotificationPrivacyLabel), findsOneWidget);
-      expect(
-        find.text(ar.settingsNotificationPrivacyDescription),
-        findsOneWidget,
-      );
-      expect(tester.widget<Switch>(privacySwitch()).value, isTrue);
-    });
-
-    testWidgets('reflects a previously revealed choice', (tester) async {
-      await notificationPrivacyStore.writeHideSensitiveDetails(false);
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(privacySwitch());
-      expect(tester.widget<Switch>(privacySwitch()).value, isFalse);
-    });
-
-    testWidgets('turning it off persists through the cubit', (tester) async {
-      await pumpScreen(tester);
-
-      await tester.ensureVisible(privacySwitch());
-      await tester.tap(privacySwitch());
-      await tester.pumpAndSettle();
-
-      expect(tester.widget<Switch>(privacySwitch()).value, isFalse);
-      expect(
-        await notificationPrivacyStore.readHideSensitiveDetails(),
-        isFalse,
-      );
-    });
   });
 
   group('delete all documents (F11-T11)', () {

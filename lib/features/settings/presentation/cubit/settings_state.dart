@@ -25,7 +25,6 @@ final class SettingsReady extends SettingsState {
     required this.narratorVoice,
     required this.cameraPermission,
     required this.notificationPermission,
-    required this.hideSensitiveNotificationDetails,
     required this.dailyUsage,
     required this.appVersion,
     this.previewingVoice,
@@ -41,9 +40,6 @@ final class SettingsReady extends SettingsState {
   /// «إذن الإشعارات» (F11-T09).
   final PermissionOutcome notificationPermission;
 
-  /// «إخفاء التفاصيل الحساسة من شاشة القفل» (F11-T10).
-  final bool hideSensitiveNotificationDetails;
-
   /// Today's cached analysis quota, for the «حدود الاستخدام» row (F11-T12).
   /// `null` when nothing has been cached yet — a real state, not an error.
   final DailyUsage? dailyUsage;
@@ -56,7 +52,6 @@ final class SettingsReady extends SettingsState {
     NarratorVoice? Function()? previewingVoice,
     PermissionOutcome? cameraPermission,
     PermissionOutcome? notificationPermission,
-    bool? hideSensitiveNotificationDetails,
     DailyUsage? dailyUsage,
     bool clearDailyUsage = false,
     String? appVersion,
@@ -68,9 +63,6 @@ final class SettingsReady extends SettingsState {
     cameraPermission: cameraPermission ?? this.cameraPermission,
     notificationPermission:
         notificationPermission ?? this.notificationPermission,
-    hideSensitiveNotificationDetails:
-        hideSensitiveNotificationDetails ??
-        this.hideSensitiveNotificationDetails,
     dailyUsage: clearDailyUsage ? null : dailyUsage ?? this.dailyUsage,
     appVersion: appVersion ?? this.appVersion,
   );
@@ -83,8 +75,6 @@ final class SettingsReady extends SettingsState {
           other.previewingVoice == previewingVoice &&
           other.cameraPermission == cameraPermission &&
           other.notificationPermission == notificationPermission &&
-          other.hideSensitiveNotificationDetails ==
-              hideSensitiveNotificationDetails &&
           other.dailyUsage == dailyUsage &&
           other.appVersion == appVersion;
 
@@ -94,7 +84,6 @@ final class SettingsReady extends SettingsState {
     previewingVoice,
     cameraPermission,
     notificationPermission,
-    hideSensitiveNotificationDetails,
     dailyUsage,
     appVersion,
   );

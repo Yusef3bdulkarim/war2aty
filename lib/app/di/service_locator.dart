@@ -70,15 +70,12 @@ import '../../core/reminders/drift_reminders_repository.dart';
 import '../../core/reminders/flutter_local_notifications_port.dart';
 import '../../core/reminders/flutter_local_notifications_reminder_scheduler.dart';
 import '../../core/reminders/local_notifications_port.dart';
-import '../../core/reminders/notification_privacy_store.dart';
 import '../../core/reminders/reminder_scheduler.dart';
 import '../../core/reminders/reminders_repository.dart';
 import '../../core/reminders/usecases/complete_reminder.dart';
 import '../../core/reminders/usecases/create_manual_reminder.dart';
 import '../../core/reminders/usecases/delete_all_reminders.dart';
 import '../../core/reminders/usecases/delete_reminder.dart';
-import '../../core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import '../../core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import '../../core/reminders/usecases/snooze_reminder.dart';
 import '../../core/reminders/usecases/watch_reminder.dart';
 import '../../core/reminders/usecases/watch_reminders.dart';
@@ -646,18 +643,8 @@ void _registerReminders() {
       // doc comment for why this one string isn't locale-aware.
       () => FlutterLocalNotificationsPort(getIt(), 'التذكيرات'),
     )
-    // F09-T14. Same `app_settings` table `DriftTextSizeStore` reads/writes.
-    ..registerLazySingleton<NotificationPrivacyStore>(
-      () => DriftNotificationPrivacyStore(getIt()),
-    )
-    ..registerFactory<GetHideSensitiveNotificationDetails>(
-      () => GetHideSensitiveNotificationDetails(getIt()),
-    )
-    ..registerFactory<SetHideSensitiveNotificationDetails>(
-      () => SetHideSensitiveNotificationDetails(getIt()),
-    )
     ..registerLazySingleton<ReminderScheduler>(
-      () => LocalNotificationsReminderScheduler(getIt(), getIt(), getIt()),
+      () => LocalNotificationsReminderScheduler(getIt(), getIt()),
     )
     ..registerFactory<CreateManualReminder>(
       () => CreateManualReminder(getIt(), getIt()),
@@ -954,9 +941,6 @@ void _registerSettings() {
   // F11-T09. Reuses `GetNotificationPermission`/`OpenNotificationPermissionSettings`
   // `_registerReminders` already registered — same reasoning, for
   // notifications.
-  // F11-T10. Reuses `GetHideSensitiveNotificationDetails`/
-  // `SetHideSensitiveNotificationDetails` `_registerReminders` already
-  // registered (F09-T14) — Settings is their first UI.
   // F11-T11. `AppSettingsRepository`/`DeleteAllAppData` are new here;
   // `DeleteAllPapers`/`DeleteAllReminders` reuse what `_registerPapers`
   // and `_registerReminders` already registered.
@@ -980,8 +964,6 @@ void _registerSettings() {
         openPermissionSettings: getIt(),
         getNotificationPermission: getIt(),
         openNotificationSettings: getIt(),
-        getHideSensitiveNotificationDetails: getIt(),
-        setHideSensitiveNotificationDetails: getIt(),
         deleteAllPapers: getIt(),
         deleteAllReminders: getIt(),
         getDailyUsage: getIt(),

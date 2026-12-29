@@ -17,7 +17,7 @@ From 19 rows in 7 sections to 8 rows: the two voices and the reading speed, the 
 
 - [x] **T01** Arabic for everyone: no language setting, and a saved English choice is ignored.
 - [x] **T02** High contrast is removed: the row, the palette, the theme and the stored choice.
-- [ ] **T03** Reminder notifications never show the note.
+- [x] **T03** Reminder notifications never show the note.
 - [ ] **T04** The page as drawn: the sections, the notifications row, the delete card, and sheets that open over the bottom bar.
 
 ## Notes

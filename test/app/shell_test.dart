@@ -32,8 +32,6 @@ import 'package:war2aty/core/permissions/permission_service.dart';
 import 'package:war2aty/core/permissions/usecases/get_notification_permission.dart';
 import 'package:war2aty/core/permissions/usecases/open_notification_permission_settings.dart';
 import 'package:war2aty/core/reminders/usecases/delete_all_reminders.dart';
-import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import 'package:war2aty/core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/usecases/delete_all_app_data.dart';
 import 'package:war2aty/core/usage/usecases/get_daily_usage.dart';
@@ -159,7 +157,6 @@ void main() {
         final notificationPermissions = FakeNotificationPermissionRepository(
           status: PermissionOutcome.denied,
         );
-        final notificationPrivacyStore = FakeNotificationPrivacyStore();
         final papersRepository = FakePapersRepository();
         final remindersRepository = FakeRemindersRepository();
         final reminderScheduler = FakeReminderScheduler();
@@ -176,10 +173,6 @@ void main() {
           openNotificationSettings: OpenNotificationPermissionSettings(
             notificationPermissions,
           ),
-          getHideSensitiveNotificationDetails:
-              GetHideSensitiveNotificationDetails(notificationPrivacyStore),
-          setHideSensitiveNotificationDetails:
-              SetHideSensitiveNotificationDetails(notificationPrivacyStore),
           deleteAllPapers: DeleteAllPapers(papersRepository),
           deleteAllReminders: DeleteAllReminders(
             remindersRepository,

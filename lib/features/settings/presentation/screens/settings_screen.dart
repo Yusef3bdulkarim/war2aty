@@ -45,11 +45,6 @@ const Key settingsOpenNotificationSettingsButtonKey = Key(
   'settings-open-notification-settings-button',
 );
 
-/// The «إخفاء التفاصيل الحساسة من شاشة القفل» row (F11-T10).
-const Key settingsNotificationPrivacyToggleKey = Key(
-  'settings-notification-privacy-toggle',
-);
-
 /// The delete-all rows (F11-T11).
 const Key settingsDeleteAllDocumentsButtonKey = Key(
   'settings-delete-all-documents-button',
@@ -603,8 +598,7 @@ class _AudioSection extends StatelessWidget {
 }
 
 /// «الأذونات والتنبيهات» — the camera and notification permission rows
-/// (F11-T08, F11-T09), the notification-privacy toggle (F11-T10), and the
-/// delete-all-reminders row (F11-T11).
+/// (F11-T08, F11-T09) and the delete-all-reminders row (F11-T11).
 ///
 /// Stateful only for the [AppLifecycleListener]: opening the OS settings app
 /// backgrounds this app, so only a re-check on resume notices what the user
@@ -647,14 +641,9 @@ class _PermissionsSectionState extends State<_PermissionsSection> {
     return BlocBuilder<SettingsCubit, SettingsState>(
       builder: (context, state) => switch (state) {
         // Camera status, open-camera link, notification status,
-        // open-notification link, privacy toggle, delete-all-reminders — six
-        // rows.
-        SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 6),
-        SettingsReady(
-          :final cameraPermission,
-          :final notificationPermission,
-          :final hideSensitiveNotificationDetails,
-        ) =>
+        // open-notification link, delete-all-reminders — five rows.
+        SettingsLoading() => const _SettingsSectionSkeleton(rowCount: 5),
+        SettingsReady(:final cameraPermission, :final notificationPermission) =>
           SettingsSection(
             title: strings.settingsPermissionsSection,
             rows: [
@@ -697,16 +686,6 @@ class _PermissionsSectionState extends State<_PermissionsSection> {
                 label: strings.settingsOpenNotificationSettingsLabel,
                 onTap: () =>
                     context.read<SettingsCubit>().openNotificationSettings(),
-              ),
-              SettingsToggleRow(
-                key: settingsNotificationPrivacyToggleKey,
-                glyph: StrokeGlyph.lock,
-                label: strings.settingsNotificationPrivacyLabel,
-                description: strings.settingsNotificationPrivacyDescription,
-                value: hideSensitiveNotificationDetails,
-                onChanged: (value) => context
-                    .read<SettingsCubit>()
-                    .setHideSensitiveNotificationDetails(value),
               ),
               SettingsActionRow(
                 key: settingsDeleteAllRemindersButtonKey,

@@ -8,8 +8,6 @@ import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/permissions/usecases/get_notification_permission.dart';
 import '../../../../core/permissions/usecases/open_notification_permission_settings.dart';
 import '../../../../core/reminders/usecases/delete_all_reminders.dart';
-import '../../../../core/reminders/usecases/get_hide_sensitive_notification_details.dart';
-import '../../../../core/reminders/usecases/set_hide_sensitive_notification_details.dart';
 import '../../../../core/settings/usecases/delete_all_app_data.dart';
 import '../../../../core/usage/usecases/get_daily_usage.dart';
 import '../../../../core/voice/usecases/get_narrator_voice.dart';
@@ -31,10 +29,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
     required OpenPermissionSettings openPermissionSettings,
     required GetNotificationPermission getNotificationPermission,
     required OpenNotificationPermissionSettings openNotificationSettings,
-    required GetHideSensitiveNotificationDetails
-    getHideSensitiveNotificationDetails,
-    required SetHideSensitiveNotificationDetails
-    setHideSensitiveNotificationDetails,
     required DeleteAllPapers deleteAllPapers,
     required DeleteAllReminders deleteAllReminders,
     required DeleteAllAppData deleteAllAppData,
@@ -47,10 +41,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
        _openPermissionSettings = openPermissionSettings,
        _getNotificationPermission = getNotificationPermission,
        _openNotificationSettings = openNotificationSettings,
-       _getHideSensitiveNotificationDetails =
-           getHideSensitiveNotificationDetails,
-       _setHideSensitiveNotificationDetails =
-           setHideSensitiveNotificationDetails,
        _deleteAllPapers = deleteAllPapers,
        _deleteAllReminders = deleteAllReminders,
        _deleteAllAppData = deleteAllAppData,
@@ -65,10 +55,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
   final OpenPermissionSettings _openPermissionSettings;
   final GetNotificationPermission _getNotificationPermission;
   final OpenNotificationPermissionSettings _openNotificationSettings;
-  final GetHideSensitiveNotificationDetails
-  _getHideSensitiveNotificationDetails;
-  final SetHideSensitiveNotificationDetails
-  _setHideSensitiveNotificationDetails;
   final DeleteAllPapers _deleteAllPapers;
   final DeleteAllReminders _deleteAllReminders;
   final DeleteAllAppData _deleteAllAppData;
@@ -85,8 +71,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
     final narratorVoiceFuture = _getNarratorVoice();
     final cameraPermissionFuture = _getCameraPermission();
     final notificationPermissionFuture = _getNotificationPermission();
-    final hideSensitiveNotificationDetailsFuture =
-        _getHideSensitiveNotificationDetails();
     final dailyUsageFuture = _getDailyUsage();
 
     final narratorVoice = await narratorVoiceFuture;
@@ -95,8 +79,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
     final notificationPermission =
         (await notificationPermissionFuture).valueOrNull ??
         PermissionOutcome.denied;
-    final hideSensitiveNotificationDetails =
-        await hideSensitiveNotificationDetailsFuture;
     final dailyUsage = (await dailyUsageFuture).valueOrNull;
     if (isClosed) return;
     emit(
@@ -104,7 +86,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
         narratorVoice: narratorVoice,
         cameraPermission: cameraPermission,
         notificationPermission: notificationPermission,
-        hideSensitiveNotificationDetails: hideSensitiveNotificationDetails,
         dailyUsage: dailyUsage,
         appVersion: _getAppVersion(),
       ),
@@ -187,18 +168,6 @@ final class SettingsCubit extends Cubit<SettingsState> {
   /// [openCameraSettings].
   Future<void> openNotificationSettings() =>
       _openNotificationSettings().then((_) {});
-
-  /// Toggles «إخفاء التفاصيل الحساسة من شاشة القفل» (F11-T10) — persists the
-  /// same setting `FlutterLocalNotificationsReminderScheduler` already reads
-  /// on every reminder fire (F09-T14).
-  ///
-  /// Same emit-first pattern as [chooseNarratorVoice].
-  Future<void> setHideSensitiveNotificationDetails(bool hide) async {
-    final current = state;
-    if (current is! SettingsReady) return;
-    emit(current.copyWith(hideSensitiveNotificationDetails: hide));
-    await _setHideSensitiveNotificationDetails(hide);
-  }
 
   /// «حذف كل المستندات» (F11-T11) — after the user confirms on the sheet.
   ///

@@ -8,7 +8,6 @@ import 'package:war2aty/core/reminders/reminder.dart';
 import 'package:war2aty/core/reminders/reminder_alert.dart';
 import 'package:war2aty/core/reminders/reminder_alert_status.dart';
 import 'package:war2aty/core/reminders/reminder_status.dart';
-import 'package:war2aty/core/reminders/usecases/get_hide_sensitive_notification_details.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/time/cairo_day.dart';
 
@@ -18,19 +17,12 @@ void main() {
   const ar = ArStrings();
   late FakeRemindersRepository repository;
   late FakeLocalNotificationsPort notifications;
-  late FakeNotificationPrivacyStore privacyStore;
   late LocalNotificationsReminderScheduler scheduler;
 
   setUp(() {
     repository = FakeRemindersRepository();
     notifications = FakeLocalNotificationsPort();
-    privacyStore = FakeNotificationPrivacyStore();
-    scheduler = LocalNotificationsReminderScheduler(
-      notifications,
-      repository,
-
-      GetHideSensitiveNotificationDetails(privacyStore),
-    );
+    scheduler = LocalNotificationsReminderScheduler(notifications, repository);
   });
 
   test('schedules every future alert of every pending reminder', () async {
@@ -97,7 +89,7 @@ void main() {
   });
 
   test('cancels an OS notification with no matching due alert', () async {
-    notifications.scheduled[999] = ('stale', null);
+    notifications.scheduled[999] = 'stale';
     repository.pendingOutcome = const Ok([]);
 
     await scheduler.reconcile();
@@ -109,7 +101,7 @@ void main() {
     final future = DateTime.now().toUtc().add(const Duration(days: 1));
     final reminder = fakeReminder(alertTimes: [future]);
     final id = notificationIdOf(reminder.alerts.single.id);
-    notifications.scheduled[id] = ('already there', null);
+    notifications.scheduled[id] = 'already there';
     repository.pendingOutcome = Ok([reminder]);
 
     await scheduler.reconcile();
@@ -129,50 +121,22 @@ void main() {
     expect(repository.lastAlertStatus, ReminderAlertStatus.failed);
   });
 
-  group('notification privacy (F09-T14, reworded F25-T08/T09)', () {
-    // Hiding keeps the user's note off the lock screen; the title shows in
-    // both modes, behind «عندك تذكير» when hidden (the owner's call).
-    const note = 'السداد عن طريق فوري';
+  test('never puts the note in the notification (F49)', () async {
+    final future = DateTime.now().toUtc().add(const Duration(days: 1));
+    repository.pendingOutcome = Ok([
+      fakeReminder(description: 'السداد عن طريق فوري', alertTimes: [future]),
+    ]);
 
-    Future<(String, String?)> scheduledFor() async {
-      final future = DateTime.now().toUtc().add(const Duration(days: 1));
-      repository.pendingOutcome = Ok([
-        fakeReminder(description: note, alertTimes: [future]),
-      ]);
-      await scheduler.reconcile();
-      return notifications.scheduled.values.single;
-    }
+    await scheduler.reconcile();
 
-    test('by default: the title, never the note', () async {
-      final (title, body) = await scheduledFor();
-
-      expect(title, contains('عندك تذكير دفع فاتورة الكهرباء'));
-      expect(body, isNull);
-    });
-
-    test('still hides the note once explicitly turned on', () async {
-      await privacyStore.writeHideSensitiveDetails(true);
-
-      final (_, body) = await scheduledFor();
-
-      expect(body, isNull);
-    });
-
-    test('shows the note once the user turns it off', () async {
-      await privacyStore.writeHideSensitiveDetails(false);
-
-      final (title, body) = await scheduledFor();
-
-      expect(title, contains('دفع فاتورة الكهرباء'));
-      expect(title, isNot(contains('عندك تذكير')));
-      expect(body, note);
-    });
+    final title = notifications.scheduled.values.single;
+    expect(title, contains('عندك تذكير دفع فاتورة الكهرباء'));
+    expect(title, isNot(contains('فوري')));
   });
 
   test(
     'words each alert by how close it fires to the event (F25-T01)',
     () async {
-      await privacyStore.writeHideSensitiveDetails(false);
       final inFiveDays = cairoWallClockOf(
         DateTime.now().toUtc().add(const Duration(days: 5)),
       );
@@ -205,19 +169,20 @@ void main() {
 
       await scheduler.reconcile();
 
-      final (threeDays, _) =
-          notifications.scheduled[notificationIdOf('r1-a0')]!;
-      final (oneDay, _) = notifications.scheduled[notificationIdOf('r1-a1')]!;
+      final threeDays = notifications.scheduled[notificationIdOf('r1-a0')]!;
+      final oneDay = notifications.scheduled[notificationIdOf('r1-a1')]!;
       expect(
         threeDays,
         ar.reminderNotificationTitleDaysLeft(
           ar.reminderNotificationDays(3),
-          'دفع فاتورة الكهرباء',
+          ar.reminderNotificationHiddenTitleOf('دفع فاتورة الكهرباء'),
         ),
       );
       expect(
         oneDay,
-        ar.reminderNotificationTitleTomorrow('دفع فاتورة الكهرباء'),
+        ar.reminderNotificationTitleTomorrow(
+          ar.reminderNotificationHiddenTitleOf('دفع فاتورة الكهرباء'),
+        ),
       );
     },
   );
@@ -256,12 +221,7 @@ void main() {
     late LocalNotificationsReminderScheduler freshScheduler;
 
     LocalNotificationsReminderScheduler bootScheduler() =>
-        LocalNotificationsReminderScheduler(
-          notifications,
-          repository,
-
-          GetHideSensitiveNotificationDetails(privacyStore),
-        );
+        LocalNotificationsReminderScheduler(notifications, repository);
 
     test('schedules a reminder the previous process never got to', () async {
       // Simulates a reminder that was created, but the app was killed
@@ -288,7 +248,7 @@ void main() {
         final future = DateTime.now().toUtc().add(const Duration(days: 1));
         final reminder = fakeReminder(alertTimes: [future]);
         final id = notificationIdOf(reminder.alerts.single.id);
-        notifications.scheduled[id] = ('دفع فاتورة الكهرباء', null);
+        notifications.scheduled[id] = 'دفع فاتورة الكهرباء';
         repository.pendingOutcome = const Ok([]);
 
         freshScheduler = bootScheduler();
@@ -307,7 +267,7 @@ void main() {
       final original = DateTime.now().toUtc().add(const Duration(days: 3));
       final snoozed = DateTime.now().toUtc().add(const Duration(hours: 1));
       final oldId = notificationIdOf('r1-a0');
-      notifications.scheduled[oldId] = ('دفع فاتورة الكهرباء', null);
+      notifications.scheduled[oldId] = 'دفع فاتورة الكهرباء';
       repository.pendingOutcome = Ok([
         Reminder(
           id: 'r1',
