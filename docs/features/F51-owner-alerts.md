@@ -1,6 +1,6 @@
 # F51 · A Telegram message to the owner when the day runs out
 
-- **Status:** built, and deployed to staging without the bot's settings. The live message waits for a whole bot token.
+- **Status:** done, and tried on staging with real messages. Production waits for F44.
 - **Branch:** `feature/owner-alert`, cut from `develop` at `a1d1db5`.
 - **Asked by the owner:** 2026-12-29. He chose Telegram and these two messages.
 
@@ -17,7 +17,7 @@ The cause is either our own cap, or the models having spent their day. In the se
 
 - [x] **T01** The table `owner_alerts`. Its primary key (Cairo day and kind) is what keeps each message to one a day.
 - [x] **T02** `_shared/alerts/`, called from the `explain-document` handler.
-- [ ] **T03** The real messages, from staging to the owner's phone.
+- [x] **T03** The real messages, from staging to the owner's phone.
 
 ## Notes
 
@@ -33,5 +33,6 @@ The cause is either our own cap, or the models having spent their day. In the se
 
 ## Checked on staging (2026-12-29)
 
+- **Both messages were sent for real.** With the cap set to 3, the third paper sent the first message, and the next refusal sent the second. One more refusal sent nothing. Telegram accepted both. The two secrets were then removed from staging.
 - `anon` and `authenticated` can do nothing with `owner_alerts`.
 - A paper was explained in 8.2 s with the new function. With the cap lowered to the day's count, the next one was refused with 429, was not counted, and held no slot. The cap was put back to 900.
