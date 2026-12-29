@@ -12,9 +12,9 @@ import '../../support/pump_app.dart';
 
 Widget _wrapped(Widget child) => Scaffold(body: child);
 
-const String _tomorrowDate = '16 أكتوبر 2026 — 9:00 صباحًا';
-const String _nextWeekDate = '22 أكتوبر 2026 — 9:00 صباحًا';
-const String _endOfMonthDate = '31 أكتوبر 2026 — 9:00 صباحًا';
+const String _tomorrowDate = '16 أكتوبر 2026 — 9:00 صباحا';
+const String _nextWeekDate = '22 أكتوبر 2026 — 9:00 صباحا';
+const String _endOfMonthDate = '31 أكتوبر 2026 — 9:00 صباحا';
 
 /// Fixed slots, so every date line below is a literal rather than a value
 /// recomputed by the very code it is meant to pin. The arithmetic that

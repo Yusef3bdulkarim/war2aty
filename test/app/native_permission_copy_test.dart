@@ -37,6 +37,16 @@ void main() {
       }
     });
 
+    test('no prompt carries tashkeel', () {
+      for (final MapEntry(key: key, value: copy) in descriptions.entries) {
+        expect(
+          copy,
+          isNot(matches(RegExp('[\u064B-\u0652\u0670]'))),
+          reason: key,
+        );
+      }
+    });
+
     test('no prompt claims the photo goes unseen (F20-T24)', () {
       for (final MapEntry(key: key, value: copy) in descriptions.entries) {
         expect(
