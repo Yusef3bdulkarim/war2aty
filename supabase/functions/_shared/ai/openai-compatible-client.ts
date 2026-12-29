@@ -30,7 +30,7 @@
  * without being logged or attached to anything.
  */
 
-import { ProviderFailure, providerFailureForStatus } from "./provider-failure.ts";
+import { ProviderFailure, providerFailureForResponse } from "./provider-failure.ts";
 
 export type ChatRole = "system" | "user" | "assistant";
 
@@ -117,16 +117,14 @@ const SCHEMA_VALIDATION_FAILED_CODE = "json_validate_failed";
 /**
  * Classifies a non-2xx response and releases its body.
  *
- * Only a 400 is read at all, and only for `error.code`. Every other body is
- * cancelled unread.
+ * A 400 is read only for `error.code`, and a 429 only for whether it names a
+ * daily limit. Every other body is cancelled unread.
  */
 async function failureForResponse(response: Response): Promise<ProviderFailure> {
   if (response.status === 400 && await errorCodeOf(response) === SCHEMA_VALIDATION_FAILED_CODE) {
     return new ProviderFailure("invalid_output");
   }
-  // Already consumed when it was a 400, in which case this is a no-op.
-  await response.body?.cancel().catch(() => {});
-  return providerFailureForStatus(response.status);
+  return providerFailureForResponse(response);
 }
 
 /** `error.code` of a JSON error body, or `null`. Nothing else is read. */

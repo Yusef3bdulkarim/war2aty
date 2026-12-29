@@ -1,5 +1,5 @@
 import type { ChatClient, ChatCompletionRequest } from "./openai-compatible-client.ts";
-import { ProviderFailure, providerFailureForStatus } from "./provider-failure.ts";
+import { ProviderFailure, providerFailureForResponse } from "./provider-failure.ts";
 
 export interface GeminiChatClientOptions {
   readonly baseUrl: string;
@@ -71,7 +71,7 @@ export function createGeminiChatClient(options: GeminiChatClientOptions): ChatCl
     } catch (thrown) {
       throw interrupted(thrown);
     }
-    if (!response.ok) throw providerFailureForStatus(response.status);
+    if (!response.ok) throw await providerFailureForResponse(response);
 
     let payload: GenerateContentResponse;
     try {

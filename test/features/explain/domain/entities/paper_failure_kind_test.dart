@@ -6,6 +6,7 @@ import 'package:war2aty/features/explain/domain/entities/paper_failure_kind.dart
 PaperFailureKind _expectedKind(AppFailure failure) => switch (failure) {
   NoInternetFailure() => PaperFailureKind.offline,
   DailyLimitReachedFailure() => PaperFailureKind.limitReached,
+  GlobalCapacityReachedFailure() => PaperFailureKind.serviceUsedUp,
   CameraPermissionFailure() ||
   GalleryAccessFailure() ||
   ImageProcessingFailure() ||
@@ -22,7 +23,6 @@ PaperFailureKind _expectedKind(AppFailure failure) => switch (failure) {
   AudioPlaybackFailure() ||
   RequestTimeoutFailure() ||
   UnauthorizedFailure() ||
-  GlobalCapacityReachedFailure() ||
   AnalysisDisabledFailure() ||
   UnsupportedAppVersionFailure() ||
   InvalidRequestFailure() ||
@@ -99,10 +99,17 @@ void main() {
     expect(limited.map((f) => f.runtimeType), [DailyLimitReachedFailure]);
   });
 
+  test('only a day used up for everyone reads as serviceUsedUp', () {
+    final usedUp = everyLeaf.where(
+      (f) => PaperFailureKind.fromFailure(f) == PaperFailureKind.serviceUsedUp,
+    );
+    expect(usedUp.map((f) => f.runtimeType), [GlobalCapacityReachedFailure]);
+  });
+
   test('every other leaf reads as serviceProblem', () {
     final rest = everyLeaf.where(
       (f) => PaperFailureKind.fromFailure(f) == PaperFailureKind.serviceProblem,
     );
-    expect(rest, hasLength(28));
+    expect(rest, hasLength(27));
   });
 }

@@ -533,6 +533,11 @@ final class ArStrings implements AppStrings {
   @override
   String get paperServiceFailedMessage => 'مقدرناش نكمل شرح الورقة دلوقتي.';
   @override
+  String get paperServiceUsedUpTitle => 'الخدمة خلصت شغل النهارده';
+  @override
+  String get paperServiceUsedUpMessage =>
+      'ناس كتير شرحت ورقها النهارده. خلي الورقة معاك وجرب بكرة.';
+  @override
   String get paperLimitReachedMessage => 'استخدمت كل تحليلات النهارده.';
   @override
   String paperLimitReachedMessageWithLimit(int limit) => switch (limit) {

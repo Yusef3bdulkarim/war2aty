@@ -227,6 +227,7 @@ export function createLegChain<TInput, TResult>(
 
     /** The first leg's kind, which the line reports as `primary_failure`. */
     let firstFailure: ProviderFailureKind | null | undefined;
+    let legsWithTheirDaySpent = 0;
 
     for (let index = 0; index < legs.length; index++) {
       const leg = legs[index];
@@ -241,6 +242,7 @@ export function createLegChain<TInput, TResult>(
       } catch (thrown) {
         const failure = kindOf(thrown);
         if (index === 0) firstFailure = failure;
+        if (failure === "daily_quota_spent") legsWithTheirDaySpent++;
 
         /**
          * Why the chain stops here, or `null` to try the next leg.
@@ -260,7 +262,11 @@ export function createLegChain<TInput, TResult>(
         const reason = stopReason();
         if (reason === null) continue;
 
-        const wire = wireErrorFor(thrown);
+        const anotherLegMayStillAnswerToday = failure === "daily_quota_spent" &&
+          legsWithTheirDaySpent < legs.length;
+        const wire = wireErrorFor(
+          anotherLegMayStillAnswerToday ? new ProviderFailure("rate_limited") : thrown,
+        );
         report({
           provider: leg.name,
           failedOver,

@@ -30,9 +30,17 @@ import {
 import { PROVIDER_FAILURE_KINDS } from "../../functions/_shared/ai/provider-failure.ts";
 
 /** The order D1-bis settled, used verbatim so the test records it too. */
-const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"] as const;
+const MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash",
+] as const;
 
-const GEMINI = { baseUrl: GEMINI_BASE_URL, apiKey: "test-key", model: "ignored-by-the-chain" };
+const GEMINI = {
+  baseUrl: GEMINI_BASE_URL,
+  apiKey: "test-key",
+  model: "ignored-by-the-chain",
+};
 const IMAGE = {
   bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
   mimeType: "image/jpeg",
@@ -49,6 +57,7 @@ type LegOutcome =
   | { readonly reads: string }
   /** 429, 5xx, 401, 400 … — whatever `providerFailureForStatus` makes of it. */
   | { readonly status: number }
+  | { readonly daySpent: true }
   /** A dropped connection: `network`. */
   | { readonly drops: true }
   /** Our own budget running out: `timeout`. */
@@ -75,18 +84,33 @@ function fakeClock(startMs = 1_700_000_000_000) {
 type LoggedEvent = { event: string; fields: Record<string, unknown> };
 
 function respond(outcome: LegOutcome): Promise<Response> {
-  if ("drops" in outcome) return Promise.reject(new TypeError("connection reset"));
+  if ("drops" in outcome) {
+    return Promise.reject(new TypeError("connection reset"));
+  }
   if ("timesOut" in outcome) {
-    return Promise.reject(new DOMException("Deadline exceeded.", "TimeoutError"));
+    return Promise.reject(
+      new DOMException("Deadline exceeded.", "TimeoutError"),
+    );
   }
   const body = "blocked" in outcome
     ? { promptFeedback: { blockReason: "SAFETY" } }
     : "reads" in outcome
-    ? { candidates: [{ content: { parts: [{ text: outcome.reads }] }, finishReason: "STOP" }] }
+    ? {
+      candidates: [{
+        content: { parts: [{ text: outcome.reads }] },
+        finishReason: "STOP",
+      }],
+    }
+    : "daySpent" in outcome
+    ? {
+      error: {
+        details: [{ violations: [{ quotaId: "GenerateRequestsPerDay" }] }],
+      },
+    }
     : {};
   return Promise.resolve(
     new Response(JSON.stringify(body), {
-      status: "status" in outcome ? outcome.status : 200,
+      status: "daySpent" in outcome ? 429 : "status" in outcome ? outcome.status : 200,
       headers: { "Content-Type": "application/json" },
     }),
   );
@@ -97,7 +121,10 @@ function respond(outcome: LegOutcome): Promise<Response> {
  * fake `fetch` dispatches on the URL, which is the only thing that tells the
  * legs apart — exactly as it is in production.
  */
-function setup(specs: readonly LegSpec[], overrides: Partial<ReadingChainOptions> = {}) {
+function setup(
+  specs: readonly LegSpec[],
+  overrides: Partial<ReadingChainOptions> = {},
+) {
   const clock = fakeClock();
   const models = MODELS.slice(0, specs.length);
   const urls: string[] = [];
@@ -158,7 +185,11 @@ Deno.test("the chain is three Gemini ids on one key, and builds no new client", 
   await chain(IMAGE);
 
   assertEquals(urls, [urlFor(MODELS[0]), urlFor(MODELS[1]), urlFor(MODELS[2])]);
-  assertEquals(keys, ["test-key", "test-key", "test-key"], "one key behind all three legs");
+  assertEquals(
+    keys,
+    ["test-key", "test-key", "test-key"],
+    "one key behind all three legs",
+  );
 });
 
 Deno.test("the ids are the caller's, and the shared options' model is ignored", async () => {
@@ -225,7 +256,11 @@ for (
     ["a 5xx fails over", { status: 503 }, "upstream_unavailable"],
     ["a dropped connection fails over", { drops: true }, "network"],
     ["our budget running out fails over", { timesOut: true }, "timeout"],
-    ["a blocked or unusable answer fails over", { blocked: true }, "invalid_output"],
+    [
+      "a blocked or unusable answer fails over",
+      { blocked: true },
+      "invalid_output",
+    ],
   ] as const
 ) {
   Deno.test(name, async () => {
@@ -259,7 +294,11 @@ for (
     ]);
 
     assertEquals(await failureCode(() => chain(IMAGE)), "INTERNAL_ERROR");
-    assertEquals(urls.length, 1, "a config fault must not be retried on another id");
+    assertEquals(
+      urls.length,
+      1,
+      "a config fault must not be retried on another id",
+    );
     assertEquals(lines[0].fields.failover_skipped, "not_fallback_eligible");
   });
 }
@@ -279,10 +318,29 @@ Deno.test("an ineligible failure on the SECOND leg stops the chain before the th
 
 for (
   const [name, last, code] of [
-    ["three spent buckets answer AI_RATE_LIMITED", { status: 429 }, "AI_RATE_LIMITED"],
-    ["an outage on the last leg answers ANALYSIS_FAILED", { status: 503 }, "ANALYSIS_FAILED"],
-    ["a dropped connection answers ANALYSIS_FAILED", { drops: true }, "ANALYSIS_FAILED"],
-    ["an unusable last reading answers ANALYSIS_FAILED", { blocked: true }, "ANALYSIS_FAILED"],
+    [
+      "three spent buckets answer AI_RATE_LIMITED",
+      { status: 429 },
+      "AI_RATE_LIMITED",
+    ],
+    ["a day spent behind two busy buckets answers AI_RATE_LIMITED", {
+      daySpent: true,
+    }, "AI_RATE_LIMITED"],
+    [
+      "an outage on the last leg answers ANALYSIS_FAILED",
+      { status: 503 },
+      "ANALYSIS_FAILED",
+    ],
+    [
+      "a dropped connection answers ANALYSIS_FAILED",
+      { drops: true },
+      "ANALYSIS_FAILED",
+    ],
+    [
+      "an unusable last reading answers ANALYSIS_FAILED",
+      { blocked: true },
+      "ANALYSIS_FAILED",
+    ],
     ["running out of time answers TIMEOUT", { timesOut: true }, "TIMEOUT"],
   ] as const
 ) {
@@ -310,6 +368,7 @@ Deno.test("no reading failure can produce OCR_UNAVAILABLE (trap #3)", async () =
   // fails this test rather than slipping through.
   const outcomes: Record<string, LegOutcome> = {
     rate_limited: { status: 429 },
+    daily_quota_spent: { daySpent: true },
     upstream_unavailable: { status: 503 },
     timeout: { timesOut: true },
     network: { drops: true },
@@ -326,6 +385,19 @@ Deno.test("no reading failure can produce OCR_UNAVAILABLE (trap #3)", async () =
     const code = await failureCode(() => chain(IMAGE));
     assert(code !== "OCR_UNAVAILABLE", `${kind} reached OCR_UNAVAILABLE`);
   }
+});
+
+Deno.test("every reader's day spent answers GLOBAL_CAPACITY_REACHED", async () => {
+  const { chain } = setup([
+    { outcome: { daySpent: true } },
+    { outcome: { daySpent: true } },
+    { outcome: { daySpent: true } },
+  ]);
+
+  assertEquals(
+    await failureCode(() => chain(IMAGE)),
+    "GLOBAL_CAPACITY_REACHED",
+  );
 });
 
 Deno.test("a retired model hands the photo to the next one, and the log says why", async () => {
@@ -387,7 +459,11 @@ Deno.test("a slow first read leaves the next one only what genuinely remains", a
 
   await chain(IMAGE);
 
-  assertEquals(budgets, [DEFAULT_READ_ATTEMPT_CAP_MS, 3_000], "10 s − 7 s elapsed");
+  assertEquals(
+    budgets,
+    [DEFAULT_READ_ATTEMPT_CAP_MS, 3_000],
+    "10 s − 7 s elapsed",
+  );
 });
 
 Deno.test("too little left for another read ends the stage", async () => {
@@ -426,7 +502,12 @@ Deno.test("a blank model id is refused rather than read with", () => {
   // An unset env var trimmed to "" would otherwise build a leg whose URL is
   // `/models/:generateContent` and 404 on every photo.
   assertThrows(
-    () => createReadingChain({ gemini: GEMINI, models: [MODELS[0], "  "], requestId: REQUEST_ID }),
+    () =>
+      createReadingChain({
+        gemini: GEMINI,
+        models: [MODELS[0], "  "],
+        requestId: REQUEST_ID,
+      }),
     RangeError,
   );
 });
@@ -502,7 +583,11 @@ Deno.test("the chain is built from what the environment reader returns", async (
   });
 
   assertEquals((await chain(IMAGE)).text, READING);
-  assertEquals(urls, [urlFor("gemini-a"), urlFor("gemini-b")], "cleaned, ordered, no repeat");
+  assertEquals(
+    urls,
+    [urlFor("gemini-a"), urlFor("gemini-b")],
+    "cleaned, ordered, no repeat",
+  );
 });
 
 Deno.test("the reader's limit and the chain's limit are the same number", () => {

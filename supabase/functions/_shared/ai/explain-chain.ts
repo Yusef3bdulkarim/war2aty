@@ -1,6 +1,6 @@
 import type { ChatClient } from "./openai-compatible-client.ts";
 import { type ChainLeg, createLegChain, type LegChainOptions } from "./leg-chain.ts";
-import { analysisApiErrorFor, ProviderFailure } from "./provider-failure.ts";
+import { explainApiErrorFor, ProviderFailure } from "./provider-failure.ts";
 import { buildExplainMessages, type ExplainPromptInput } from "../prompts/explain-prompt.ts";
 import {
   EXPLAIN_RESPONSE_FORMAT,
@@ -145,7 +145,7 @@ export interface ExplainChainOptions {
   readonly minFallbackMs?: number;
   /** Correlates the `explain.write` line with the rest of the request. */
   readonly requestId: string;
-  /** Defaults to `analysisApiErrorFor`, the mapping this stage needs (T17 pins it). */
+  /** Defaults to `explainApiErrorFor`, the mapping this stage needs (T17 pins it). */
   readonly apiErrorFor?: LegChainOptions<ExplainPromptInput, ModelExplanation>["apiErrorFor"];
   /** Milliseconds since epoch. Injected so tests need no clock. */
   readonly now?: () => number;
@@ -170,7 +170,7 @@ export function createExplainChain(options: ExplainChainOptions): ExplainChain {
     totalSeconds = DEFAULT_EXPLAIN_STAGE_SECONDS,
     minFallbackMs = DEFAULT_EXPLAIN_MIN_FALLBACK_MS,
     requestId,
-    apiErrorFor = analysisApiErrorFor,
+    apiErrorFor = explainApiErrorFor,
     now,
     timeoutSignal,
     log,

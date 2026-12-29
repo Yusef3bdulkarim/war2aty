@@ -389,6 +389,9 @@ abstract interface class AppStrings {
   String get paperLimitReachedMessage;
   String paperLimitReachedMessageWithLimit(int limit);
 
+  String get paperServiceUsedUpTitle;
+  String get paperServiceUsedUpMessage;
+
   String get paperWaitingSentence;
 
   String get paperDateToday;

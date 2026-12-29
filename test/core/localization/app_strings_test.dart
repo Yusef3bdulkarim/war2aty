@@ -294,6 +294,8 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'paperLimitReachedMessage': (s) => s.paperLimitReachedMessage,
   'paperLimitReachedMessageWithLimit': (s) =>
       s.paperLimitReachedMessageWithLimit(3),
+  'paperServiceUsedUpTitle': (s) => s.paperServiceUsedUpTitle,
+  'paperServiceUsedUpMessage': (s) => s.paperServiceUsedUpMessage,
   'paperWaitingSentence': (s) => s.paperWaitingSentence,
   'paperDateToday': (s) => s.paperDateToday,
   'paperDateYesterday': (s) => s.paperDateYesterday,

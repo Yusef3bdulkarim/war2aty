@@ -1172,8 +1172,9 @@ result (§33.6).
 | Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | "our problem" screen — **gap:** an "update the app" screen is intended and does not exist yet |
 | Missing or invalid token | `UNAUTHORIZED` | 401 | silent re-auth, then retry |
 | Caller's 5/day spent | `DAILY_LIMIT_REACHED` | 429 | "daily limit" screen + `fail_limit` |
-| Service-wide cap spent | `GLOBAL_CAPACITY_REACHED` | 429 | "our problem" screen |
-| Every reading leg rate-limited | `AI_RATE_LIMITED` | 429 | "our problem" screen |
+| Service-wide cap spent | `GLOBAL_CAPACITY_REACHED` | 429 | "used up for today" screen + `fail_service_day` |
+| Every leg of a stage spent its daily quota | `GLOBAL_CAPACITY_REACHED` | 429 | "used up for today" screen + `fail_service_day` |
+| Every leg refused, at least one of them only for the minute | `AI_RATE_LIMITED` | 429 | "our problem" screen |
 | Our budget ran out | `TIMEOUT` | 408 | "our problem" screen |
 | Every reading leg failed otherwise | `ANALYSIS_FAILED` | 500 | "our problem" screen |
 | Every explaining leg failed | `ANALYSIS_FAILED` | 500 | "our problem" screen |
@@ -1186,13 +1187,14 @@ so emitting it would be an instruction the client cannot follow.
 #### Per-`ProviderFailureKind` mapping (T17)
 
 Both the reading stage and the explaining stage map every `ProviderFailureKind`
-onto the same `ERROR_CODE`, through `analysisApiErrorFor`. The mapping is
-identical to `analyze-document`'s and is pinned by
+onto the same `ERROR_CODE`, through `explainApiErrorFor`. The mapping is
+`analyze-document`'s with one difference, `daily_quota_spent`, and is pinned by
 `explain-error-mapping.test.ts`.
 
 | `ProviderFailureKind` | `ERROR_CODE` | HTTP | Failover | Why |
 |---|---|---|---|---|
 | `rate_limited` | `AI_RATE_LIMITED` | 429 | yes | the provider's bucket is spent; another may have room |
+| `daily_quota_spent` | `GLOBAL_CAPACITY_REACHED` | 429 | yes | every leg's day is spent; if any leg was only busy, `AI_RATE_LIMITED` instead. `analyze-document` always answers `AI_RATE_LIMITED` |
 | `timeout` | `TIMEOUT` | 408 | yes | our budget ran out; if enough remains, try a faster provider |
 | `upstream_unavailable` | `ANALYSIS_FAILED` | 500 | yes | the provider is down; the next one might not be |
 | `network` | `ANALYSIS_FAILED` | 500 | yes | DNS/TLS/connection failure — transient |
@@ -1202,7 +1204,7 @@ identical to `analyze-document`'s and is pinned by
 
 `auth` and `bad_request` never fail over because they are deploy faults: asking
 a second provider the same broken question only hides the bug from the operator.
-None of the seven kinds maps to `OCR_UNAVAILABLE`, which is the closed claim
+None of the eight kinds maps to `OCR_UNAVAILABLE`, which is the closed claim
 trap #3 requires.
 
 ### §33.8 · Time budget

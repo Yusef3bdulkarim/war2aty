@@ -37,6 +37,7 @@ import { ApiError } from "../errors/api-error.ts";
 export type ProviderFailureKind =
   /** HTTP 429: the provider's quota or rate limit. The common case on free tiers. */
   | "rate_limited"
+  | "daily_quota_spent"
   /** HTTP 5xx (including 529 "overloaded") or 408: the provider is unwell. */
   | "upstream_unavailable"
   /** Our own time budget ran out before the provider answered. */
@@ -56,6 +57,7 @@ export type ProviderFailureKind =
 
 export const PROVIDER_FAILURE_KINDS: readonly ProviderFailureKind[] = [
   "rate_limited",
+  "daily_quota_spent",
   "upstream_unavailable",
   "timeout",
   "network",
@@ -82,6 +84,7 @@ export class ProviderFailure extends Error {
  */
 const FALLBACK_ELIGIBLE: ReadonlySet<ProviderFailureKind> = new Set<ProviderFailureKind>([
   "rate_limited",
+  "daily_quota_spent",
   "upstream_unavailable",
   "timeout",
   "network",
@@ -116,6 +119,24 @@ export function providerFailureForStatus(status: number): ProviderFailure {
   return new ProviderFailure("bad_request");
 }
 
+const NAMES_A_DAILY_LIMIT = /per[ _-]?day|daily/i;
+
+async function namesADailyLimit(response: Response): Promise<boolean> {
+  try {
+    return NAMES_A_DAILY_LIMIT.test(await response.text());
+  } catch {
+    return false;
+  }
+}
+
+export async function providerFailureForResponse(response: Response): Promise<ProviderFailure> {
+  if (response.status === 429 && await namesADailyLimit(response)) {
+    return new ProviderFailure("daily_quota_spent");
+  }
+  await response.body?.cancel().catch(() => {});
+  return providerFailureForStatus(response.status);
+}
+
 /**
  * The §31 error an analysis request answers with when this failure is the
  * final one (matrix rows A1–A7).
@@ -128,6 +149,7 @@ export function providerFailureForStatus(status: number): ProviderFailure {
 export function analysisApiErrorFor(failure: ProviderFailure): ApiError {
   switch (failure.kind) {
     case "rate_limited":
+    case "daily_quota_spent":
       return ApiError.aiRateLimited();
     case "timeout":
       return ApiError.timeout();
@@ -139,6 +161,12 @@ export function analysisApiErrorFor(failure: ProviderFailure): ApiError {
     case "bad_request":
       return ApiError.internalError();
   }
+}
+
+export function explainApiErrorFor(failure: ProviderFailure): ApiError {
+  return failure.kind === "daily_quota_spent"
+    ? ApiError.globalCapacityReached()
+    : analysisApiErrorFor(failure);
 }
 
 /**
@@ -155,6 +183,7 @@ export function analysisApiErrorFor(failure: ProviderFailure): ApiError {
 export function ocrApiErrorFor(failure: ProviderFailure): ApiError {
   switch (failure.kind) {
     case "rate_limited":
+    case "daily_quota_spent":
       return ApiError.aiRateLimited();
     case "timeout":
       return ApiError.timeout();

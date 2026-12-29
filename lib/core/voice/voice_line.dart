@@ -28,6 +28,8 @@ enum VoiceLine {
   /// Failure screen, `serviceProblem` — the service could not answer.
   failService('fail_service'),
 
+  failServiceDay('fail_service_day'),
+
   /// No Arabic voice is installed on the phone (F30-T07's escape hatch).
   ///
   /// This line is a bundled asset **by necessity**, not by preference: it is

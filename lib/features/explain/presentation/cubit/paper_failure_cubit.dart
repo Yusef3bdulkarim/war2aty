@@ -11,10 +11,7 @@ final class PaperFailureCubit extends Cubit<PaperFailureState> {
     required PaperFailureKind kind,
   }) : _reminder = reminder,
        super(const PaperFailureReady()) {
-    _reminder.start(
-      _lineFor(kind),
-      repeat: kind != PaperFailureKind.limitReached,
-    );
+    _reminder.start(_lineFor(kind), repeat: _canBeFixedNow(kind));
   }
 
   final RemindWithFixedLine _reminder;
@@ -22,7 +19,13 @@ final class PaperFailureCubit extends Cubit<PaperFailureState> {
   static VoiceLine _lineFor(PaperFailureKind kind) => switch (kind) {
     PaperFailureKind.offline => VoiceLine.failOffline,
     PaperFailureKind.limitReached => VoiceLine.failLimit,
+    PaperFailureKind.serviceUsedUp => VoiceLine.failServiceDay,
     PaperFailureKind.serviceProblem => VoiceLine.failService,
+  };
+
+  static bool _canBeFixedNow(PaperFailureKind kind) => switch (kind) {
+    PaperFailureKind.offline || PaperFailureKind.serviceProblem => true,
+    PaperFailureKind.limitReached || PaperFailureKind.serviceUsedUp => false,
   };
 
   void userActed() => _reminder.userActed();

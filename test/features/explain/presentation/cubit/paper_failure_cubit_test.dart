@@ -114,6 +114,21 @@ void main() {
       });
     });
 
+    test('fail_service_day is said once: nothing can be done today', () {
+      fakeAsync((async) {
+        final cubit = buildCubit(PaperFailureKind.serviceUsedUp);
+        async.flushMicrotasks();
+
+        async.elapse(const Duration(minutes: 1));
+        expect(player.played, [
+          VoiceLine.failServiceDay.assetPathIn(NarratorVoice.female),
+        ]);
+
+        unawaited(cubit.close());
+        async.flushMicrotasks();
+      });
+    });
+
     test('fail_limit is said once: there is nothing to do on this screen', () {
       fakeAsync((async) {
         final cubit = buildCubit(PaperFailureKind.limitReached);

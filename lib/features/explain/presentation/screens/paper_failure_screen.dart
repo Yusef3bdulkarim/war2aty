@@ -48,6 +48,7 @@ class PaperFailureScreen extends StatelessWidget {
           title: switch (kind) {
             PaperFailureKind.offline => strings.analysisNoInternetTitle,
             PaperFailureKind.limitReached => strings.analysisLimitReachedTitle,
+            PaperFailureKind.serviceUsedUp => strings.paperServiceUsedUpTitle,
             PaperFailureKind.serviceProblem => strings.analysisFailedTitle,
           },
           message: switch (kind) {
@@ -57,6 +58,7 @@ class PaperFailureScreen extends StatelessWidget {
                 strings.paperLimitReachedMessageWithLimit(limit),
               _ => strings.paperLimitReachedMessage,
             },
+            PaperFailureKind.serviceUsedUp => strings.paperServiceUsedUpMessage,
             PaperFailureKind.serviceProblem =>
               strings.paperServiceFailedMessage,
           },
@@ -67,11 +69,13 @@ class PaperFailureScreen extends StatelessWidget {
               label: strings.actionRetry,
               onPressed: onRetry,
             ),
-            PaperFailureKind.limitReached => home,
+            PaperFailureKind.limitReached ||
+            PaperFailureKind.serviceUsedUp => home,
           },
           tertiary: switch (kind) {
             PaperFailureKind.offline || PaperFailureKind.serviceProblem => home,
-            PaperFailureKind.limitReached => null,
+            PaperFailureKind.limitReached ||
+            PaperFailureKind.serviceUsedUp => null,
           },
         ),
       ),
@@ -114,6 +118,7 @@ class PaperFailureScreen extends StatelessWidget {
             ],
           ),
         ],
+        PaperFailureKind.serviceUsedUp => const [],
         PaperFailureKind.serviceProblem => [
           const AnalysisStepsCard(explanation: ExplanationStep.failed),
           FailureTipsCard(

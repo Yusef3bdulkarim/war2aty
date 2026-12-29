@@ -31,10 +31,11 @@
  * gives its single attempt the whole deadline (timeout contract §2).
  *
  * PRIVACY (§7, §51): no image byte, no text, and no key is ever logged. Error
- * bodies are discarded unread, and a failure never carries the response.
+ * bodies are discarded unread, except a 429's, which is only asked whether it
+ * names a daily limit. A failure never carries the response.
  */
 
-import { ProviderFailure, providerFailureForStatus } from "./provider-failure.ts";
+import { ProviderFailure, providerFailureForResponse } from "./provider-failure.ts";
 import type { GeminiOptions } from "./gemini-config.ts";
 
 /**
@@ -186,11 +187,7 @@ export function createGeminiOcrClient(options: GeminiOcrClientOptions): GeminiOc
       throw interruptedExchange(thrown);
     }
 
-    if (!response.ok) {
-      // Discarded unread: Google's error body can quote the request.
-      await response.body?.cancel().catch(() => {});
-      throw providerFailureForStatus(response.status);
-    }
+    if (!response.ok) throw await providerFailureForResponse(response);
 
     // The signal still governs the body: a long transcription can run out the
     // deadline after the headers arrive, and that is a timeout, not a bad body.
