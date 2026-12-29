@@ -1,0 +1,124 @@
+# F44 · The texts of the Play page for 1.1.0
+
+Approved by the owner on 2026-12-29. For the console on the day of the release; until then the page keeps the 1.0.x texts of [F27-T21](F27-T21-play-console.md), whose other answers still stand.
+
+## Arabic (default)
+
+**Short description** (80 characters at most)
+
+```
+صوّر ورقتك، والتطبيق يشرحهالك بصوته: دي إيه، والمطلوب منك، وميعادها
+```
+
+**Full description**
+
+```
+وصلتك ورقة ومش عارف هي بتقول إيه؟ صوّرها، و«ورقتي» يقراها ويشرحهالك بصوته، بالمصري وبكلام بسيط.
+
+إزاي بيشتغل؟
+• صوّر الورقة، أو اختار صورتها من الموبايل، أو ابعتها من واتساب على ورقتي.
+• استنى ثواني، والشرح يبدأ لوحده بالصوت.
+• هتعرف دي ورقة إيه، والمطلوب منك، والميعاد، وتكلم مين أو تروح فين لو مكتوب.
+
+وكمان
+• تذكير بالميعاد قبل ما يفوت.
+• كل ورقك محفوظ على موبايلك، وتسمع شرحه تاني حتى من غير إنترنت.
+• صوت ست أو صوت راجل، وتقدر تبطأ الكلام أو تسرعه.
+• فيديو قصير بيوريك تستخدم التطبيق إزاي.
+• زراير كبيرة وخط تقدر تكبره.
+
+خصوصيتك
+• صورة الورقة ونصها بيتبعتوا لخدمات خارجية علشان تتقري وتتشرح، ومابنحفظهمش عندنا.
+• ورقك المحفوظ على موبايلك، وتقدر تمسحه في أي وقت.
+• مافيش حساب ولا إعلانات.
+التفاصيل كاملة: https://yusef3bdulkarim.github.io/war2aty/privacy.html
+
+مهم تعرف
+«ورقتي» بيساعدك تفهم ورقتك، ومش استشارة قانونية ولا طبية ولا مالية، ومالوش علاقة بأي جهة حكومية. وممكن يغلط في رقم أو تاريخ. قبل أي قرار أو دفع، راجع الورقة الأصلية أو اسأل الجهة اللي طلعتها.
+
+التطبيق مجاني، ومحتاج إنترنت علشان يشرح ورقة جديدة، وليك 4 ورقات في اليوم.
+
+للتواصل: war2aty.support@gmail.com
+```
+
+**What's new** (500 at most)
+
+```
+ورقتي بقى يشرحلك الورقة بصوته!
+• صوّر، والشرح يبدأ لوحده، بصوت ست أو راجل.
+• ابعت الورقة من واتساب على ورقتي على طول.
+• شكل جديد أسهل، وفيديو يوريك تستخدمه إزاي.
+• قراية أدق للتواريخ.
+• 4 ورقات كل يوم بدل 3.
+
+مهم: الورق المحفوظ في النسخة القديمة والتذكيرات المربوطة بيه هيتمسحوا مع التحديث. لو محتاج حاجة منهم، اكتبها عندك قبل ما تحدّث.
+```
+
+## English (en-US)
+
+**Short description**
+
+```
+Photograph a paper and hear it explained: what it is, what to do, and by when.
+```
+
+**Full description**
+
+```
+Got a paper and don't know what it says? Photograph it, and War2aty reads it and explains it out loud, in simple Egyptian Arabic.
+
+How it works
+• Photograph the paper, choose its photo from your phone, or share it from WhatsApp.
+• Wait a few seconds, and the explanation starts speaking by itself.
+• You learn what the paper is, what you must do, the date, and whom to call or where to go if the paper says so.
+
+Also
+• A reminder before the date passes.
+• Your papers are kept on your phone, and you can hear them again even without internet.
+• A woman's or a man's voice, slower or faster.
+• A short video that shows how to use the app.
+• Big buttons, and text you can make larger.
+
+Your privacy
+• The photo and its text are sent to outside services to be read and explained. We don't keep them.
+• Your saved papers are on your phone, and you can delete them at any time.
+• No account and no ads.
+Full details: https://yusef3bdulkarim.github.io/war2aty/privacy.html
+
+Please note
+War2aty helps you understand your paper. It is not legal, medical or financial advice, and it is not connected to any government body. It can get a number or a date wrong. Before any decision or payment, check the original paper or ask whoever issued it.
+
+The app is free, needs internet to explain a new paper, and explains 4 papers a day.
+
+Contact: war2aty.support@gmail.com
+```
+
+**What's new**
+
+```
+War2aty now explains your paper out loud!
+• Take a photo and the explanation starts by itself, in a woman's or a man's voice.
+• Share a paper straight from WhatsApp.
+• A simpler look, and a short video that shows you how.
+• Dates are read more accurately.
+• 4 papers a day instead of 3.
+
+Important: papers saved in the old version, and their reminders, are deleted by this update. If you need anything from them, write it down before you update.
+```
+
+## Data safety: one change
+
+**Files and docs** (the text of the paper) goes from optional to **required**. The switch that stopped the text from being sent was removed in F35. Everything else stays as F27-T21 §6B says.
+
+## Screenshots
+
+Eight new ones from the owner's phone, with made-up papers only. The line above each:
+
+1. الرئيسية: عندك ورقة مش فاهمها؟
+2. الانتظار: بيقرا ورقتك
+3. الشرح وهو بيتكلم: اسمع ورقتك بتقول إيه
+4. كارت المطلوب والميعاد: اعرف المطلوب منك
+5. المشاركة من واتساب: ابعتها من واتساب
+6. التذكير: ما تفوتش ميعاد
+7. مستنداتي: ورقك كله في مكان واحد
+8. اختيار الصوت: صوت ست أو صوت راجل

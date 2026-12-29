@@ -62,11 +62,13 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 
 ### B. The words
 
-- [ ] **T07** The privacy text inside the app, rewritten once, and `CLAUDE.md` §7 with it. Offline reading is gone, the photo is saved with every paper, and the text goes to more than one service.
-- [ ] **T08** The published privacy policy and terms, Arabic and English, as version 1.1. To change: offline reading, saving the photo by choice, the consent switch, the two removed delete buttons, the lock-screen setting, and 3 papers a day.
+- [x] **T07** The privacy text inside the app, rewritten once, and `CLAUDE.md` §7 with it. Offline reading is gone, the photo is saved with every paper, and the text goes to more than one service.
+- [x] **T08** The published privacy policy and terms, Arabic and English, as version 1.1. To change: offline reading, saving the photo by choice, the consent switch, the two removed delete buttons, the lock-screen setting, and 3 papers a day.
 - [ ] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
-- [ ] The owner reads and approves every text before it goes anywhere.
-- The drafts of T07 to T09 are on one page, numbered for his remarks: https://claude.ai/artifact/VbmGcVBSmUVEC8Jd3qRRRJ (2026-12-29). Nothing is in the app or published yet.
+  - The texts are in [F44-store-texts.md](F44-store-texts.md). Left: the owner's eight screenshots.
+- [x] The owner reads and approves every text before it goes anywhere (2026-12-29).
+- **The policy is short on purpose.** He rejected a full draft: it holds what Google Play asks for and nothing more. `legal/` has the new pages; the public site still shows 1.0 until T21.
+- The page he approved them from: https://claude.ai/artifact/VbmGcVBSmUVEC8Jd3qRRRJ .
 - Two old promises are no longer true and go with this rewrite: "the app marks a value it is not sure of" (it now leaves it out and says so aloud), and "the paper is read on the phone without internet".
 
 ### C. Staging
