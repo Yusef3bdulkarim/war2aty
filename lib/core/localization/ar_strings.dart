@@ -290,12 +290,6 @@ final class ArStrings implements AppStrings {
       'أكبر حجم — مناسب لو محتاج خط واضح جدا';
 
   // Accessibility (F11-T06)
-  @override
-  String get settingsAccessibilitySection => 'إمكانية الوصول';
-
-  @override
-  String get settingsHighContrastLabel => 'تباين عالي';
-
   // Audio & reading defaults (F11-T07)
   @override
   String get settingsAudioSection => 'الصوت والقراءة';

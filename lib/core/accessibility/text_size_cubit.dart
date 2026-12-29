@@ -6,8 +6,8 @@ import 'usecases/set_text_size.dart';
 
 /// Holds the active [TextSize] and persists the user's choice (F11-T05).
 ///
-/// App-scoped — the root [MediaQuery.textScaler] reads this, exactly as
-/// `HighContrastCubit` drives the palette. Depends on use cases only.
+/// App-scoped — the root [MediaQuery.textScaler] reads this. Depends on use
+/// cases only.
 final class TextSizeCubit extends Cubit<TextSize> {
   TextSizeCubit({
     required GetTextSize getTextSize,

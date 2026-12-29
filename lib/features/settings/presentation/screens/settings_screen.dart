@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/accessibility/high_contrast_cubit.dart';
 import '../../../../core/accessibility/text_size.dart';
 import '../../../../core/accessibility/text_size_cubit.dart';
 import '../../../../core/audio/reading_speed.dart';
@@ -35,10 +34,6 @@ const double _pageTop = 64 - 52;
 const double _pageSide = 20;
 const double _pageBottom = 108;
 const double _headerGapBelow = 20;
-
-/// Row keys so a test can target one specific toggle once more than one
-/// [Switch] is on the screen.
-const Key settingsHighContrastToggleKey = Key('settings-high-contrast-toggle');
 
 /// The «فتح إعدادات الكاميرا» row (F11-T08).
 const Key settingsOpenCameraSettingsButtonKey = Key(
@@ -111,7 +106,6 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: _headerGapBelow),
               const _DisplaySection(),
               const _PrivacySection(),
-              const _AccessibilitySection(),
               const _AudioSection(),
               const _PermissionsSection(),
               _AboutSection(onOpenPrivacyPolicy: onOpenPrivacyPolicy),
@@ -512,8 +506,6 @@ class _PrivacySection extends StatelessWidget {
       // app-scoped cubits that drive them (F11-T11).
       await context.read<TextSizeCubit>().load();
       if (!context.mounted) return;
-      await context.read<HighContrastCubit>().load();
-      if (!context.mounted) return;
       await context.read<ReadingSpeedCubit>().load();
     }
     if (!context.mounted) return;
@@ -581,41 +573,6 @@ class _Radio extends StatelessWidget {
               ),
             )
           : null,
-    );
-  }
-}
-
-/// «إمكانية الوصول» — the high-contrast toggle (F11-T06).
-///
-/// Reads the app-scoped [HighContrastCubit] directly rather than routing
-/// through [SettingsCubit]: like locale and text size, high contrast is an
-/// app-wide concern that recolors the whole tree through [AppColorsScope] at
-/// the root, not a settings-screen-only flag.
-///
-/// The design also shows a «تقليل الحركة» (reduce motion) row in this same
-/// section — no F11 task owns it yet, so it is left out rather than guessed
-/// at.
-class _AccessibilitySection extends StatelessWidget {
-  const _AccessibilitySection();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.strings;
-
-    return BlocBuilder<HighContrastCubit, bool>(
-      builder: (context, highContrast) => SettingsSection(
-        title: strings.settingsAccessibilitySection,
-        rows: [
-          SettingsToggleRow(
-            key: settingsHighContrastToggleKey,
-            glyph: StrokeGlyph.contrast,
-            label: strings.settingsHighContrastLabel,
-            value: highContrast,
-            onChanged: (value) =>
-                context.read<HighContrastCubit>().setHighContrast(value),
-          ),
-        ],
-      ),
     );
   }
 }

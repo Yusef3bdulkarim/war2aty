@@ -12,12 +12,9 @@ import 'package:war2aty/app/notifications/reminder_notification_taps.dart';
 import 'package:war2aty/app/router/app_router.dart';
 import 'package:war2aty/app/share/shared_image_opener.dart';
 import 'package:war2aty/app/shell/scaffold_with_nav_bar.dart';
-import 'package:war2aty/core/accessibility/high_contrast_cubit.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_cubit.dart';
-import 'package:war2aty/core/accessibility/usecases/get_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/get_text_size.dart';
-import 'package:war2aty/core/accessibility/usecases/set_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/set_text_size.dart';
 import 'package:war2aty/core/audio/reading_speed_cubit.dart';
 import 'package:war2aty/core/audio/usecases/get_default_reading_speed.dart';
@@ -144,13 +141,6 @@ void main() {
         return TextSizeCubit(
           getTextSize: GetTextSize(store),
           setTextSize: SetTextSize(store),
-        );
-      })
-      ..registerFactory<HighContrastCubit>(() {
-        final store = FakeHighContrastStore();
-        return HighContrastCubit(
-          getHighContrast: GetHighContrast(store),
-          setHighContrast: SetHighContrast(store),
         );
       })
       ..registerFactory<ReadingSpeedCubit>(() {

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
-import 'package:war2aty/core/accessibility/high_contrast_store.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_store.dart';
 import 'package:war2aty/core/audio/default_reading_speed_store.dart';
@@ -148,21 +147,6 @@ final class FakeTextSizeStore implements TextSizeStore {
 
   @override
   Future<void> writeSize(TextSize size) async => _size = size;
-}
-
-/// In-memory [HighContrastStore] (F11-T06) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeTextSizeStore]'s own default.
-final class FakeHighContrastStore implements HighContrastStore {
-  FakeHighContrastStore([this._enabled]);
-
-  bool? _enabled;
-
-  @override
-  Future<bool?> readEnabled() async => _enabled;
-
-  @override
-  Future<void> writeEnabled(bool enabled) async => _enabled = enabled;
 }
 
 /// In-memory [DefaultReadingSpeedStore] (F11-T07) — no persistence, seedable.

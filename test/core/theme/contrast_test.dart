@@ -100,95 +100,10 @@ void main() {
     );
   });
 
-  group('AppColors.highContrast — WCAG AA contrast (F12-T01)', () {
-    const c = AppColors.highContrast;
+  test('KNOWN GAP: brand text on the teal surface is just under AA for small '
+      'text (4.45:1)', () {
+    const c = AppColors.light;
 
-    test('ink on bgBase / surface meets 4.5:1', () {
-      expect(_contrastRatio(c.ink, c.bgBase), greaterThanOrEqualTo(4.5));
-      expect(_contrastRatio(c.ink, c.surface), greaterThanOrEqualTo(4.5));
-    });
-
-    test(
-      'textBody / textSecondary / textMuted / textCaption on surface all meet 4.5:1',
-      () {
-        expect(
-          _contrastRatio(c.textBody, c.surface),
-          greaterThanOrEqualTo(4.5),
-        );
-        expect(
-          _contrastRatio(c.textSecondary, c.surface),
-          greaterThanOrEqualTo(4.5),
-        );
-        expect(
-          _contrastRatio(c.textMuted, c.surface),
-          greaterThanOrEqualTo(4.5),
-        );
-        expect(
-          _contrastRatio(c.textCaption, c.surface),
-          greaterThanOrEqualTo(4.5),
-        );
-      },
-    );
-
-    test('onBrand on brandPrimary meets 4.5:1', () {
-      expect(
-        _contrastRatio(c.onBrand, c.brandPrimary),
-        greaterThanOrEqualTo(4.5),
-      );
-    });
-
-    test('status ink on its tint meets 4.5:1 (success / warning / error)', () {
-      expect(
-        _contrastRatio(c.successInk, c.successTint),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrastRatio(c.warningInk, c.warningTint),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(_contrastRatio(c.error, c.errorTint), greaterThanOrEqualTo(4.5));
-    });
-
-    // F27-T18 finding D-4: the owner saw high contrast recolour the brand on
-    // the phone and ruled that it must not. So `brandPrimary` is now the same
-    // teal in both palettes, and these two tests are what that costs and what
-    // it keeps.
-    test('brandPrimary is the brand teal, exactly as in the light palette', () {
-      expect(c.brandPrimary, AppColors.light.brandPrimary);
-    });
-
-    test('KNOWN GAP: brand text on the teal surface misses AA for small text '
-        'in both palettes (4.28:1 here, 4.45:1 in light)', () {
-      // The first version of this test asserted that the ratio here is the
-      // same as in `light`. It was tautological *and* wrong: it fed
-      // `highContrast.surfaceTeal` to both sides, and the two palettes do not
-      // share that surface (#E4F1F2 here, #EEF4F5 in light). The honest
-      // numbers are below, and they are what D-4 costs: the pair already sits
-      // just under AA in light, and high contrast no longer lifts it out.
-      final here = _contrastRatio(c.brandPrimary, c.surfaceTeal);
-      final inLight = _contrastRatio(
-        AppColors.light.brandPrimary,
-        AppColors.light.surfaceTeal,
-      );
-
-      expect(here, closeTo(4.28, 0.01));
-      expect(inLight, closeTo(4.45, 0.01));
-      expect(
-        here,
-        lessThan(inLight),
-        reason:
-            'this palette uses a deeper teal surface, so the same brand colour '
-            'reads slightly lower here than in light — if that ever inverts, '
-            'one of the two surfaces moved',
-      );
-      expect(
-        here,
-        greaterThanOrEqualTo(4.2),
-        reason:
-            'clears AA for large text and UI components (3:1) but not the 4.5 '
-            'for small text. A change that makes it worse is a regression, '
-            'not a trade-off.',
-      );
-    });
+    expect(_contrastRatio(c.brandPrimary, c.surfaceTeal), closeTo(4.45, 0.01));
   });
 }

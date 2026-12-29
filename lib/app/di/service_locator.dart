@@ -7,13 +7,9 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
-import '../../core/accessibility/high_contrast_cubit.dart';
-import '../../core/accessibility/high_contrast_store.dart';
 import '../../core/accessibility/text_size_cubit.dart';
 import '../../core/accessibility/text_size_store.dart';
-import '../../core/accessibility/usecases/get_high_contrast.dart';
 import '../../core/accessibility/usecases/get_text_size.dart';
-import '../../core/accessibility/usecases/set_high_contrast.dart';
 import '../../core/accessibility/usecases/set_text_size.dart';
 import '../../core/audio/default_reading_speed_store.dart';
 import '../../core/audio/reading_speed_cubit.dart';
@@ -298,16 +294,6 @@ void _registerAccessibility() {
     ..registerFactory<SetTextSize>(() => SetTextSize(getIt()))
     ..registerFactory<TextSizeCubit>(
       () => TextSizeCubit(getTextSize: getIt(), setTextSize: getIt()),
-    )
-    // F11-T06. Same `app_settings` table.
-    ..registerLazySingleton<HighContrastStore>(
-      () => DriftHighContrastStore(getIt()),
-    )
-    ..registerFactory<GetHighContrast>(() => GetHighContrast(getIt()))
-    ..registerFactory<SetHighContrast>(() => SetHighContrast(getIt()))
-    ..registerFactory<HighContrastCubit>(
-      () =>
-          HighContrastCubit(getHighContrast: getIt(), setHighContrast: getIt()),
     );
 }
 

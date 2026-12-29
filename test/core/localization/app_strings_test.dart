@@ -93,8 +93,6 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'settingsTextSizeLargeDescription': (s) => s.settingsTextSizeLargeDescription,
   'settingsTextSizeVeryLargeDescription': (s) =>
       s.settingsTextSizeVeryLargeDescription,
-  'settingsAccessibilitySection': (s) => s.settingsAccessibilitySection,
-  'settingsHighContrastLabel': (s) => s.settingsHighContrastLabel,
   'settingsAudioSection': (s) => s.settingsAudioSection,
   'settingsVoiceFemale': (s) => s.settingsVoiceFemale,
   'settingsVoiceMale': (s) => s.settingsVoiceMale,

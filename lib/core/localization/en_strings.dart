@@ -301,12 +301,6 @@ final class EnStrings implements AppStrings {
       'The largest size — for when you need the clearest text';
 
   // Accessibility (F11-T06)
-  @override
-  String get settingsAccessibilitySection => 'Accessibility';
-
-  @override
-  String get settingsHighContrastLabel => 'High contrast';
-
   // Audio & reading defaults (F11-T07)
   @override
   String get settingsAudioSection => 'Audio & reading';

@@ -189,12 +189,6 @@ abstract interface class AppStrings {
   String get settingsTextSizeLargeDescription;
   String get settingsTextSizeVeryLargeDescription;
 
-  /// The settings screen's «إمكانية الوصول» section (F11-T06).
-  String get settingsAccessibilitySection;
-
-  /// The high-contrast toggle's row label (F11-T06).
-  String get settingsHighContrastLabel;
-
   /// The settings screen's «الصوت والقراءة» section (F11-T07).
   String get settingsAudioSection;
 

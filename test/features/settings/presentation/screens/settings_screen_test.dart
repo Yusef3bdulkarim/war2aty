@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/accessibility/high_contrast_cubit.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_cubit.dart';
-import 'package:war2aty/core/accessibility/usecases/get_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/get_text_size.dart';
-import 'package:war2aty/core/accessibility/usecases/set_high_contrast.dart';
 import 'package:war2aty/core/accessibility/usecases/set_text_size.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
 import 'package:war2aty/core/audio/reading_speed_cubit.dart';
@@ -52,14 +49,13 @@ import '../../../../support/ui_audit.dart';
 import '../../../../support/voice_fakes.dart';
 
 // F11-T01/T04/T05/T06/T07/T08/T09/T10: the settings scaffold, the
-// text-size picker, the high-contrast toggle, the audio prefs,
+// text-size picker, the audio prefs,
 // the camera/notification permission status rows, and the
 // notification-privacy toggle.
 void main() {
   const ar = ArStrings();
 
   late FakeTextSizeStore textSizeStore;
-  late FakeHighContrastStore highContrastStore;
   late FakeDefaultReadingSpeedStore speedStore;
   late ReadingSpeedCubit speedCubit;
   late FakeNarratorVoiceStore voiceStore;
@@ -74,13 +70,11 @@ void main() {
   late FakeUsageRepository usageRepository;
   late SettingsCubit cubit;
   late TextSizeCubit textSizeCubit;
-  late HighContrastCubit highContrastCubit;
   late LegalLinksCubit legalLinksCubit;
   late FakeExternalLinkService links;
 
   setUp(() {
     textSizeStore = FakeTextSizeStore();
-    highContrastStore = FakeHighContrastStore();
     speedStore = FakeDefaultReadingSpeedStore();
     speedCubit = ReadingSpeedCubit(
       GetDefaultReadingSpeed(speedStore),
@@ -136,10 +130,6 @@ void main() {
       getTextSize: GetTextSize(textSizeStore),
       setTextSize: SetTextSize(textSizeStore),
     );
-    highContrastCubit = HighContrastCubit(
-      getHighContrast: GetHighContrast(highContrastStore),
-      setHighContrast: SetHighContrast(highContrastStore),
-    );
     // F27-T20: «شروط الاستخدام» and «الدعم والتواصل» leave the app, so the
     // screen now needs the cubit `WaraqtiApp` provides at the root.
     links = FakeExternalLinkService();
@@ -152,7 +142,6 @@ void main() {
     legalLinksCubit.close();
     cubit.close();
     textSizeCubit.close();
-    highContrastCubit.close();
     speedCubit.close();
   });
 
@@ -164,7 +153,6 @@ void main() {
   }) async {
     await cubit.load();
     await textSizeCubit.load();
-    await highContrastCubit.load();
     await speedCubit.load();
     await pumpApp(
       tester,
@@ -172,7 +160,6 @@ void main() {
         providers: [
           BlocProvider<SettingsCubit>.value(value: cubit),
           BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
-          BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
           BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
           BlocProvider<LegalLinksCubit>.value(value: legalLinksCubit),
         ],
@@ -205,14 +192,12 @@ void main() {
         // it only ever exercised the screen *after* SettingsCubit had
         // already reached SettingsReady.
         await textSizeCubit.load();
-        await highContrastCubit.load();
         await pumpApp(
           tester,
           MultiBlocProvider(
             providers: [
               BlocProvider<SettingsCubit>.value(value: cubit),
               BlocProvider<TextSizeCubit>.value(value: textSizeCubit),
-              BlocProvider<HighContrastCubit>.value(value: highContrastCubit),
               BlocProvider<ReadingSpeedCubit>.value(value: speedCubit),
               BlocProvider<LegalLinksCubit>.value(value: legalLinksCubit),
             ],
@@ -226,7 +211,6 @@ void main() {
 
         // The sections with their own app-wide cubit render immediately...
         expect(find.text(ar.settingsDisplaySection), findsOneWidget);
-        expect(find.text(ar.settingsAccessibilitySection), findsOneWidget);
 
         // ...while the four sections still waiting on SettingsCubit show a
         // skeleton, not their real title or content yet (F11-T12 added the
@@ -337,44 +321,6 @@ void main() {
       expect(find.text(ar.settingsTextSizeVeryLargeDescription), findsNothing);
       expect(find.text(ar.settingsTextSizeVeryLarge), findsOneWidget);
       expect(await textSizeStore.readSize(), TextSize.veryLarge);
-    });
-  });
-
-  group('the high-contrast toggle (F11-T06)', () {
-    Finder highContrastSwitch() => find.descendant(
-      of: find.byKey(settingsHighContrastToggleKey),
-      matching: find.byType(Switch),
-    );
-
-    testWidgets('shows the accessibility section and the row, off by default', (
-      tester,
-    ) async {
-      await pumpScreen(tester);
-
-      expect(find.text(ar.settingsAccessibilitySection), findsOneWidget);
-      expect(find.text(ar.settingsHighContrastLabel), findsOneWidget);
-      expect(tester.widget<Switch>(highContrastSwitch()).value, isFalse);
-    });
-
-    testWidgets('reflects a previously enabled choice', (tester) async {
-      await highContrastStore.writeEnabled(true);
-      await pumpScreen(tester);
-
-      expect(tester.widget<Switch>(highContrastSwitch()).value, isTrue);
-    });
-
-    testWidgets('turning it on persists through the cubit', (tester) async {
-      await pumpScreen(tester);
-
-      // The delete-all rows (F11-T11) added above this section can push it
-      // below the fold, same reasoning every other row-tap in this file
-      // already scrolls for.
-      await tester.ensureVisible(highContrastSwitch());
-      await tester.tap(highContrastSwitch());
-      await tester.pumpAndSettle();
-
-      expect(tester.widget<Switch>(highContrastSwitch()).value, isTrue);
-      expect(await highContrastStore.readEnabled(), isTrue);
     });
   });
 

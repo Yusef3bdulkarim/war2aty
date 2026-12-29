@@ -32,7 +32,7 @@ When this file and the master plan disagree, the master plan wins.
   - Success `#2E9E63` / mint `#34D0B4` · Warning amber `#C77B12` on `#FBEFD8` · Error `#C4362A` on `#FBECEA`
 - **Before building any screen/Widget:** match the corresponding design screen precisely — colors, spacing, typography, and states (empty / loading / error / partial).
 - **If no design exists for a screen:** stop, tell the user which screen is missing, and wait for the design before writing any UI.
-- **Never rely on color alone** to convey state (accompanying text/icon). Large buttons, readable text, support for Large Text and High Contrast.
+- **Never rely on color alone** to convey state (accompanying text/icon). Large buttons, readable text, support for Large Text.
 
 ---
 
