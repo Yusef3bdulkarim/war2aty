@@ -1,6 +1,6 @@
 # F44 · Release 1.1.0
 
-- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is done; section B or C is next. Nothing on production has been changed.
+- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is done; staging (C) is under way. Nothing on production has been changed.
 - **Branch:** `release/1.1.0`, cut from `develop` (bde84f0).
 - **Ships as:** `1.1.0+4`. The last build on Play is `1.0.2+3`.
 - **Depends on:** F35 to F52, all merged.
@@ -53,12 +53,12 @@
   - a failure alert when 3 papers fail within an hour, at most one an hour: how many, from how many people, when, why, and in which version;
   - a daily report after 9 in the evening for the last 24 hours, sent even when nothing happened, so its absence is a sign too;
   - once a day while the service is closed. It does not wait for somebody to try, because the new app stops at its own gate and the server never hears of it.
-  - Each project needs its own address in the Vault (`project_url`) or the schedule calls nothing. The migrations have not run anywhere yet: Docker was off, so staging (T10) is their first run.
+  - Each project needs its own address in the Vault (`project_url`) or the schedule calls nothing. Docker was off when they were written, so staging (T10) was their first run.
   - The function is open, like `health`: it takes nothing in and says only `ok`.
 - [x] **T06** 1.0.x: a paper the model calls unreadable, with its texts empty, was answered as `ANALYSIS_FAILED`, so people saw "a problem, try again" and kept trying. It is now answered as unsupported, which 1.0.x already has a page for.
   - For production it is on `fix/unreadable-paper-1.0` (986ae3d7), cut from the commit that is deployed there today, byte for byte. **Deploy `analyze-document` from that branch, never from this one**, in a step of its own.
 
-Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and format, all green. The new migrations have not run yet.
+Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and format, all green.
 
 ### B. The words
 
@@ -69,7 +69,11 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 
 ### C. Staging
 
-- [ ] **T10** Deploy `explain-document` with T01 to staging. On the phone: a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
+- [ ] **T10** Staging, then the phone.
+  - [x] **On staging (2026-12-29):** the three new migrations, `explain-document`, `get-usage`, `report-error`, `service-watch`, and `analyze-document` from `fix/unreadable-paper-1.0`. The schedule ran by itself at 17:00 and sent the failure alert, and closing `explain_enabled` for a moment sent the other one. A paper with 10/1/2027 came back as 10 January twice. A report about the explaining stage was stored with version 1.1.0. Two unreadable texts sent the way 1.0.2 sends them came back `unsupported` with empty texts: that is the bug of T06, seen for real, and fixed.
+  - `anon` and `authenticated` can run no function in `public`, cannot read `owner_alerts`, and cannot reach `net` over the API.
+  - [ ] The daily report, first due at 21:00 on 2026-12-29. **Then remove the two `TELEGRAM_*` secrets from staging.**
+  - [ ] On the phone, with a new test build: a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
 
 ### D. Production, the server (each step after his yes)
 
