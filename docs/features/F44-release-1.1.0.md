@@ -1,0 +1,109 @@
+# F44 · Release 1.1.0
+
+- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is in progress. Nothing on production has been changed.
+- **Branch:** `release/1.1.0`, cut from `develop` (bde84f0).
+- **Ships as:** `1.1.0+4`. The last build on Play is `1.0.2+3`.
+- **Depends on:** F35 to F52, all merged.
+
+## Decided by the owner (2026-12-29)
+
+- The swapped day and month (10/1/2027 read as 1 October) is fixed **before** the release.
+- Making the app smaller (F42-T33) comes **after** it.
+- `functionRegion` is fixed **before** it. The audio player test that sometimes fails can wait.
+- Production is not touched without his yes, step by step.
+- **4 papers a day for each person** in the new version, not 5. 1.0.x keeps its 3.
+- **1.0.x must keep working for the people who have it.** One paper is explained on 1.0.2 after every step on production.
+- **He is told on Telegram when papers fail**, in both versions: an alert, a daily report, and a word when the service is switched off.
+
+## What production has today (read on 2026-12-29, nothing changed)
+
+| | Production | Needed for 1.1.0 |
+|---|---|---|
+| `explain-document`, `speech-tokens` | not there | deploy both |
+| `get-usage` | old: sends no explain fields and no minimum version | deploy |
+| `report-error` | old: refuses the codes `VOICE_SERVICE` and `AUDIO_PLAYBACK` | deploy |
+| `ocr-document`, `analyze-document`, `health` | what 1.0.x uses | leave alone, except T06 in `analyze-document` |
+| Migrations | 12 recorded, up to `20261010120000` | 3 more, `20261108120000`, `20261109120000`, `20261229120000`, and what T04 and T05 add |
+| `explain_enabled` | `false` | `true`, as the last step |
+| `explain_daily_limit` | no row | 4, from the migrations |
+| `global_daily_call_cap` | 500 | stays 500 |
+| `minimum_app_version` | `1.0.0` | stays `1.0.0` |
+| Secrets missing | `GEMINI_EXPLAIN_MODEL`, three `CLOUDFLARE_*`, two `TELEGRAM_*` | set |
+| `GEMINI_OCR_MODELS` | set, but not the value staging was tested with | set to staging's value |
+
+- The two rows of `20261108120000` were added by hand in November without being recorded. Running it again changes nothing.
+- **Use:** 2 to 8 papers a day, 43 people active in the last 7 days, 331 anonymous users.
+- **1.0.x fails often:** in the last ten days 37 papers were explained and 8 ended with an error code, 3 of them today. Those 3 were one person trying the same way within 14 seconds: the model had answered, and our own code refused the answer (T06). The logs of the other 5 are gone.
+- **Region:** of the last day's 74 calls, 9 ran in Frankfurt beside the database. 43 ran in Zurich and 20 in Mumbai.
+- **Error reports carry no app version.** Not one row has it: the app never fills the field. After the release we could not tell a 1.1.0 error from a 1.0.x one.
+- Staging runs the same `explain-document` and `get-usage` code as `develop`. `speech-tokens` could not be downloaded to compare; its code has not changed since it was deployed there on 17 December.
+- Production and staging share the same Gemini and Groq keys, so tests on staging spend the users' quota.
+
+## Tasks
+
+### A. Fixes in the code
+
+- [x] **T01** Day and month. A date in numbers is read day first. When the model turns it round, it is corrected from the paper before anything else is checked: the date itself, and the same date inside every text the voice reads. The prompt says the rule too.
+  - Left alone when the paper prints both dates, names the month beside the day, writes the year first, or writes its other dates month first (9/25/2027).
+- [ ] **T02** `bootstrap.dart` passes `functionRegion` on, with a test on the environment the app really starts with.
+- [ ] **T03** Error reports carry the app version.
+- [ ] **T04** 4 papers a day: a migration for `explain_daily_limit`, and the same number as the server's default.
+- [ ] **T05** Telegram, for both versions, read from the tables both already write to, so the old functions are not touched:
+  - a failure alert when 3 papers fail within an hour, at most one an hour, with the count, the causes and the time;
+  - a daily report at 9 in the evening: how many were explained, how many failed, and why;
+  - a message when somebody tries while `explain_enabled` is off.
+- [ ] **T06** 1.0.x: a paper the model calls unreadable, with its texts empty, is answered as `ANALYSIS_FAILED`. It should be the "we cannot explain this paper" page. Changed from the source that is deployed today, not from `develop`, and deployed in a step of its own.
+
+### B. The words
+
+- [ ] **T07** The privacy text inside the app, rewritten once, and `CLAUDE.md` §7 with it. Offline reading is gone, the photo is saved with every paper, and the text goes to more than one service.
+- [ ] **T08** The published privacy policy and terms, Arabic and English, as version 1.1. To change: offline reading, saving the photo by choice, the consent switch, the two removed delete buttons, the lock-screen setting, and 3 papers a day.
+- [ ] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
+- [ ] The owner reads and approves every text before it goes anywhere.
+
+### C. Staging
+
+- [ ] **T10** Deploy `explain-document` with T01 to staging. On the phone: a paper with 10/1/2027, one ordinary paper, the voice, and a reminder.
+
+### D. Production, the server (each step after his yes)
+
+- [ ] **T11** The migrations. Then check that `anon` and `authenticated` cannot reach `owner_alerts`.
+- [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage` and `report-error`, by name. Never "deploy all": that would replace the two functions 1.0.x lives on.
+- [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
+- [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
+
+**Way back:** `explain_enabled = false` stops the new flow at once. 1.0.x does not read it. The old `get-usage` and `report-error` sources are downloaded before T13 so they can be put back.
+
+### E. The build
+
+- [ ] **T16** Version `1.1.0+4`, then format, analyze, all tests, and the server's tests.
+- [ ] **T17** The bundle and the APK, the Play compliance check on both, the signature, and a copy of the symbols off this machine. The production APK of 26 December passed the same check at 53.9 MB.
+
+### F. Trying it from the store
+
+- [ ] **T18** Upload to **internal testing** only.
+- [ ] **T19** On a phone with 1.0.2 from Play, holding saved papers and reminders: update, open, explain a paper, listen, share from WhatsApp, open Settings. This upgrade has only been tested on the computer so far.
+- [ ] **T20** The same on a phone with Android 12 or later, for the splash (F33).
+
+### G. Going out
+
+- [ ] **T21** Publish the new policy just before sending 1.1.0 for review, worded for both versions, so the reviewer and people still on 1.0.x both read something true.
+- [ ] **T22** Send for review with managed publishing on, so the owner chooses the hour.
+- [ ] **T23** PR into `develop`, then `develop` into `main` (PR #38 is already open), then the tag `v1.1.0+4`.
+
+### H. After it
+
+- [ ] **T24** Three days of watching: errors, who answers the explanations, quotas, Telegram, and reviews.
+- [ ] **T25** `OPERATIONS.md` and `RELEASE.md` brought up to date.
+
+## Things to know
+
+- **Updating deletes the papers saved in 1.0.x and the reminders linked to them.** The owner decided this in F38. "What's new" has to say it.
+- **1.0.x stays allowed.** It has no update page, so raising the minimum would only show it a general error.
+- **500 a day is far above today's use** and below what the free plans can carry (about 750 by F48's estimate). Telegram warns at 400.
+- **Play refuses a used build number.** Local test builds were made as +4, +5 and +6 in October. If any was uploaded, the next free number is used.
+
+## Not in this release
+
+Making the app smaller, the audio player test, and iOS.
