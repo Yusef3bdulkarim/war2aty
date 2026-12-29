@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/logging/log_event.dart';
 
 /// F27-T12 · The two halves of the error-code allowlist must agree.
 ///
@@ -155,6 +156,23 @@ void main() {
     // stopped accepting is the published-app 400 this whole file exists to
     // prevent, and the test above cannot see it.
     expect(keptForOldBuilds.difference(serverAcceptedCodes()), isEmpty);
+  });
+
+  test('every stage the app can report is one the server accepts', () {
+    final source = withoutComments(
+      File(
+        'supabase/functions/_shared/reports/error-report-codes.ts',
+      ).readAsStringSync(),
+    );
+    final listBody = RegExp(
+      r'REPORTABLE_STAGES = \[(.*?)\] as const',
+      dotAll: true,
+    ).firstMatch(source);
+    final accepted = RegExp(
+      '"([a-z]+)"',
+    ).allMatches(listBody!.group(1)!).map((m) => m.group(1)!).toSet();
+
+    expect(accepted, LogStage.values.map((stage) => stage.name).toSet());
   });
 
   test('a code-shaped comment is not read as a code', () {
