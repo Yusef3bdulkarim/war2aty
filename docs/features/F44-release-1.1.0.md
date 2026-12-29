@@ -1,6 +1,6 @@
 # F44 · Release 1.1.0
 
-- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is in progress. Nothing on production has been changed.
+- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is done; section B or C is next. Nothing on production has been changed.
 - **Branch:** `release/1.1.0`, cut from `develop` (bde84f0).
 - **Ships as:** `1.1.0+4`. The last build on Play is `1.0.2+3`.
 - **Depends on:** F35 to F52, all merged.
@@ -55,7 +55,10 @@
   - once a day while the service is closed. It does not wait for somebody to try, because the new app stops at its own gate and the server never hears of it.
   - Each project needs its own address in the Vault (`project_url`) or the schedule calls nothing. The migrations have not run anywhere yet: Docker was off, so staging (T10) is their first run.
   - The function is open, like `health`: it takes nothing in and says only `ok`.
-- [ ] **T06** 1.0.x: a paper the model calls unreadable, with its texts empty, is answered as `ANALYSIS_FAILED`. It should be the "we cannot explain this paper" page. Changed from the source that is deployed today, not from `develop`, and deployed in a step of its own.
+- [x] **T06** 1.0.x: a paper the model calls unreadable, with its texts empty, was answered as `ANALYSIS_FAILED`, so people saw "a problem, try again" and kept trying. It is now answered as unsupported, which 1.0.x already has a page for.
+  - For production it is on `fix/unreadable-paper-1.0` (986ae3d7), cut from the commit that is deployed there today, byte for byte. **Deploy `analyze-document` from that branch, never from this one**, in a step of its own.
+
+Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and format, all green. The new migrations have not run yet.
 
 ### B. The words
 
@@ -72,7 +75,7 @@
 
 - [ ] **T11** The migrations. Then check that `anon` and `authenticated` cannot reach `owner_alerts`.
 - [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. And the project's address in the Vault, as `project_url`.
-- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Never "deploy all": that would replace the two functions 1.0.x lives on.
+- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
 - [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
 - [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
 
