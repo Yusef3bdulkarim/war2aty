@@ -82,7 +82,9 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 
 ### D. Production, the server (each step after his yes)
 
-- [ ] **T11** The migrations. Then check that `anon` and `authenticated` cannot reach `owner_alerts`.
+- [x] **T11** The migrations, on 2026-12-29 at 17:40 with the owner's yes: six files, the three old ones and the three of this feature.
+  - `explain_enabled` is still off, `explain_daily_limit` is 4, and `daily_limit` and the cap are unchanged. Outsiders can run no function and cannot touch `owner_alerts`. The new schedule runs but calls nothing, because the project's address is not in the Vault yet.
+  - A made-up paper sent the way 1.0.2 sends it was read (12.4 s, slow but near the 11.4 s seen the day before) and explained.
 - [ ] **T12** The secrets: `GEMINI_EXPLAIN_MODEL`, `GEMINI_OCR_MODELS`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_EXPLAIN_MODEL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. And the project's address in the Vault, as `project_url`.
 - [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
 - [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
