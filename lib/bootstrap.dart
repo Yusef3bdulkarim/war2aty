@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/di/service_locator.dart';
+import 'core/audio/bundled_audio_copies.dart';
 import 'core/env/app_environment.dart';
 import 'core/logging/global_error_handlers.dart';
 import 'core/storage/flutter_secure_storage_service.dart';
@@ -21,6 +22,7 @@ import 'features/bootstrap/presentation/screens/launch_screen.dart';
 Future<void> bootstrap(AppEnvironment env) async {
   WidgetsFlutterBinding.ensureInitialized();
   _precacheSplashMark();
+  final audioIsFresh = dropBundledAudioCopiedByAnOlderInstall();
 
   final resolved = AppEnvironment(
     flavor: env.flavor,
@@ -42,6 +44,7 @@ Future<void> bootstrap(AppEnvironment env) async {
   // is already covered (F27-T12).
   installGlobalErrorHandlers(getIt());
 
+  await audioIsFresh;
   runApp(const WaraqtiApp());
 }
 
