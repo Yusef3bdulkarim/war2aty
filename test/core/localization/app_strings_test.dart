@@ -294,6 +294,8 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'paperLimitReachedMessage': (s) => s.paperLimitReachedMessage,
   'paperLimitReachedMessageWithLimit': (s) =>
       s.paperLimitReachedMessageWithLimit(3),
+  'paperServiceUsedUpTitle': (s) => s.paperServiceUsedUpTitle,
+  'paperServiceUsedUpMessage': (s) => s.paperServiceUsedUpMessage,
   'paperWaitingSentence': (s) => s.paperWaitingSentence,
   'paperDateToday': (s) => s.paperDateToday,
   'paperDateYesterday': (s) => s.paperDateYesterday,
@@ -341,9 +343,33 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'paperPlayerSpeedLabel': (s) => s.paperPlayerSpeedLabel,
 };
 
+const _heardOnlyThroughScreenReaders = {
+  'bootstrapStageSession',
+  'bootstrapStageConfig',
+  'bootstrapStageCleanup',
+  'bootstrapStageUsage',
+  'videoPause',
+  'videoResume',
+  'paperRowStopLabel',
+  'paperDateCardBellLabel',
+  'paperPlayerPreparingLabel',
+};
+
 void main() {
   const ar = ArStrings();
   const en = EnStrings();
+
+  test('no Arabic shown on a screen carries tashkeel', () {
+    final tashkeel = RegExp('[\u064B-\u0652\u0670]');
+    final marked = [
+      for (final MapEntry(key: name, value: get) in _accessors.entries)
+        if (!_heardOnlyThroughScreenReaders.contains(name) &&
+            tashkeel.hasMatch(get(ar)))
+          name,
+    ];
+
+    expect(marked, isEmpty);
+  });
 
   group('AppStrings parity', () {
     test('every Arabic key is non-empty', () {

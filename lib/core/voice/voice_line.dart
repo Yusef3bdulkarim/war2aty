@@ -19,12 +19,6 @@ import '../../features/voice/domain/entities/narrator_voice.dart';
 /// value's own name is never used as the id — renaming a Dart constant must not
 /// be able to move a file path.
 enum VoiceLine {
-  /// Crop screen, once the photo is shown: «اضغط كمّل.»
-  cropContinue('crop_continue'),
-
-  /// Waiting screen, on open: «استنى شوية وأنا بقراها.»
-  waitingReading('waiting_reading'),
-
   /// Failure screen, `offline` — no connection.
   failOffline('fail_offline'),
 
@@ -33,6 +27,8 @@ enum VoiceLine {
 
   /// Failure screen, `serviceProblem` — the service could not answer.
   failService('fail_service'),
+
+  failServiceDay('fail_service_day'),
 
   /// No Arabic voice is installed on the phone (F30-T07's escape hatch).
   ///

@@ -78,7 +78,6 @@ void main() {
       ),
       SyncDailyUsage(usage),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
-      guidanceAfter(explainedPapers: 0),
       readingPreparedThrough(FakeSpeechScriptSource()),
       _SilentLogger(),
     );
@@ -100,8 +99,6 @@ void main() {
           rotate: RotateImage(FakeImageRotator()),
           cropImage: CropImage(FakeImageCropper()),
           cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
-          reminder: RemindWithFixedLine(speakerThrough(FakeFixedLinePlayer())),
-          spokenGuidance: guidanceAfter(explainedPapers: 0),
         ),
       )
       ..registerFactoryParam<PaperFailureCubit, PaperFailureKind, void>(
@@ -111,12 +108,7 @@ void main() {
         ),
       )
       ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
-        (photo, _) => PaperWaitingCubit(
-          speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
-          spokenGuidance: guidanceAfter(explainedPapers: 0),
-          runner: getIt(),
-          photo: photo,
-        ),
+        (photo, _) => PaperWaitingCubit(runner: getIt(), photo: photo),
       )
       ..registerFactory<CameraPermissionCubit>(
         () => CameraPermissionCubit(

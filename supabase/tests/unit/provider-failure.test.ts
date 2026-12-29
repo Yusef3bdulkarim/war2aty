@@ -14,6 +14,7 @@ import {
   ocrApiErrorFor,
   PROVIDER_FAILURE_KINDS,
   ProviderFailure,
+  providerFailureForResponse,
   providerFailureForStatus,
   type ProviderFailureKind,
 } from "../../functions/_shared/ai/provider-failure.ts";
@@ -24,6 +25,7 @@ import type { ErrorCode } from "../../functions/_shared/errors/error-codes.ts";
 
 const ELIGIBLE: Record<ProviderFailureKind, boolean> = {
   rate_limited: true,
+  daily_quota_spent: true,
   upstream_unavailable: true,
   timeout: true,
   network: true,
@@ -37,7 +39,10 @@ Deno.test("PROVIDER_FAILURE_KINDS lists every kind exactly once", () => {
     [...PROVIDER_FAILURE_KINDS].sort(),
     (Object.keys(ELIGIBLE) as ProviderFailureKind[]).sort(),
   );
-  assertEquals(new Set(PROVIDER_FAILURE_KINDS).size, PROVIDER_FAILURE_KINDS.length);
+  assertEquals(
+    new Set(PROVIDER_FAILURE_KINDS).size,
+    PROVIDER_FAILURE_KINDS.length,
+  );
 });
 
 for (const kind of PROVIDER_FAILURE_KINDS) {
@@ -83,10 +88,85 @@ Deno.test("an unfollowed redirect fails closed as bad_request", () => {
   assertEquals(providerFailureForStatus(302).kind, "bad_request");
 });
 
+// ── a 429 for the minute, or for the day ──────────────────────────────────
+
+const GEMINI_DAY = JSON.stringify({
+  error: {
+    code: 429,
+    status: "RESOURCE_EXHAUSTED",
+    details: [{
+      violations: [{
+        quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+      }],
+    }],
+  },
+});
+const GEMINI_MINUTE = GEMINI_DAY.replace("PerDay", "PerMinute");
+
+const REFUSALS: ReadonlyArray<
+  readonly [string, number, string, ProviderFailureKind]
+> = [
+  ["Gemini's daily requests", 429, GEMINI_DAY, "daily_quota_spent"],
+  ["Gemini's requests a minute", 429, GEMINI_MINUTE, "rate_limited"],
+  [
+    "Groq's daily requests",
+    429,
+    '{"error":{"message":"Rate limit reached on requests per day (RPD): Limit 100"}}',
+    "daily_quota_spent",
+  ],
+  [
+    "Groq's daily tokens",
+    429,
+    '{"error":{"message":"Rate limit reached on tokens per day (TPD): Limit 200000"}}',
+    "daily_quota_spent",
+  ],
+  [
+    "Groq's tokens a minute",
+    429,
+    '{"error":{"message":"Rate limit reached on tokens per minute (TPM): Limit 8000"}}',
+    "rate_limited",
+  ],
+  [
+    "Cloudflare's daily neurons",
+    429,
+    '{"errors":[{"message":"you have used up your daily free allocation of 10,000 neurons"}]}',
+    "daily_quota_spent",
+  ],
+  ["an empty refusal", 429, "", "rate_limited"],
+  [
+    "an outage that mentions a day",
+    503,
+    "daily maintenance",
+    "upstream_unavailable",
+  ],
+];
+
+for (const [name, status, body, kind] of REFUSALS) {
+  Deno.test(`${name} is ${kind}`, async () => {
+    assertEquals(
+      (await providerFailureForResponse(new Response(body, { status }))).kind,
+      kind,
+    );
+  });
+}
+
+Deno.test("a refusal whose body breaks is a plain rate limit", async () => {
+  const broken = new ReadableStream({
+    start: (stream) => stream.error(new Error("dropped")),
+  });
+
+  const failure = await providerFailureForResponse(
+    new Response(broken, { status: 429 }),
+  );
+
+  assertEquals(failure.kind, "rate_limited");
+});
+
 // ── wire mapping for the analysis endpoint (rows A1–A7) ───────────────────
 
 const ANALYSIS_WIRE: Record<ProviderFailureKind, ErrorCode> = {
   rate_limited: "AI_RATE_LIMITED",
+  daily_quota_spent: "AI_RATE_LIMITED",
   timeout: "TIMEOUT",
   upstream_unavailable: "ANALYSIS_FAILED",
   network: "ANALYSIS_FAILED",
@@ -97,13 +177,18 @@ const ANALYSIS_WIRE: Record<ProviderFailureKind, ErrorCode> = {
 
 for (const kind of PROVIDER_FAILURE_KINDS) {
   Deno.test(`${kind} reaches the app as ${ANALYSIS_WIRE[kind]}`, () => {
-    assertEquals(analysisApiErrorFor(new ProviderFailure(kind)).code, ANALYSIS_WIRE[kind]);
+    assertEquals(
+      analysisApiErrorFor(new ProviderFailure(kind)).code,
+      ANALYSIS_WIRE[kind],
+    );
   });
 }
 
 Deno.test("the mapped wire body never names the failure kind or a provider", () => {
   for (const kind of PROVIDER_FAILURE_KINDS) {
-    const body = JSON.stringify(analysisApiErrorFor(new ProviderFailure(kind)).toBody());
+    const body = JSON.stringify(
+      analysisApiErrorFor(new ProviderFailure(kind)).toBody(),
+    );
 
     assert(!body.includes(kind), `wire body leaked the kind "${kind}"`);
     for (const name of ["groq", "mistral", "gemini"]) {
@@ -116,6 +201,7 @@ Deno.test("the mapped wire body never names the failure kind or a provider", () 
 
 const OCR_WIRE: Record<ProviderFailureKind, ErrorCode> = {
   rate_limited: "AI_RATE_LIMITED",
+  daily_quota_spent: "AI_RATE_LIMITED",
   timeout: "TIMEOUT",
   upstream_unavailable: "OCR_UNAVAILABLE",
   network: "OCR_UNAVAILABLE",
@@ -126,13 +212,18 @@ const OCR_WIRE: Record<ProviderFailureKind, ErrorCode> = {
 
 for (const kind of PROVIDER_FAILURE_KINDS) {
   Deno.test(`an OCR ${kind} reaches the app as ${OCR_WIRE[kind]}`, () => {
-    assertEquals(ocrApiErrorFor(new ProviderFailure(kind)).code, OCR_WIRE[kind]);
+    assertEquals(
+      ocrApiErrorFor(new ProviderFailure(kind)).code,
+      OCR_WIRE[kind],
+    );
   });
 }
 
 Deno.test("the OCR wire body never names the failure kind or a provider", () => {
   for (const kind of PROVIDER_FAILURE_KINDS) {
-    const body = JSON.stringify(ocrApiErrorFor(new ProviderFailure(kind)).toBody());
+    const body = JSON.stringify(
+      ocrApiErrorFor(new ProviderFailure(kind)).toBody(),
+    );
 
     assert(!body.includes(kind), `wire body leaked the kind "${kind}"`);
     for (const name of ["gemini", "google", "azure"]) {

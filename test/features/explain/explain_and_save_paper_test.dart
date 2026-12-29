@@ -7,7 +7,6 @@ import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
-import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
 import 'package:war2aty/features/capture/domain/usecases/downscale_photo.dart';
@@ -26,7 +25,6 @@ void main() {
   late FakeCaptureFileCleanup cleanup;
   late _RecordingLogger logger;
   late ExplainAndSavePaper explainAndSave;
-  late FakeExplainedPapersStore explainedPapers;
   late FakeSpeechScriptSource speechScripts;
 
   const source = CapturedPhoto('/tmp/source.jpg');
@@ -40,7 +38,6 @@ void main() {
     images = FakePaperImageStore();
     usageRepository = FakeUsageRepository();
     cleanup = FakeCaptureFileCleanup();
-    explainedPapers = FakeExplainedPapersStore();
     speechScripts = FakeSpeechScriptSource();
     logger = _RecordingLogger();
 
@@ -50,7 +47,6 @@ void main() {
       SavePaper(papersRepository, images, idGenerator: () => 'p1'),
       SyncDailyUsage(usageRepository),
       CleanupCaptureFiles(cleanup),
-      SpokenGuidance(explainedPapers),
       readingPreparedThrough(speechScripts),
       logger,
       clock: () => fixedNow,
@@ -64,24 +60,6 @@ void main() {
     expect(downscaler.lastPhoto, source);
     expect(explainRepository.lastPhoto, shrunk);
     expect(images.stored['p1'], shrunk.path);
-  });
-
-  test('counts explained papers only until the guidance is learned', () async {
-    for (var paper = 0; paper < 3; paper++) {
-      await explainAndSave(source);
-      await pumpEventQueue();
-    }
-
-    expect(explainedPapers.count, SpokenGuidance.papersUntilLearned);
-  });
-
-  test('a paper that was not explained is not counted', () async {
-    explainRepository.fails = true;
-
-    await explainAndSave(source);
-    await pumpEventQueue();
-
-    expect(explainedPapers.count, 0);
   });
 
   test('wakes the speech server for every paper, and asks for the speech '
@@ -158,7 +136,6 @@ void main() {
       SavePaper(papersRepository, images, idGenerator: () => 'p1'),
       SyncDailyUsage(usageRepository),
       CleanupCaptureFiles(cleanup),
-      SpokenGuidance(explainedPapers),
       readingPreparedThrough(speechScripts),
       logger,
       clock: () => fixedNow,

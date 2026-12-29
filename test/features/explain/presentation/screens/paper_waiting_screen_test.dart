@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/icons/stroke_icon.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/localization/en_strings.dart';
@@ -12,7 +11,6 @@ import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
-import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
 import 'package:war2aty/features/capture/domain/usecases/downscale_photo.dart';
@@ -35,12 +33,9 @@ Future<void> _pump(
   Locale locale = AppLocalizations.arabic,
   TextScaler? textScaler,
   bool reducedMotion = false,
-  int explainedPapers = 0,
 }) async {
   final base = BlocProvider<PaperWaitingCubit>(
     create: (_) => PaperWaitingCubit(
-      speakFixedLine: speakerThrough(FakeFixedLinePlayer()),
-      spokenGuidance: guidanceAfter(explainedPapers: explainedPapers),
       runner: _endlessRunner(),
       photo: const CapturedPhoto('/tmp/paper.jpg'),
     ),
@@ -71,7 +66,6 @@ PaperExplainRunner _endlessRunner() => PaperExplainRunner(
     SavePaper(FakePapersRepository(), FakePaperImageStore()),
     SyncDailyUsage(FakeUsageRepository()),
     CleanupCaptureFiles(FakeCaptureFileCleanup()),
-    guidanceAfter(explainedPapers: 0),
     readingPreparedThrough(FakeSpeechScriptSource()),
     _SilentLogger(),
   ),
@@ -84,10 +78,6 @@ final class _SilentLogger implements AppLogger {
   @override
   void event(LogEvent e) {}
 }
-
-final Finder _speakingCapsule = find.byWidgetPredicate(
-  (widget) => widget is StrokeIcon && widget.glyph == StrokeGlyph.speaker,
-);
 
 bool _anyAnimating(WidgetTester tester) => tester
     .widgetList<AnimatedBuilder>(find.byType(AnimatedBuilder))
@@ -115,23 +105,6 @@ void main() {
       expect(find.text(_en.paperWaitingSentence), findsOneWidget);
     });
 
-    testWidgets('shows the speaking capsule while the line is spoken', (
-      tester,
-    ) async {
-      await _pump(tester);
-
-      expect(_speakingCapsule, findsOneWidget);
-    });
-
-    testWidgets('keeps the sentence but no capsule once nothing is spoken', (
-      tester,
-    ) async {
-      await _pump(tester, explainedPapers: SpokenGuidance.papersUntilLearned);
-
-      expect(find.text(_ar.paperWaitingSentence), findsOneWidget);
-      expect(_speakingCapsule, findsNothing);
-    });
-
     testWidgets('lays out right-to-left by default', (tester) async {
       await _pump(tester);
 
@@ -147,9 +120,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the scan line, the wave bars and the dots are animating', (
-      tester,
-    ) async {
+    testWidgets('the scan line and the dots are animating', (tester) async {
       await _pump(tester);
 
       expect(_anyAnimating(tester), isTrue);

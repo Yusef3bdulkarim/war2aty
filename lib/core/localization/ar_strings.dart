@@ -39,7 +39,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get bootstrapErrorMessage =>
-      'حصلت مشكلة وإحنا بنجهّز التطبيق. جرّب تاني.';
+      'حصلت مشكلة وإحنا بنجهز التطبيق. جرب تاني.';
 
   @override
   String get bootstrapStageSession => 'بنجهّز التطبيق';
@@ -80,7 +80,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get privacyPointTextOnly =>
-      'بنبعت نص ورقتك مشفَّر لخدمات خارجية علشان نفهمه، '
+      'بنبعت نص ورقتك مشفر لخدمات خارجية علشان نفهمه، '
       'ومانحفظش النص عندنا. بس ممكن يراجعه موظفين في الخدمات دي '
       'لتحسين خدماتها.';
 
@@ -95,7 +95,7 @@ final class ArStrings implements AppStrings {
   String get homeTitle => 'ورقتي';
 
   @override
-  String get homeScanTitle => 'صوّر ورقتك';
+  String get homeScanTitle => 'صور ورقتك';
 
   @override
   String get homeScanSubtitle => 'وأنا أقراهالك وأشرحها بصوتي';
@@ -124,12 +124,12 @@ final class ArStrings implements AppStrings {
 
   @override
   String get cameraPermissionMessage =>
-      'محتاجين الكاميرا علشان تقدر تصوّر الورقة وتفهم محتواها.';
+      'محتاجين الكاميرا علشان تقدر تصور الورقة وتفهم محتواها.';
 
   @override
   String get cameraPermissionBlockedMessage =>
       'الكاميرا مقفولة من إعدادات الموبايل. افتح الإعدادات واسمح بالكاميرا '
-      'علشان تصوّر ورقتك.';
+      'علشان تصور ورقتك.';
 
   @override
   String get cameraPermissionAllow => 'السماح بالكاميرا';
@@ -163,7 +163,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get cameraCaptureErrorMessage =>
-      'حصلت مشكلة في الكاميرا. جرّب تاني، أو ارجع واختار صورة من الموبايل.';
+      'حصلت مشكلة في الكاميرا. جرب تاني، أو ارجع واختار صورة من الموبايل.';
 
   @override
   String get galleryOpening => 'بنفتح الصور…';
@@ -173,16 +173,16 @@ final class ArStrings implements AppStrings {
 
   @override
   String get galleryErrorMessage =>
-      'حصلت مشكلة وإحنا بنفتح صور الموبايل. جرّب تاني.';
+      'حصلت مشكلة وإحنا بنفتح صور الموبايل. جرب تاني.';
 
   @override
   String get previewRotateLabel => 'تدوير الصورة';
 
   @override
-  String get cropContinue => 'كمّل';
+  String get cropContinue => 'كمل';
 
   @override
-  String get cropVoiceHint => 'اضغط كمّل';
+  String get cropVoiceHint => 'اضغط كمل';
 
   @override
   String get previewCropHandleTop => 'مقبض القص أعلى';
@@ -197,16 +197,16 @@ final class ArStrings implements AppStrings {
   String get previewCropHandleRight => 'مقبض القص يمين';
 
   @override
-  String get previewProcessing => 'بنجهّز الصورة…';
+  String get previewProcessing => 'بنجهز الصورة…';
 
   @override
-  String get previewErrorMessage => 'مقدرناش نجهّز الصورة. جرّب تاني.';
+  String get previewErrorMessage => 'مقدرناش نجهز الصورة. جرب تاني.';
 
   @override
-  String get timeAm => 'صباحًا';
+  String get timeAm => 'صباحا';
 
   @override
-  String get timePm => 'مساءً';
+  String get timePm => 'مساء';
 
   @override
   String monthName(int month) => _monthNames[month - 1];
@@ -240,10 +240,10 @@ final class ArStrings implements AppStrings {
   String get documentsEmptyTitle => 'لسه مفيش ورق محفوظ';
 
   @override
-  String get documentsEmptySubtitle => 'صوّر ورقة وهتلاقيها هنا بعد كده.';
+  String get documentsEmptySubtitle => 'صور ورقة وهتلاقيها هنا بعد كده.';
 
   @override
-  String get documentsEmptyCta => 'صوّر ورقة';
+  String get documentsEmptyCta => 'صور ورقة';
 
   @override
   String get documentsListErrorTitle => 'مقدرناش نجيب مستنداتك دلوقتي.';
@@ -289,7 +289,7 @@ final class ArStrings implements AppStrings {
   String get settingsTextSizeLarge => 'كبير';
 
   @override
-  String get settingsTextSizeVeryLarge => 'كبير جدًا';
+  String get settingsTextSizeVeryLarge => 'كبير جدا';
 
   @override
   String get settingsTextSizeNormalDescription => 'الحجم الأصلي للتطبيق';
@@ -299,7 +299,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get settingsTextSizeVeryLargeDescription =>
-      'أكبر حجم — مناسب لو محتاج خط واضح جدًا';
+      'أكبر حجم — مناسب لو محتاج خط واضح جدا';
 
   // Accessibility (F11-T06)
   @override
@@ -322,11 +322,11 @@ final class ArStrings implements AppStrings {
   String get settingsVoiceListen => 'اسمع';
 
   @override
-  String get settingsVoiceStop => 'وقّف';
+  String get settingsVoiceStop => 'وقف';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
-      'تعذّر تشغيل عينة الصوت الآن.';
+      'تعذر تشغيل عينة الصوت الآن.';
 
   @override
   String get settingsAudioSpeedLabel => 'سرعة القراءة';
@@ -385,35 +385,35 @@ final class ArStrings implements AppStrings {
   String get settingsDeleteAllDocumentsConfirmTitle => 'حذف كل المستندات؟';
   @override
   String get settingsDeleteAllDocumentsConfirmMessage =>
-      'هيتم حذف كل المستندات المحفوظة وصورها نهائيًا، ومش هتقدر ترجعها تاني.';
+      'هيتم حذف كل المستندات المحفوظة وصورها نهائيا، ومش هتقدر ترجعها تاني.';
   @override
   String get settingsDeleteAllDocumentsSuccess => 'تم حذف كل المستندات.';
   @override
   String get settingsDeleteAllDocumentsError =>
-      'مقدرناش نحذف المستندات. جرّب تاني.';
+      'مقدرناش نحذف المستندات. جرب تاني.';
 
   @override
   String get settingsDeleteAllAppDataConfirmTitle => 'حذف كل بيانات التطبيق؟';
   @override
   String get settingsDeleteAllAppDataConfirmMessage =>
-      'هيتم حذف كل المستندات والتذكيرات نهائيًا، وإعادة كل إعدادات '
+      'هيتم حذف كل المستندات والتذكيرات نهائيا، وإعادة كل إعدادات '
       'التطبيق لوضعها الافتراضي.';
   @override
   String get settingsDeleteAllAppDataSuccess => 'تم حذف كل بيانات التطبيق.';
   @override
   String get settingsDeleteAllAppDataError =>
-      'مقدرناش نحذف بيانات التطبيق. جرّب تاني.';
+      'مقدرناش نحذف بيانات التطبيق. جرب تاني.';
 
   @override
   String get settingsDeleteAllRemindersConfirmTitle => 'حذف كل التذكيرات؟';
   @override
   String get settingsDeleteAllRemindersConfirmMessage =>
-      'هيتم حذف التذكيرات القادمة والفائتة والمكتملة نهائيًا.';
+      'هيتم حذف التذكيرات القادمة والفائتة والمكتملة نهائيا.';
   @override
   String get settingsDeleteAllRemindersSuccess => 'تم حذف كل التذكيرات.';
   @override
   String get settingsDeleteAllRemindersError =>
-      'مقدرناش نحذف التذكيرات. جرّب تاني.';
+      'مقدرناش نحذف التذكيرات. جرب تاني.';
 
   @override
   String get settingsAboutSection => 'عن التطبيق';
@@ -432,7 +432,7 @@ final class ArStrings implements AppStrings {
 
   @override
   String get legalPageOpenFailed =>
-      'مقدرناش نفتح الصفحة. اتأكد إن عندك متصفح وجرّب تاني.';
+      'مقدرناش نفتح الصفحة. اتأكد إن عندك متصفح وجرب تاني.';
 
   @override
   String legalSupportOpenFailed(String address) =>
@@ -467,14 +467,14 @@ final class ArStrings implements AppStrings {
   @override
   String get analysisNoInternetTitle => 'النت فاصل دلوقتي';
   @override
-  String get analysisNoInternetTipsTitle => 'جرّب الحاجات دي';
+  String get analysisNoInternetTipsTitle => 'جرب الحاجات دي';
   @override
-  String get analysisNoInternetTipWifi => 'شغّل الواي فاي أو بيانات الموبايل';
+  String get analysisNoInternetTipWifi => 'شغل الواي فاي أو بيانات الموبايل';
   @override
   String get analysisNoInternetTipAirplane => 'اتأكد إن وضع الطيران مقفول';
   @override
   String get analysisNoInternetTipSignal =>
-      'لو الشبكة ضعيفة، قرّب من الراوتر أو جرّب مكان تاني';
+      'لو الشبكة ضعيفة، قرب من الراوتر أو جرب مكان تاني';
   @override
   String get analysisStepPhoto => 'الصورة';
   @override
@@ -491,7 +491,7 @@ final class ArStrings implements AppStrings {
   String analysisStepsSemantics(String explanation) =>
       'الصورة تمام، وقراية الكلام تمام، والشرح $explanation';
   @override
-  String get analysisLimitReachedTitle => 'خلّصت تحليلات النهارده';
+  String get analysisLimitReachedTitle => 'خلصت تحليلات النهارده';
   @override
   String get analysisLimitResetsInLabel => 'تحليلاتك بتتجدد بعد';
   @override
@@ -525,13 +525,18 @@ final class ArStrings implements AppStrings {
   String get analysisLimitTipsTitle => 'تقدر تعمل إيه دلوقتي؟';
   @override
   String get analysisLimitTipTomorrow =>
-      'خلّي الورقة معاك، وصوّرها تاني بكرة أول ما التحليلات تتجدد';
+      'خلي الورقة معاك، وصورها تاني بكرة أول ما التحليلات تتجدد';
   @override
   String get analysisBackToHome => 'العودة للرئيسية';
   @override
   String get paperOfflineMessage => 'علشان نشرح الورقة محتاجين إنترنت.';
   @override
-  String get paperServiceFailedMessage => 'مقدرناش نكمّل شرح الورقة دلوقتي.';
+  String get paperServiceFailedMessage => 'مقدرناش نكمل شرح الورقة دلوقتي.';
+  @override
+  String get paperServiceUsedUpTitle => 'الخدمة خلصت شغل النهارده';
+  @override
+  String get paperServiceUsedUpMessage =>
+      'ناس كتير شرحت ورقها النهارده. خلي الورقة معاك وجرب بكرة.';
   @override
   String get paperLimitReachedMessage => 'استخدمت كل تحليلات النهارده.';
   @override
@@ -565,7 +570,7 @@ final class ArStrings implements AppStrings {
   @override
   String get paperListenAction => 'اسمع';
   @override
-  String get paperStopListeningAction => 'وقّف';
+  String get paperStopListeningAction => 'وقف';
   @override
   String get paperDetailsAction => 'التفاصيل';
   @override
@@ -582,7 +587,7 @@ final class ArStrings implements AppStrings {
   @override
   String get paperDeletedMessage => 'شيلنا الورقة من مستنداتك.';
   @override
-  String get paperDeleteFailedMessage => 'مقدرناش نمسح الورقة. جرّب تاني.';
+  String get paperDeleteFailedMessage => 'مقدرناش نمسح الورقة. جرب تاني.';
   @override
   String weekdayName(int weekday) => 'يوم ${_weekdayNames[weekday - 1]}';
   @override
@@ -607,7 +612,7 @@ final class ArStrings implements AppStrings {
   String get paperScreenErrorTitle => 'مقدرناش نفتح الورقة';
   @override
   String get paperScreenErrorMessage =>
-      'حصلت مشكلة وإحنا بنجيب بيانات الورقة. جرّب تاني.';
+      'حصلت مشكلة وإحنا بنجيب بيانات الورقة. جرب تاني.';
 
   @override
   String get paperExplainCardTitle => 'شرح الورقة';
@@ -630,7 +635,7 @@ final class ArStrings implements AppStrings {
   @override
   String get paperPlaceCardTitle => 'تروح فين';
   @override
-  String get paperPlaceCardEnlargeLabel => 'كبّر العنوان للسواق';
+  String get paperPlaceCardEnlargeLabel => 'كبر العنوان للسواق';
   @override
   String get paperPlayerPreparingLabel => 'بجهّز القراءة';
   @override
@@ -680,7 +685,7 @@ final class ArStrings implements AppStrings {
       'الورقة مافيهاش وقت محدد. اختار الوقت المناسب للتنبيه.';
   @override
   String reminderSuggestedAlertTime(String time) =>
-      'اقتراح: نبّهني الساعة $time';
+      'اقتراح: نبهني الساعة $time';
   @override
   String get reminderAddAction => 'إضافة تذكير';
   @override
@@ -754,7 +759,7 @@ final class ArStrings implements AppStrings {
   String get reminderEmptyTitle => 'مافيش تذكيرات لسه';
   @override
   String get reminderEmptySubtitle =>
-      'اختار ميعاد جاهز وابدأ على طول — تعدّله زي ما تحب بعد كده.';
+      'اختار ميعاد جاهز وابدأ على طول — تعدله زي ما تحب بعد كده.';
   @override
   String get reminderQuickCreateKicker => 'تذكير سريع';
   @override
@@ -764,20 +769,20 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderQuickEndOfMonth => 'آخر الشهر';
   @override
-  String get reminderEmptyScanCta => 'صوّر ورقة';
+  String get reminderEmptyScanCta => 'صور ورقة';
   @override
   String get reminderEmptyScanHint =>
-      'أو اضغط «إضافة تذكير» فوق وحدّد كل حاجة بنفسك.';
+      'أو اضغط «إضافة تذكير» فوق وحدد كل حاجة بنفسك.';
   @override
   String get reminderEmptyMissedTitle => 'مفيش حاجة فاتتك';
   @override
   String get reminderEmptyMissedSubtitle =>
       'كل تذكيراتك لسه في وقتها. لو فات ميعاد، هتلاقيه هنا.';
   @override
-  String get reminderEmptyCompletedTitle => 'لسه مخلّصت ولا تذكير';
+  String get reminderEmptyCompletedTitle => 'لسه مخلصت ولا تذكير';
   @override
   String get reminderEmptyCompletedSubtitle =>
-      'أول ما تضغط «تم التنفيذ» على أي تذكير، هيتحرّك هنا.';
+      'أول ما تضغط «تم التنفيذ» على أي تذكير، هيتحرك هنا.';
   @override
   String get reminderEmptyBackToUpcoming => 'شوف التذكيرات القادمة';
   @override
@@ -813,7 +818,7 @@ final class ArStrings implements AppStrings {
   String get reminderDetailsErrorTitle => 'حصلت مشكلة';
   @override
   String get reminderDetailsErrorMessage =>
-      'مقدرناش نعرض تفاصيل التذكير دلوقتي. جرّب تاني.';
+      'مقدرناش نعرض تفاصيل التذكير دلوقتي. جرب تاني.';
   @override
   String get reminderDetailsBackToList => 'الرجوع للتذكيرات';
   @override
@@ -828,7 +833,7 @@ final class ArStrings implements AppStrings {
   String get reminderSnoozeSheetTitle => 'تأجيل التذكير';
   @override
   String get reminderSnoozeSheetSubtitle =>
-      'التأجيل بيغيّر موعد التنبيه بس، مش التاريخ الأصلي للحدث.';
+      'التأجيل بيغير موعد التنبيه بس، مش التاريخ الأصلي للحدث.';
   @override
   String get reminderSnoozeOptionOneHour => 'بعد ساعة';
   @override
@@ -855,7 +860,7 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderDeletedFeedback => 'تم حذف التذكير.';
   @override
-  String get reminderActionFailedFeedback => 'حصلت مشكلة. جرّب تاني.';
+  String get reminderActionFailedFeedback => 'حصلت مشكلة. جرب تاني.';
 
   @override
   String get audioReaderPauseLabel => 'إيقاف مؤقت';
@@ -868,8 +873,8 @@ final class ArStrings implements AppStrings {
   String get audioReaderNoArabicVoiceTitle => 'الموبايل مفيهوش صوت عربي';
   @override
   String get audioReaderNoArabicVoiceMessage =>
-      'علشان نقدر نقرأ لك الورقة بصوت، لازم يكون في صوت عربي مثبّت على '
-      'الموبايل. تقدر تضيفه من إعدادات الموبايل، وبعدين ترجع تجرّب تاني.';
+      'علشان نقدر نقرأ لك الورقة بصوت، لازم يكون في صوت عربي مثبت على '
+      'الموبايل. تقدر تضيفه من إعدادات الموبايل، وبعدين ترجع تجرب تاني.';
   @override
   String get audioReaderNoArabicVoiceAction => 'افتح إعدادات الموبايل';
   @override

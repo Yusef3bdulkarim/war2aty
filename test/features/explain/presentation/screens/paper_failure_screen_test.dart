@@ -240,4 +240,45 @@ void main() {
       expect(find.text(_en.actionRetry), findsNothing);
     });
   });
+
+  group('serviceUsedUp kind', () {
+    testWidgets('says the day is over and to come back tomorrow', (
+      tester,
+    ) async {
+      await _pump(tester, buildScreen(PaperFailureKind.serviceUsedUp));
+
+      expect(find.text(_ar.paperServiceUsedUpTitle), findsOneWidget);
+      expect(find.text(_ar.paperServiceUsedUpMessage), findsOneWidget);
+    });
+
+    testWidgets('offers home and no retry', (tester) async {
+      await _pump(tester, buildScreen(PaperFailureKind.serviceUsedUp));
+
+      expect(find.text(_ar.actionRetry), findsNothing);
+      await tester.tap(find.text(_ar.analysisBackToHome));
+      expect(homeCalls, 1);
+      expect(retryCalls, 0);
+    });
+
+    testWidgets('renders without overflow at large text scale', (tester) async {
+      await _pump(
+        tester,
+        buildScreen(PaperFailureKind.serviceUsedUp),
+        textScaler: const TextScaler.linear(2.0),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('renders correctly in English', (tester) async {
+      await _pump(
+        tester,
+        buildScreen(PaperFailureKind.serviceUsedUp),
+        locale: AppLocalizations.english,
+      );
+
+      expect(find.text(_en.paperServiceUsedUpTitle), findsOneWidget);
+      expect(find.text(_en.paperServiceUsedUpMessage), findsOneWidget);
+    });
+  });
 }

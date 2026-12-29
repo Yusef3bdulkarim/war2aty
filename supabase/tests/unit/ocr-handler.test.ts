@@ -259,6 +259,7 @@ Deno.test("a config read failure is 500, not a silent fallback to enabled", asyn
 
 const OCR_WIRE: Record<ProviderFailureKind, { status: number; code: string }> = {
   rate_limited: { status: 429, code: "AI_RATE_LIMITED" }, // O3
+  daily_quota_spent: { status: 429, code: "AI_RATE_LIMITED" },
   timeout: { status: 408, code: "TIMEOUT" }, // O4
   upstream_unavailable: { status: 502, code: "OCR_UNAVAILABLE" }, // O5
   network: { status: 502, code: "OCR_UNAVAILABLE" }, // O5

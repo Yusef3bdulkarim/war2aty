@@ -346,6 +346,11 @@ explaining, and **Gemini 3.5, Gemini 3.1** for reading.
 
 ### 4.4 The day's cap is spent
 
+`GLOBAL_CAPACITY_REACHED` has two causes. If the log has
+`explain.global_capacity_reached`, it is our own cap, below. If it has
+`explain.read` or `explain.write` with `failure: daily_quota_spent`, the models
+themselves are used up for the day, and raising the cap cannot help.
+
 ```sql
 select * from public.global_analysis_usage_daily order by usage_date desc limit 3;
 ```

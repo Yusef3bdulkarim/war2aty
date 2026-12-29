@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/voice/usecases/remind_with_fixed_line.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/entities/unit_rect.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -19,7 +18,6 @@ import 'package:war2aty/features/capture/presentation/widgets/draggable_crop_ove
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
 import '../../support/ui_audit.dart';
-import '../../support/voice_fakes.dart';
 
 const _strings = ArStrings();
 
@@ -38,10 +36,6 @@ Future<_Result> _pumpPreview(
     rotate: RotateImage(rotator ?? FakeImageRotator()),
     cropImage: CropImage(cropper ?? FakeImageCropper()),
     cleanupFiles: CleanupCaptureFiles(FakeCaptureFileCleanup()),
-    reminder: RemindWithFixedLine(
-      speakerThrough(FakeFixedLinePlayer()..playToEndGate = Completer<void>()),
-    ),
-    spokenGuidance: guidanceAfter(explainedPapers: 0),
   );
   addTearDown(cubit.close);
 
@@ -71,7 +65,7 @@ void main() {
   );
 
   group('ImagePreviewScreen', () {
-    testWidgets('shows the continue button and the voice hint', (tester) async {
+    testWidgets('shows the continue button and its hint', (tester) async {
       await _pumpPreview(tester);
 
       expect(find.text(_strings.cropContinue), findsOneWidget);

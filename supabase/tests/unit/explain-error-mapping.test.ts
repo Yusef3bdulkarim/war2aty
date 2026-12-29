@@ -2,7 +2,7 @@
  * F36-T17 · The error-mapping table for `explain-document`.
  *
  * Both stages (reading and explaining) collapse their `ProviderFailureKind` onto
- * the closed `ERROR_CODES` list through `analysisApiErrorFor` — the same
+ * the closed `ERROR_CODES` list through `explainApiErrorFor` — the same
  * mapping `analyze-document` uses. T07 and T11 said "T17 pins it"; this is
  * that pin.
  *
@@ -14,25 +14,23 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
 import {
-  analysisApiErrorFor,
+  explainApiErrorFor,
   PROVIDER_FAILURE_KINDS,
   ProviderFailure,
   type ProviderFailureKind,
 } from "../../functions/_shared/ai/provider-failure.ts";
-import {
-  ERROR_CODES,
-  type ErrorCode,
-} from "../../functions/_shared/errors/error-codes.ts";
+import { ERROR_CODES, type ErrorCode } from "../../functions/_shared/errors/error-codes.ts";
 
 // ── the mapping table (§33.7) ────────────────────────────────────────────────
 //
-// Both the reading stage and the explaining stage use `analysisApiErrorFor`.
+// Both the reading stage and the explaining stage use `explainApiErrorFor`.
 // The table is typed as a total Record, so a kind added to
 // `ProviderFailureKind` without deciding its mapping is a compile error here
 // rather than a runtime gap.
 
 const EXPLAIN_WIRE: Record<ProviderFailureKind, ErrorCode> = {
   rate_limited: "AI_RATE_LIMITED",
+  daily_quota_spent: "GLOBAL_CAPACITY_REACHED",
   timeout: "TIMEOUT",
   upstream_unavailable: "ANALYSIS_FAILED",
   network: "ANALYSIS_FAILED",
@@ -46,7 +44,7 @@ const EXPLAIN_WIRE: Record<ProviderFailureKind, ErrorCode> = {
 for (const kind of PROVIDER_FAILURE_KINDS) {
   Deno.test(`explain reading stage: ${kind} → ${EXPLAIN_WIRE[kind]}`, () => {
     assertEquals(
-      analysisApiErrorFor(new ProviderFailure(kind)).code,
+      explainApiErrorFor(new ProviderFailure(kind)).code,
       EXPLAIN_WIRE[kind],
     );
   });
@@ -60,7 +58,7 @@ for (const kind of PROVIDER_FAILURE_KINDS) {
 for (const kind of PROVIDER_FAILURE_KINDS) {
   Deno.test(`explain explaining stage: ${kind} → ${EXPLAIN_WIRE[kind]}`, () => {
     assertEquals(
-      analysisApiErrorFor(new ProviderFailure(kind)).code,
+      explainApiErrorFor(new ProviderFailure(kind)).code,
       EXPLAIN_WIRE[kind],
     );
   });
@@ -70,7 +68,7 @@ for (const kind of PROVIDER_FAILURE_KINDS) {
 
 Deno.test("no ProviderFailureKind maps to OCR_UNAVAILABLE on the explain endpoint", () => {
   for (const kind of PROVIDER_FAILURE_KINDS) {
-    const code = analysisApiErrorFor(new ProviderFailure(kind)).code;
+    const code = explainApiErrorFor(new ProviderFailure(kind)).code;
     assert(
       code !== "OCR_UNAVAILABLE",
       `${kind} mapped to OCR_UNAVAILABLE — trap #3 violated`,
@@ -83,7 +81,7 @@ Deno.test("no ProviderFailureKind maps to OCR_UNAVAILABLE on the explain endpoin
 Deno.test("every code produced by the explain mapping is in ERROR_CODES", () => {
   const closed = new Set<string>(ERROR_CODES);
   for (const kind of PROVIDER_FAILURE_KINDS) {
-    const code = analysisApiErrorFor(new ProviderFailure(kind)).code;
+    const code = explainApiErrorFor(new ProviderFailure(kind)).code;
     assert(
       closed.has(code),
       `${kind} mapped to "${code}", which is not in ERROR_CODES`,
@@ -103,7 +101,7 @@ Deno.test("EXPLAIN_WIRE covers every ProviderFailureKind", () => {
 //
 // `ocrApiErrorFor` maps three kinds to `OCR_UNAVAILABLE`, which is the right
 // answer for `ocr-document` and the wrong answer for `explain-document`. This
-// test makes that divergence visible: anyone who edits `analysisApiErrorFor`
+// test makes that divergence visible: anyone who edits `explainApiErrorFor`
 // and makes it produce `OCR_UNAVAILABLE` breaks this test first.
 
 Deno.test("the explain mapping never agrees with ocrApiErrorFor where it says OCR_UNAVAILABLE", () => {
@@ -115,7 +113,7 @@ Deno.test("the explain mapping never agrees with ocrApiErrorFor where it says OC
   ];
 
   for (const kind of ocrOnlyKinds) {
-    const explainCode = analysisApiErrorFor(new ProviderFailure(kind)).code;
+    const explainCode = explainApiErrorFor(new ProviderFailure(kind)).code;
     assert(
       explainCode !== "OCR_UNAVAILABLE",
       `${kind} must not produce OCR_UNAVAILABLE on the explain path`,

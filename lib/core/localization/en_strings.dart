@@ -535,6 +535,12 @@ final class EnStrings implements AppStrings {
   String get paperServiceFailedMessage =>
       'We could not finish explaining this paper right now.';
   @override
+  String get paperServiceUsedUpTitle => 'The service is done for today';
+  @override
+  String get paperServiceUsedUpMessage =>
+      'Many people had their papers explained today. Keep the paper with you '
+      'and try tomorrow.';
+  @override
   String get paperLimitReachedMessage =>
       "You have used all of today's analyses.";
   @override

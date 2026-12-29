@@ -1,6 +1,6 @@
 # F48 · Free models that keep the explanation running
 
-- **Status:** 12 of 13, on staging. T09 waits for the owner's words. The order of the models and Q1, Q2 are agreed (2026-12-28).
+- **Status:** done, 13 of 13. T09 is built on `feature/quiet-guidance` (F50), after the owner gave its words. The order of the models and Q1, Q2 are agreed (2026-12-28).
 - **Branch:** `feature/explain-providers`, cut from `origin/develop` (74a3651 or later).
 - **Depends on:** F36 (`explain-document`), F43. Comes before F49 (Settings) and F44 (release 1.1.0).
 
@@ -97,7 +97,7 @@ Also ruled out: Meta Muse and OpenAI (paid), Cerebras, Hugging Face, Hetzner and
 
 ### Phase 3: the limit and closing
 
-- [ ] **T09** The full day. Set the cap on staging from D5, and check that a full day shows the user a clear Arabic message and does not take one of their three. If the message needs a new screen or new words, stop and ask first.
+- [x] **T09** The full day. Set the cap on staging from D5, and check that a full day shows the user a clear Arabic message and does not take one of their three. If the message needs a new screen or new words, stop and ask first.
 - [x] **T10** The documents: `OPERATIONS.md` (the limits table is out of date, when each quota resets, what to do when a provider is out), `API_CONTRACT.md`, `supabase/README.md`, `.env.example`, `RELEASE.md` (the new secrets), and the provider lines in `CLAUDE.md`.
 - [x] **T11** The full gate (`deno fmt --check`, `deno lint`, `deno test`, `dart format .`, `flutter analyze`, `flutter test`), then a review of the branch with its findings fixed.
 - [x] **T12** Staging, after the owner's yes: set the secrets, deploy `explain-document`, explain T01's papers through the real endpoint, and force each fallback once. Record success, time, neurons and which model answered. Then the PR into `develop`.
@@ -179,8 +179,13 @@ Gate: 2801 app tests and 1366 server tests pass.
 
 ## T09: what a full day looks like
 
-- The server refuses before it takes a slot, so none of the user's three is spent.
-- **The app says the wrong thing.** `GLOBAL_CAPACITY_REACHED` and `AI_RATE_LIMITED` both show «حصلت مشكلة أثناء الشرح» with «استنى دقيقة وحاول تاني», and the voice says the same. Trying again in a minute cannot help. The right words, and a recorded line, need the owner first.
+- The server refuses before it takes a slot, or gives the slot back, so none of the user's three is spent.
+- **The words are the owner's (2026-12-29):** «الخدمة خلصت شغل النهارده», «ناس كتير شرحت ورقها النهارده. خلي الورقة معاك وجرب بكرة.» The page has no retry button. The new line `fail_service_day` says the same words once.
+- **Two things end the day:** our own cap (`global_daily_call_cap`), and every model of a stage having spent its own day. Both answer `GLOBAL_CAPACITY_REACHED`.
+- **A busy minute is not the end of the day.** A 429 is read only to see whether it names a daily limit: Google writes `PerDay`, Groq `per day`, Cloudflare `daily free allocation`. That failure is `daily_quota_spent`. If even one model was only busy, or was never reached, the answer stays `AI_RATE_LIMITED` and the app says to wait a little and try again.
+- `analyze-document` and `ocr-document` keep answering `AI_RATE_LIMITED` for both, so the published 1.0.x is not touched.
+- Google's day ends at midnight in California, about 10 in the morning in Cairo; Cloudflare's at midnight UTC; our cap at midnight in Cairo. «بكرة» is true for all of them, but early morning may still be refused.
+- **Not seen for real:** no model's day was used up to look at its refusal. The three wordings come from the providers' documents and from messages that users posted.
 
 ## T02: Gemini 3.1 as a reader
 

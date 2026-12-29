@@ -30,6 +30,7 @@ import {
 } from "../../functions/_shared/ai/leg-chain.ts";
 import {
   analysisApiErrorFor,
+  explainApiErrorFor,
   ProviderFailure,
 } from "../../functions/_shared/ai/provider-failure.ts";
 
@@ -39,7 +40,11 @@ const REQUEST_ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
 const EVENT = "explain.provider";
 
 /** The three reading positions D1-bis settled on, used here as any three legs. */
-const NAMES: readonly ProviderName[] = ["gemini_read_1", "gemini_read_2", "gemini_read_3"];
+const NAMES: readonly ProviderName[] = [
+  "gemini_read_1",
+  "gemini_read_2",
+  "gemini_read_3",
+];
 
 /** Fallback-eligible failures (matrix rows A1–A5). */
 const RATE_LIMITED = new ProviderFailure("rate_limited");
@@ -243,6 +248,61 @@ Deno.test("there is no fourth attempt", async () => {
   assertEquals(calls, [1, 1, 1]);
 });
 
+// ── a day used up by every leg ─────────────────────────────────────────────
+
+const DAY_SPENT = new ProviderFailure("daily_quota_spent");
+
+Deno.test("a leg whose day is spent hands over to the next", async () => {
+  const { chain, calls } = setup([{ outcome: DAY_SPENT }, {
+    outcome: "second",
+  }]);
+
+  assertEquals(await chain(INPUT), "second");
+  assertEquals(calls, [1, 1]);
+});
+
+Deno.test("the day is over only when every leg has spent it", async () => {
+  const { chain, lines } = setup(
+    [{ outcome: DAY_SPENT }, { outcome: DAY_SPENT }, { outcome: DAY_SPENT }],
+    { apiErrorFor: explainApiErrorFor },
+  );
+
+  assertEquals(
+    await failureCode(() => chain(INPUT)),
+    "GLOBAL_CAPACITY_REACHED",
+  );
+  assertEquals(lines[0].fields.failure, "daily_quota_spent");
+});
+
+for (const busyLeg of [0, 1, 2]) {
+  Deno.test(`leg ${busyLeg + 1} busy for a minute does not end everyone's day`, async () => {
+    const { chain } = setup(
+      [0, 1, 2].map((leg) => ({
+        outcome: leg === busyLeg ? RATE_LIMITED : DAY_SPENT,
+      })),
+      { apiErrorFor: explainApiErrorFor },
+    );
+
+    assertEquals(await failureCode(() => chain(INPUT)), "AI_RATE_LIMITED");
+  });
+}
+
+Deno.test("a leg never reached may still have its day", async () => {
+  const { chain, calls } = setup(
+    [
+      {
+        outcome: DAY_SPENT,
+        elapseMs: TOTAL_SECONDS * 1000 - DEFAULT_MIN_FALLBACK_MS + 1,
+      },
+      { outcome: "second" },
+    ],
+    { apiErrorFor: explainApiErrorFor },
+  );
+
+  assertEquals(await failureCode(() => chain(INPUT)), "AI_RATE_LIMITED");
+  assertEquals(calls, [1, 0]);
+});
+
 // ── an ineligible failure stops a chain mid-way (A6, A7, A9) ──────────────
 
 Deno.test("a bad key on the SECOND leg stops the chain before the third", async () => {
@@ -295,7 +355,11 @@ Deno.test("no time for leg 3 ends the chain on leg 2's failure", async () => {
 
   assertEquals(await failureCode(() => chain(INPUT)), "ANALYSIS_FAILED");
   assertEquals(calls, [1, 1, 0]);
-  assertEquals(budgets, [DEFAULT_ATTEMPT_CAP_MS, 7_000], "leg 2 got what leg 1 spared");
+  assertEquals(
+    budgets,
+    [DEFAULT_ATTEMPT_CAP_MS, 7_000],
+    "leg 2 got what leg 1 spared",
+  );
   assertEquals(lines[0].fields.provider, "gemini_read_2");
   assertEquals(lines[0].fields.failover_skipped, "insufficient_budget");
 });
@@ -304,7 +368,10 @@ Deno.test("exactly the floor left still reaches leg 3", async () => {
   // Pins the boundary rather than a value either side of it.
   const { chain, calls, budgets } = setup([
     { outcome: RATE_LIMITED, elapseMs: 10_000 },
-    { outcome: RATE_LIMITED, elapseMs: TOTAL_SECONDS * 1000 - 10_000 - DEFAULT_MIN_FALLBACK_MS },
+    {
+      outcome: RATE_LIMITED,
+      elapseMs: TOTAL_SECONDS * 1000 - 10_000 - DEFAULT_MIN_FALLBACK_MS,
+    },
     { outcome: "third" },
   ]);
 
@@ -340,7 +407,11 @@ Deno.test("three legs cannot together outlive the deadline", async () => {
 
   // 25 s − 6 s = 19 s left for leg 2, still bounded by the 18 s cap; leg 3
   // then gets the 13 s that genuinely remain, under the cap and so uncapped.
-  assertEquals(budgets, [DEFAULT_ATTEMPT_CAP_MS, DEFAULT_ATTEMPT_CAP_MS, 13_000]);
+  assertEquals(budgets, [
+    DEFAULT_ATTEMPT_CAP_MS,
+    DEFAULT_ATTEMPT_CAP_MS,
+    13_000,
+  ]);
   assert(budgets.slice(1).every((b) => b < TOTAL_SECONDS * 1000));
 });
 

@@ -1,14 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/icons/stroke_icon.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../cubit/paper_waiting_cubit.dart';
-import '../cubit/paper_waiting_state.dart';
 
 const double _paperWidth = 190;
 const double _paperHeight = 250;
@@ -31,16 +27,13 @@ class PaperWaitingScreen extends StatelessWidget {
               children: [
                 const _WaitingPaper(),
                 const SizedBox(height: 40),
-                BlocBuilder<PaperWaitingCubit, PaperWaitingState>(
-                  buildWhen: (_, current) => current is PaperWaitingInProgress,
-                  builder: (context, state) => _WaitingVoice(
-                    sentence: context.strings.paperWaitingSentence,
-                    speaksLine: switch (state) {
-                      PaperWaitingInProgress(:final speaksLine) => speaksLine,
-                      _ => false,
-                    },
-                  ),
+                Text(
+                  context.strings.paperWaitingSentence,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.titleAction.copyWith(color: colors.ink),
                 ),
+                const SizedBox(height: 14),
+                const _WaitingDots(),
               ],
             ),
           ),
@@ -208,133 +201,6 @@ class _ScanLineState extends State<_ScanLine>
           ),
         );
       },
-    );
-  }
-}
-
-class _WaitingVoice extends StatelessWidget {
-  const _WaitingVoice({required this.sentence, required this.speaksLine});
-
-  final String sentence;
-  final bool speaksLine;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (speaksLine) ...[const _VoiceCapsule(), const SizedBox(height: 14)],
-        Text(
-          sentence,
-          textAlign: TextAlign.center,
-          style: AppTypography.titleAction.copyWith(color: colors.ink),
-        ),
-        const SizedBox(height: 14),
-        const _WaitingDots(),
-      ],
-    );
-  }
-}
-
-class _VoiceCapsule extends StatelessWidget {
-  const _VoiceCapsule();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(
-          color: colors.surfaceTealAlt,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StrokeIcon(
-              StrokeGlyph.speaker,
-              color: colors.brandPrimary,
-              strokeWidth: 2,
-            ),
-            const SizedBox(width: 12),
-            const _WaveBars(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WaveBars extends StatefulWidget {
-  const _WaveBars();
-
-  @override
-  State<_WaveBars> createState() => _WaveBarsState();
-}
-
-class _WaveBarsState extends State<_WaveBars>
-    with SingleTickerProviderStateMixin {
-  static const List<double> _delays = [0, .15, .3, .45, .6];
-  static const double _minScale = 0.35;
-  static const double _barHeight = 22;
-
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (index, delay) in _delays.indexed) ...[
-            if (index > 0) const SizedBox(width: 4),
-            _bar(colors.brandPrimary, delay),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _bar(Color color, double delay) {
-    final phase = (_controller.value + delay) % 1;
-    final triangle = phase < 0.5 ? phase / 0.5 : (1 - phase) / 0.5;
-    final scale = _minScale + (1 - _minScale) * triangle;
-    return Container(
-      width: 4,
-      height: _barHeight * scale,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
-      ),
     );
   }
 }

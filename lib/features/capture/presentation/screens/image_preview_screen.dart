@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +8,6 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/user_activity_scope.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/entities/unit_rect.dart';
 import '../capture_palette.dart';
@@ -44,63 +42,57 @@ class ImagePreviewScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: previewBackground,
-        body: UserActivityScope(
-          onActivity: context.read<ImagePreviewCubit>().userActed,
-          onHidden: context.read<ImagePreviewCubit>().appHidden,
-          onShown: context.read<ImagePreviewCubit>().appShown,
-          child: BlocConsumer<ImagePreviewCubit, ImagePreviewState>(
-            listenWhen: (_, s) =>
-                s is ImagePreviewConfirmed || s is ImagePreviewFailed,
-            listener: (context, state) {
-              switch (state) {
-                case ImagePreviewConfirmed(:final photo):
-                  context.read<ImagePreviewCubit>().handOffToExplain();
-                  onConfirmed(photo);
-                case ImagePreviewFailed():
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text(context.strings.previewErrorMessage),
-                      ),
-                    );
-                case ImagePreviewReady():
-                case ImagePreviewProcessing():
-                  break;
-              }
-            },
-            builder: (context, state) {
-              final isProcessing = state is ImagePreviewProcessing;
-              return SafeArea(
-                child: Column(
-                  children: [
-                    _TopBar(
-                      onRotate: isProcessing
+        body: BlocConsumer<ImagePreviewCubit, ImagePreviewState>(
+          listenWhen: (_, s) =>
+              s is ImagePreviewConfirmed || s is ImagePreviewFailed,
+          listener: (context, state) {
+            switch (state) {
+              case ImagePreviewConfirmed(:final photo):
+                context.read<ImagePreviewCubit>().handOffToExplain();
+                onConfirmed(photo);
+              case ImagePreviewFailed():
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(context.strings.previewErrorMessage),
+                    ),
+                  );
+              case ImagePreviewReady():
+              case ImagePreviewProcessing():
+                break;
+            }
+          },
+          builder: (context, state) {
+            final isProcessing = state is ImagePreviewProcessing;
+            return SafeArea(
+              child: Column(
+                children: [
+                  _TopBar(
+                    onRotate: isProcessing
+                        ? null
+                        : context.read<ImagePreviewCubit>().rotateClockwise,
+                  ),
+                  Expanded(
+                    child: _ImageArea(
+                      imagePath: imagePath,
+                      quarterTurns: state.quarterTurns,
+                      cropRect: state.cropRect,
+                      isProcessing: isProcessing,
+                      onCropChanged: isProcessing
                           ? null
-                          : context.read<ImagePreviewCubit>().rotateClockwise,
+                          : context.read<ImagePreviewCubit>().updateCrop,
                     ),
-                    Expanded(
-                      child: _ImageArea(
-                        imagePath: imagePath,
-                        quarterTurns: state.quarterTurns,
-                        cropRect: state.cropRect,
-                        isProcessing: isProcessing,
-                        onCropChanged: isProcessing
-                            ? null
-                            : context.read<ImagePreviewCubit>().updateCrop,
-                      ),
-                    ),
-                    _ActionBar(
-                      speaksGuidance: state.speaksGuidance,
-                      onContinue: isProcessing
-                          ? null
-                          : context.read<ImagePreviewCubit>().confirm,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                  _ActionBar(
+                    onContinue: isProcessing
+                        ? null
+                        : context.read<ImagePreviewCubit>().confirm,
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -241,9 +233,8 @@ class _ProcessingVeil extends StatelessWidget {
 }
 
 class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.speaksGuidance, required this.onContinue});
+  const _ActionBar({required this.onContinue});
 
-  final bool speaksGuidance;
   final VoidCallback? onContinue;
 
   @override
@@ -263,10 +254,14 @@ class _ActionBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _VoiceHintRow(
-            onDark: onDark,
-            label: s.cropVoiceHint,
-            speaksGuidance: speaksGuidance,
+          Text(
+            s.cropVoiceHint,
+            textAlign: TextAlign.center,
+            style: AppTypography.caption.copyWith(
+              color: onDark.withValues(alpha: 0.7),
+              fontWeight: AppTypography.semiBold,
+              fontSize: 13,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           _ContinueButton(
@@ -276,112 +271,6 @@ class _ActionBar extends StatelessWidget {
             foreground: onDark,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _VoiceHintRow extends StatelessWidget {
-  const _VoiceHintRow({
-    required this.onDark,
-    required this.label,
-    required this.speaksGuidance,
-  });
-
-  final Color onDark;
-  final String label;
-  final bool speaksGuidance;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (speaksGuidance) ...[
-          const _AnimatedBars(),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-        Text(
-          label,
-          style: AppTypography.caption.copyWith(
-            color: onDark.withValues(alpha: 0.7),
-            fontWeight: AppTypography.semiBold,
-            fontSize: 13,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AnimatedBars extends StatefulWidget {
-  const _AnimatedBars();
-
-  @override
-  State<_AnimatedBars> createState() => _AnimatedBarsState();
-}
-
-class _AnimatedBarsState extends State<_AnimatedBars>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const color = previewHintInk;
-    return Semantics(
-      excludeSemantics: true,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _bar(t, 0.0, 14, color),
-              const SizedBox(width: 3),
-              _bar(t, 0.3, 10, color),
-              const SizedBox(width: 3),
-              _bar(t, 0.15, 12, color),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  static Widget _bar(double t, double phase, double maxH, Color color) {
-    final h = 4.0 + (maxH - 4) * (math.sin((t + phase) * math.pi).abs());
-    return Container(
-      width: 4,
-      height: h.clamp(4.0, maxH),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(2),
       ),
     );
   }

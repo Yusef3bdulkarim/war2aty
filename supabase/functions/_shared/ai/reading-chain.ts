@@ -55,7 +55,7 @@ import {
   type LegChainOptions,
   type ProviderName,
 } from "./leg-chain.ts";
-import { analysisApiErrorFor } from "./provider-failure.ts";
+import { explainApiErrorFor } from "./provider-failure.ts";
 
 /**
  * The reading stage's share of D4's 30 s budget.
@@ -132,7 +132,7 @@ export interface ReadingChainOptions {
   /**
    * How a read failure becomes the §31 error the endpoint throws.
    *
-   * Defaults to `analysisApiErrorFor`, which is already the mapping this
+   * Defaults to `explainApiErrorFor`, which is already the mapping this
    * stage needs: 429 → AI_RATE_LIMITED, our budget → TIMEOUT, an outage or an
    * unusable reading → ANALYSIS_FAILED, and a bad key or a bad model id →
    * INTERNAL_ERROR. **`OCR_UNAVAILABLE` is unreachable here and must stay so**
@@ -168,7 +168,7 @@ export function createReadingChain(options: ReadingChainOptions): ReadingChain {
     attemptCapMs = DEFAULT_READ_ATTEMPT_CAP_MS,
     minFallbackMs = DEFAULT_READ_MIN_FALLBACK_MS,
     requestId,
-    apiErrorFor = analysisApiErrorFor,
+    apiErrorFor = explainApiErrorFor,
     fetchImpl,
     now,
     timeoutSignal,

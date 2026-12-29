@@ -106,6 +106,25 @@ void main() {
     },
   );
 
+  journeyTest('a day used up for everyone says so and costs the user no slot', (
+    harness,
+  ) async {
+    harness.backend.replyOnce(
+      kExplainDocumentPath,
+      EdgeReply.error(429, 'GLOBAL_CAPACITY_REACHED'),
+    );
+
+    await _scanAndConfirmCrop(harness);
+    await harness.settleExplainRun();
+
+    expect(
+      harness.location,
+      AppRoutes.paperFailureWith(PaperFailureKind.serviceUsedUp),
+    );
+    expect(find.text(_ar.paperServiceUsedUpTitle), findsOneWidget);
+    expect(harness.backend.usedToday, 0);
+  });
+
   journeyTest(
     'a timed-out explain costs no slot, and retry runs it again to the paper',
     (harness) async {

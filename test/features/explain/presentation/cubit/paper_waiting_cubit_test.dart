@@ -6,8 +6,6 @@ import 'package:war2aty/core/logging/app_logger.dart';
 import 'package:war2aty/core/logging/log_event.dart';
 import 'package:war2aty/core/papers/usecases/save_paper.dart';
 import 'package:war2aty/core/usage/usecases/sync_daily_usage.dart';
-import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
-import 'package:war2aty/core/voice/voice_line.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
 import 'package:war2aty/features/capture/domain/usecases/cleanup_capture_files.dart';
 import 'package:war2aty/features/capture/domain/usecases/downscale_photo.dart';
@@ -17,7 +15,6 @@ import 'package:war2aty/features/explain/domain/usecases/explain_and_save_paper.
 import 'package:war2aty/features/explain/domain/usecases/explain_paper.dart';
 import 'package:war2aty/features/explain/presentation/cubit/paper_waiting_cubit.dart';
 import 'package:war2aty/features/explain/presentation/cubit/paper_waiting_state.dart';
-import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 
 import '../../../../support/fakes.dart';
 import '../../../../support/voice_fakes.dart';
@@ -25,14 +22,12 @@ import '../../../../support/voice_fakes.dart';
 void main() {
   const photo = CapturedPhoto('/tmp/source.jpg');
 
-  late FakeFixedLinePlayer player;
   late FakeExplainRepository explainRepository;
   late FakePapersRepository papersRepository;
   late PaperExplainRunner runner;
   late List<PaperWaitingState> states;
 
   setUp(() {
-    player = FakeFixedLinePlayer();
     explainRepository = FakeExplainRepository();
     papersRepository = FakePapersRepository();
     runner = PaperExplainRunner(
@@ -46,7 +41,6 @@ void main() {
         ),
         SyncDailyUsage(FakeUsageRepository()),
         CleanupCaptureFiles(FakeCaptureFileCleanup()),
-        guidanceAfter(explainedPapers: 0),
         readingPreparedThrough(FakeSpeechScriptSource()),
         _SilentLogger(),
       ),
@@ -54,52 +48,22 @@ void main() {
     states = [];
   });
 
-  PaperWaitingCubit buildCubit({
-    CapturedPhoto? startWith = photo,
-    int explainedPapers = 0,
-  }) {
-    final cubit = PaperWaitingCubit(
-      speakFixedLine: speakerThrough(player),
-      spokenGuidance: guidanceAfter(explainedPapers: explainedPapers),
-      runner: runner,
-      photo: startWith,
-    );
+  PaperWaitingCubit buildCubit({CapturedPhoto? startWith = photo}) {
+    final cubit = PaperWaitingCubit(runner: runner, photo: startWith);
     cubit.stream
         .where((state) => state is! PaperWaitingInProgress)
         .listen(states.add);
     return cubit;
   }
 
-  test('plays waiting_reading on open and starts in progress', () async {
+  test('starts in progress', () async {
     explainRepository.gate = Completer<void>();
     final cubit = buildCubit();
     await pumpEventQueue();
 
-    expect(player.played, [
-      VoiceLine.waitingReading.assetPathIn(NarratorVoice.female),
-    ]);
-    expect(cubit.state, const PaperWaitingInProgress(speaksLine: true));
-
-    explainRepository.gate!.complete();
-    await cubit.close();
-  });
-
-  test('a user who has learned the step hears nothing and is handed over '
-      'without waiting for a line', () async {
-    explainRepository.gate = Completer<void>();
-    player.playToEndGate = Completer<void>();
-    final cubit = buildCubit(
-      explainedPapers: SpokenGuidance.papersUntilLearned,
-    );
-    await pumpEventQueue();
     expect(cubit.state, const PaperWaitingInProgress());
 
     explainRepository.gate!.complete();
-    await pumpEventQueue();
-
-    expect(player.played, isEmpty);
-    expect(states, [const PaperWaitingNavigateToPaper('p1')]);
-
     await cubit.close();
   });
 
@@ -141,8 +105,7 @@ void main() {
     await cubit.close();
   });
 
-  test('slow success: navigates as soon as the result lands when the line '
-      'has already finished', () async {
+  test('navigates as soon as the result lands', () async {
     explainRepository.gate = Completer<void>();
     final cubit = buildCubit();
     await pumpEventQueue();
@@ -154,43 +117,6 @@ void main() {
     expect(states, [const PaperWaitingNavigateToPaper('p1')]);
 
     await cubit.close();
-  });
-
-  test(
-    'fast success: waits for the line to finish before navigating',
-    () async {
-      player.playToEndGate = Completer<void>();
-      final cubit = buildCubit();
-      await pumpEventQueue();
-
-      expect(papersRepository.lastInsertedId, 'p1');
-      expect(states, isEmpty);
-
-      player.playToEndGate!.complete();
-      await pumpEventQueue();
-
-      expect(states, [const PaperWaitingNavigateToPaper('p1')]);
-
-      await cubit.close();
-    },
-  );
-
-  test('a line that fails to play never holds the hand-over back', () async {
-    player.failure = const AudioPlaybackFailure();
-    final cubit = buildCubit();
-    await pumpEventQueue();
-
-    expect(states, [const PaperWaitingNavigateToPaper('p1')]);
-
-    await cubit.close();
-  });
-
-  test('success hands over without stopping the finished line again', () async {
-    final cubit = buildCubit();
-    await pumpEventQueue();
-    await cubit.close();
-
-    expect(player.stopCount, 0);
   });
 
   group('failure', () {
@@ -217,21 +143,6 @@ void main() {
       });
     }
 
-    test('stops the waiting line at once, without waiting for it', () async {
-      player.playToEndGate = Completer<void>();
-      explainRepository.fails = true;
-      final cubit = buildCubit();
-      await pumpEventQueue();
-
-      expect(states, [
-        const PaperWaitingFailed(PaperFailureKind.serviceProblem),
-      ]);
-      expect(player.stopCount, 1);
-
-      await cubit.close();
-      expect(player.stopCount, 1);
-    });
-
     test('no job and no photo fails as a service problem', () async {
       final cubit = buildCubit(startWith: null);
       await pumpEventQueue();
@@ -246,14 +157,13 @@ void main() {
   });
 
   group('leaving mid-flight', () {
-    test('stops the line and the job still saves the paper', () async {
+    test('the job still saves the paper', () async {
       explainRepository.gate = Completer<void>();
       final cubit = buildCubit();
       await pumpEventQueue();
 
       await cubit.close();
 
-      expect(player.stopCount, 1);
       expect(runner.isRunning, isTrue);
 
       explainRepository.gate!.complete();
@@ -261,18 +171,6 @@ void main() {
 
       expect(papersRepository.lastInsertedId, 'p1');
       expect(runner.isRunning, isFalse);
-      expect(states, isEmpty);
-    });
-
-    test('leaving while the line is still playing emits nothing', () async {
-      player.playToEndGate = Completer<void>();
-      final cubit = buildCubit();
-      await pumpEventQueue();
-
-      await cubit.close();
-      await pumpEventQueue();
-
-      expect(papersRepository.lastInsertedId, 'p1');
       expect(states, isEmpty);
     });
   });

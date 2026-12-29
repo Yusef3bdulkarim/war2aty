@@ -11,7 +11,7 @@ import '../../../support/fakes.dart';
 import '../../../support/voice_fakes.dart';
 
 void main() {
-  const line = VoiceLine.cropContinue;
+  const line = VoiceLine.failOffline;
   late FakeFixedLinePlayer player;
   late RemindWithFixedLine reminder;
 
