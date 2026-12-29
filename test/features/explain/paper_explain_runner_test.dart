@@ -39,7 +39,6 @@ void main() {
       ),
       SyncDailyUsage(FakeUsageRepository()),
       CleanupCaptureFiles(FakeCaptureFileCleanup()),
-      guidanceAfter(explainedPapers: 0),
       readingPreparedThrough(FakeSpeechScriptSource()),
       _SilentLogger(),
     );

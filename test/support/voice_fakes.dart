@@ -5,13 +5,11 @@ import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/papers/build_paper_voice_segments.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/voice/encrypted_audio_store.dart';
-import 'package:war2aty/core/voice/explained_papers_store.dart';
 import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/core/voice/narrator_voice_store.dart';
 import 'package:war2aty/core/voice/usecases/get_narrator_voice.dart';
 import 'package:war2aty/core/voice/usecases/prepare_paper_reading.dart';
 import 'package:war2aty/core/voice/usecases/speak_fixed_line.dart';
-import 'package:war2aty/core/voice/usecases/spoken_guidance.dart';
 import 'package:war2aty/features/voice/domain/entities/narrator_voice.dart';
 import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
 import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
@@ -39,21 +37,6 @@ PreparePaperReading readingPreparedThrough(SpeechScriptSource scripts) =>
       scripts,
       const BuildPaperVoiceSegments(),
     );
-
-SpokenGuidance guidanceAfter({required int explainedPapers}) =>
-    SpokenGuidance(FakeExplainedPapersStore(explainedPapers));
-
-final class FakeExplainedPapersStore implements ExplainedPapersStore {
-  FakeExplainedPapersStore([this.count = 0]);
-
-  int count;
-
-  @override
-  Future<int> readCount() async => count;
-
-  @override
-  Future<void> writeCount(int count) async => this.count = count;
-}
 
 final class FakeNarratorVoiceStore implements NarratorVoiceStore {
   NarratorVoice? voice;

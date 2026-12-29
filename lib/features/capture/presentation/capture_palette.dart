@@ -18,6 +18,3 @@ const Color previewBackground = Color(0xFF1B1F22);
 
 /// The preview screen's darker action bar, `#22272B`.
 const Color previewActionBar = Color(0xFF22272B);
-
-/// The muted slate the preview hint and its icon use, `#9FB0B6`.
-const Color previewHintInk = Color(0xFF9FB0B6);

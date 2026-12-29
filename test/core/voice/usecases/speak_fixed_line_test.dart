@@ -70,7 +70,7 @@ void main() {
   });
 
   test('a line stopped before its voice is known is never played', () async {
-    final speaking = speak(VoiceLine.cropContinue);
+    final speaking = speak(VoiceLine.docsEmpty);
     await speak.stop();
     await speaking;
 
@@ -87,7 +87,7 @@ void main() {
   });
 
   test('stop reaches the player', () async {
-    await speak(VoiceLine.waitingReading);
+    await speak(VoiceLine.failLimit);
     await speak.stop();
 
     expect(player.stops, 1);
@@ -102,8 +102,8 @@ void main() {
   });
 
   test('starts and stops its lines as the same owner', () async {
-    await speak(VoiceLine.cropContinue);
-    await speak.playToEnd(VoiceLine.waitingReading);
+    await speak(VoiceLine.docsEmpty);
+    await speak.playToEnd(VoiceLine.failLimit);
     await speak.stop();
 
     expect(player.owners, [same(speak), same(speak)]);
@@ -113,17 +113,17 @@ void main() {
   test('two instances on one player are different owners', () async {
     final otherScreen = speakerThrough(player);
 
-    await speak(VoiceLine.cropContinue);
-    await otherScreen(VoiceLine.waitingReading);
+    await speak(VoiceLine.docsEmpty);
+    await otherScreen(VoiceLine.failLimit);
 
     expect(identical(player.owners[0], player.owners[1]), isFalse);
   });
 
   test('playToEnd plays the asset path of the line it is given', () async {
-    final result = await speak.playToEnd(VoiceLine.waitingReading);
+    final result = await speak.playToEnd(VoiceLine.failLimit);
 
     expect(result.isOk, isTrue);
-    expect(player.played, ['assets/voice_lines/female/waiting_reading.m4a']);
+    expect(player.played, ['assets/voice_lines/female/fail_limit.m4a']);
   });
 
   test('playToEnd returns the player failure rather than throwing', () async {

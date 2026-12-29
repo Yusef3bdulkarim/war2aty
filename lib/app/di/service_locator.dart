@@ -104,10 +104,8 @@ import '../../core/usage/usage_repository.dart';
 import '../../core/usage/usecases/get_daily_usage.dart';
 import '../../core/usage/usecases/sync_daily_usage.dart';
 import '../../core/usage/usecases/watch_daily_usage.dart';
-import '../../core/voice/drift_explained_papers_store.dart';
 import '../../core/voice/drift_narrator_voice_store.dart';
 import '../../core/voice/encrypted_audio_store.dart';
-import '../../core/voice/explained_papers_store.dart';
 import '../../core/voice/file_encrypted_audio_store.dart';
 import '../../core/voice/fixed_line_player.dart';
 import '../../core/voice/just_audio_fixed_line_player.dart';
@@ -117,7 +115,6 @@ import '../../core/voice/usecases/prepare_paper_reading.dart';
 import '../../core/voice/usecases/remind_with_fixed_line.dart';
 import '../../core/voice/usecases/set_narrator_voice.dart';
 import '../../core/voice/usecases/speak_fixed_line.dart';
-import '../../core/voice/usecases/spoken_guidance.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../features/audio_reader/data/services/flutter_tts_text_to_speech_service.dart';
 import '../../features/audio_reader/domain/services/reading_queue.dart';
@@ -638,8 +635,6 @@ void _registerCapture() {
         rotate: getIt(),
         cropImage: getIt(),
         cleanupFiles: getIt(),
-        reminder: getIt(),
-        spokenGuidance: getIt(),
       ),
     )
     ..registerFactory<CheckCaptureReadiness>(
@@ -858,10 +853,6 @@ void _registerVoice() {
     )
     ..registerFactory<GetNarratorVoice>(() => GetNarratorVoice(getIt()))
     ..registerFactory<SetNarratorVoice>(() => SetNarratorVoice(getIt()))
-    ..registerLazySingleton<ExplainedPapersStore>(
-      () => DriftExplainedPapersStore(getIt()),
-    )
-    ..registerFactory<SpokenGuidance>(() => SpokenGuidance(getIt()))
     ..registerFactory<BuildExactCardSpans>(BuildExactCardSpans.new)
     ..registerFactory<ReplaySavedAudio>(
       () => ReplaySavedAudio(getIt(), getIt()),
@@ -957,7 +948,6 @@ void _registerExplain(AppEnvironment env) {
         getIt(),
         getIt(),
         getIt(),
-        getIt(),
       ),
     )
     ..registerLazySingleton<PaperExplainRunner>(
@@ -968,12 +958,7 @@ void _registerExplain(AppEnvironment env) {
       (kind, _) => PaperFailureCubit(kind: kind, reminder: getIt()),
     )
     ..registerFactoryParam<PaperWaitingCubit, CapturedPhoto?, void>(
-      (photo, _) => PaperWaitingCubit(
-        speakFixedLine: getIt(),
-        spokenGuidance: getIt(),
-        runner: getIt(),
-        photo: photo,
-      ),
+      (photo, _) => PaperWaitingCubit(runner: getIt(), photo: photo),
     );
 }
 

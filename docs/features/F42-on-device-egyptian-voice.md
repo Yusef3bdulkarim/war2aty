@@ -63,7 +63,7 @@ From [`roadmap-review-2026-12-10.md`](roadmap-review-2026-12-10.md); the owner a
 - **D19. Gemini Live leaves before the owner has listened** (T28, T29). The branch is not merged until they have, so git brings it back if needed.
 - **D20. The voice picker is built without waiting:** three designs are made, Claude builds the one it recommends, and the owner may still switch to another at the end.
 - **D20a. The owner chose the plain list (2026-12-26, after seeing the cards on the phone):** two rows in the Settings page itself, no drawings and no page of its own, with the speeds as words in one bar. Design 1 of [`F42-voice-picker-mockups-2.html`](../design/F42-voice-picker-mockups-2.html); it replaces the two cards built in T25.
-- **D21. The two lines heard on every paper stop after the user has learned them.** `crop_continue` (with its repeats) and `waiting_reading` are spoken for the first **two** papers explained successfully, then never again. Every other line stays, because a person who cannot read has no other way to learn of a failure or an unsure fact. Done in T24.
+- **D21. The two lines heard on every paper stop after the user has learned them.** *(Superseded 2026-12-29, F50: the owner removed both lines, and the counter with them.)* `crop_continue` (with its repeats) and `waiting_reading` are spoken for the first **two** papers explained successfully, then never again. Every other line stays, because a person who cannot read has no other way to learn of a failure or an unsure fact. Done in T24.
 - **T33 is postponed** (proposed 2026-12-26, no objection): it needs ONNX Runtime built from source and the owner's ear. It is not part of finishing F42.
 - Production is not touched; the build is not released before F41 (D11).
 
