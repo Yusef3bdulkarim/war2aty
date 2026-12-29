@@ -45,9 +45,9 @@
 
 - [x] **T01** Day and month. A date in numbers is read day first. When the model turns it round, it is corrected from the paper before anything else is checked: the date itself, and the same date inside every text the voice reads. The prompt says the rule too.
   - Left alone when the paper prints both dates, names the month beside the day, writes the year first, or writes its other dates month first (9/25/2027).
-- [ ] **T02** `bootstrap.dart` passes `functionRegion` on, with a test on the environment the app really starts with.
-- [ ] **T03** Error reports carry the app version.
-- [ ] **T04** 4 papers a day: a migration for `explain_daily_limit`, and the same number as the server's default.
+- [x] **T02** `bootstrap.dart` passes `functionRegion` on, with a test on the environment the app really starts with.
+- [x] **T03** Error reports carry the app version.
+- [x] **T04** 4 papers a day: a migration for `explain_daily_limit`, and the same number as the server's default. A project somebody has set by hand (staging has 100) is left as it is.
 - [ ] **T05** Telegram, for both versions, read from the tables both already write to, so the old functions are not touched:
   - a failure alert when 3 papers fail within an hour, at most one an hour, with the count, the causes and the time;
   - a daily report at 9 in the evening: how many were explained, how many failed, and why;

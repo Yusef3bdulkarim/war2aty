@@ -471,12 +471,12 @@ Deno.test("a leftover gemini_primary_enabled row is ignored", () => {
 
 // ── explainDailyLimit — a second quota row, not a louder one (F36-T04) ────
 
-Deno.test("explainDailyLimit is 5 while dailyLimit stays 3", () => {
+Deno.test("explainDailyLimit is 4 while dailyLimit stays 3", () => {
   const config = parseRuntimeConfig(SEEDED, env());
 
-  assertEquals(config.explainDailyLimit, 5);
+  assertEquals(config.explainDailyLimit, 4);
   assertEquals(config.dailyLimit, 3);
-  assertEquals(DEFAULT_RUNTIME_CONFIG.explainDailyLimit, 5);
+  assertEquals(DEFAULT_RUNTIME_CONFIG.explainDailyLimit, 4);
 });
 
 Deno.test("the seeded explain_daily_limit row is read", () => {
@@ -507,7 +507,7 @@ Deno.test("an operator can move the explain limit without an app release", () =>
   );
 });
 
-Deno.test("a malformed explain limit falls back to 5 rather than to zero", () => {
+Deno.test("a malformed explain limit falls back to 4 rather than to zero", () => {
   // Same fail direction as `daily_limit`, and the opposite of
   // `global_daily_call_cap`: a mandatory product decision falls back to a real
   // number, because the alternatives are locking everyone out (0) or handing
@@ -516,14 +516,14 @@ Deno.test("a malformed explain limit falls back to 5 rather than to zero", () =>
     assertEquals(
       parseRuntimeConfig([{ key: "explain_daily_limit", value }], env())
         .explainDailyLimit,
-      5,
+      4,
       `${JSON.stringify(value)} should fall back`,
     );
   }
 });
 
-Deno.test("an absent explain_daily_limit row reads as 5, not as unlimited", () => {
-  assertEquals(parseRuntimeConfig([], env()).explainDailyLimit, 5);
+Deno.test("an absent explain_daily_limit row reads as 4, not as unlimited", () => {
+  assertEquals(parseRuntimeConfig([], env()).explainDailyLimit, 4);
 });
 
 Deno.test("the two quota rows move independently", () => {
@@ -542,5 +542,5 @@ Deno.test("the two quota rows move independently", () => {
     env(),
   );
   assertEquals(analysisRaised.dailyLimit, 9);
-  assertEquals(analysisRaised.explainDailyLimit, 5);
+  assertEquals(analysisRaised.explainDailyLimit, 4);
 });

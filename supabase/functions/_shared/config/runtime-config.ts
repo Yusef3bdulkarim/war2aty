@@ -89,7 +89,7 @@ export interface RuntimeConfig {
    * Two flows, two numbers. `daily_limit` is read by `analyze-document`'s slot
    * reservation, reported by `get-usage`, and drawn on the published app's
    * Home. Raising that row to F34's 5 would hand every 1.0.2 user two extra
-   * analyses a day for a pivot they are not running.
+   * analyses a day for a pivot they are not running. F44 lowered it to 4.
    *
    * Fails like {@link dailyLimit} and for the same reason: a mandatory product
    * decision, so an absent or unreadable value falls back to a real number
@@ -139,9 +139,9 @@ export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
   explainSchemaVersion: "1.0",
   // Dark until F36 is verified live (F35-T04).
   explainEnabled: false,
-  // F34's number for the new flow (owner's D2). `dailyLimit` above stays 3 for
-  // the published app; the two rows are independent.
-  explainDailyLimit: 5,
+  // The owner's number for the new flow. `dailyLimit` above stays 3 for the
+  // published app; the two rows are independent.
+  explainDailyLimit: 4,
   maintenanceMessage: null,
   aiTimeoutSeconds: 25,
   // D4: 30 s, split read 10 s / explain 20 s. Separate from aiTimeoutSeconds.

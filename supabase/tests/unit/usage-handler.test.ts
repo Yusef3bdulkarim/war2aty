@@ -73,8 +73,8 @@ Deno.test("a fresh day reports the full allowance", async () => {
     analysis_enabled: true,
     online_ocr_enabled: false,
     explain_enabled: false,
-    explain_daily_limit: 5,
-    explain_remaining_today: 5,
+    explain_daily_limit: 4,
+    explain_remaining_today: 4,
     minimum_app_version: "1.0.0",
   });
 });
