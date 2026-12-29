@@ -368,6 +368,25 @@ final class EnStrings implements AppStrings {
       'Hello, I am writing from the Waraqti app (version $version).\nMy message: ';
 
   @override
+  String get updateRequiredTitle => 'Waraqti needs an update';
+
+  @override
+  String get updateRequiredMessage =>
+      'The version on your phone is old and no longer works. Press the '
+      'button, then press "Update" in the store.\nYour papers and reminders '
+      'stay as they are.';
+
+  @override
+  String get updateRequiredAction => 'Update Waraqti';
+
+  @override
+  String get updateRequiredHearAgain => 'Hear it again';
+
+  @override
+  String get updateStoreOpenFailed =>
+      "We couldn't open the store. Open it yourself and search for Waraqti.";
+
+  @override
   String settingsVersionLabel(String version) => 'Version $version';
 
   // Analysis result

@@ -1,6 +1,6 @@
 # F49 · A shorter Settings page
 
-- **Status:** built, 5 of 5. Tried and accepted by the owner on the RMX2001 on 2026-12-29. Not merged yet.
+- **Status:** built, 5 of 5. Tried and accepted by the owner on the RMX2001 on 2026-12-29. Merged into `develop` (PR #57).
 - **Branch:** `feature/settings-trim`, cut from `develop` (d91406f).
 - **Asked by the owner:** 2026-12-28. The drawing was shown and agreed on 2026-12-29: https://claude.ai/artifact/3ws2DdktRiTsUrnwuCXHn4
 

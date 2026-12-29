@@ -241,6 +241,12 @@ abstract interface class AppStrings {
 
   String supportWhatsAppMessage(String version);
 
+  String get updateRequiredTitle;
+  String get updateRequiredMessage;
+  String get updateRequiredAction;
+  String get updateRequiredHearAgain;
+  String get updateStoreOpenFailed;
+
   /// «الإصدار 1.0.0», read from the platform bundle at launch.
   String settingsVersionLabel(String version);
 

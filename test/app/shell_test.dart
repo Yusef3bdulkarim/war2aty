@@ -41,6 +41,7 @@ import 'package:war2aty/core/widgets/camera_tile.dart';
 import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
+import 'package:war2aty/features/bootstrap/presentation/cubit/app_update_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/widgets/launch_landing.dart';
 import 'package:war2aty/features/capture/domain/entities/capture_source.dart';
@@ -61,6 +62,7 @@ import 'package:war2aty/features/reminders/presentation/screens/reminders_list_s
 import 'package:war2aty/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:war2aty/features/settings/presentation/screens/settings_screen.dart';
 
+import '../support/app_update.dart';
 import '../support/fakes.dart';
 import '../support/paper_cards_voice.dart';
 import '../support/pump_app.dart';
@@ -97,6 +99,7 @@ void main() {
           ]),
         ),
       )
+      ..registerFactory<AppUpdateCubit>(() => appUpdateCubit(usage: usage))
       ..registerFactory<HomeCubit>(
         () => HomeCubit(
           watchDailyUsage: WatchDailyUsage(usage),

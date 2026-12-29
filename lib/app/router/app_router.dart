@@ -12,6 +12,7 @@ import '../../core/reminders/reminder.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/voice/voice_playback_cubit.dart';
 import '../../core/widgets/user_activity_scope.dart';
+import '../../features/bootstrap/presentation/cubit/app_update_cubit.dart';
 import '../../features/capture/domain/entities/capture_source.dart';
 import '../../features/capture/domain/entities/captured_photo.dart';
 import '../../features/capture/domain/usecases/cleanup_capture_files.dart';
@@ -244,6 +245,13 @@ GoRouter createAppRouter({LaunchStatus? launchStatus}) {
                             context.pushReplacement(
                               AppRoutes.paperFailureWith(kind),
                             );
+                            if (kind == PaperFailureKind.serviceProblem) {
+                              unawaited(
+                                context
+                                    .read<AppUpdateCubit>()
+                                    .askServerThenCheck(),
+                              );
+                            }
                           case PaperWaitingInProgress():
                             break;
                         }

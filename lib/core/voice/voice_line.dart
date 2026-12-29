@@ -84,7 +84,9 @@ enum VoiceLine {
 
   videoShare('video_share'),
 
-  videoWatchAgain('video_watch_again');
+  videoWatchAgain('video_watch_again'),
+
+  updateRequired('update_required');
 
   const VoiceLine(this.id);
 

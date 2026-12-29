@@ -44,7 +44,7 @@ nothing to redeploy: every function reads this table fresh on each call.
 | `global_daily_call_cap` | a number | Total analyses allowed per Cairo day across all users. Over it, callers get `GLOBAL_CAPACITY_REACHED` | **fails OPEN — unlimited.** A typo here silently removes the cap |
 | `online_ocr_enabled` | `true` / `false` | Whether photos may be read online. `false` sends every capture down the on-device route, and any `ocr-document` call that still arrives gets `OCR_UNAVAILABLE` | **off** (opt-in by design) |
 | `daily_limit` | a number | Analyses per user per Cairo day | **fails CLOSED** — a broken value stops that user, it does not free them |
-| `minimum_app_version` | a version | Clients below it get `400 UNSUPPORTED_APP_VERSION` | — |
+| `minimum_app_version` | a version | Clients below it get `400 UNSUPPORTED_APP_VERSION`; from 1.1.0 on they open on the update page instead of the app (F52). Read `docs/RELEASE.md` §5 before touching it | — |
 | `max_ocr_characters` | a number | Upper bound on OCR text accepted for analysis | — |
 | `max_image_bytes` | a number | Upper bound on a decoded image payload | — |
 | `schema_version` | — | The request contract the server speaks. **Do not change this by hand**; it moves with an app release | — |

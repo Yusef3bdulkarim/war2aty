@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,9 +11,12 @@ import '../core/audio/reading_speed_cubit.dart';
 import '../core/legal/presentation/legal_links_cubit.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/theme/app_theme.dart';
+import '../features/bootstrap/presentation/cubit/app_update_cubit.dart';
+import '../features/bootstrap/presentation/cubit/app_update_state.dart';
 import '../features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import '../features/bootstrap/presentation/cubit/bootstrap_state.dart';
 import '../features/bootstrap/presentation/screens/launch_screen.dart';
+import '../features/bootstrap/presentation/screens/update_required_screen.dart';
 import '../features/bootstrap/presentation/widgets/launch_hand_off.dart';
 import '../features/settings/presentation/cubit/settings_cubit.dart';
 import 'di/service_locator.dart';
@@ -46,6 +51,9 @@ class WaraqtiApp extends StatelessWidget {
         BlocProvider<BootstrapCubit>(
           create: (_) => getIt<BootstrapCubit>()..start(),
         ),
+        BlocProvider<AppUpdateCubit>(
+          create: (_) => getIt<AppUpdateCubit>()..check(),
+        ),
         // Eagerly loaded so every setting is already resolved by the time the
         // user reaches the Settings tab — previously created only on first tab
         // visit, causing a visible skeleton/delay split against the three
@@ -63,66 +71,112 @@ class WaraqtiApp extends StatelessWidget {
       ],
       child: BlocBuilder<TextSizeCubit, TextSize>(
         builder: (context, textSize) {
-          return BlocConsumer<BootstrapCubit, BootstrapState>(
-            listenWhen: (previous, current) =>
-                previous is! BootstrapSuccess && current is BootstrapSuccess,
-            listener: (_, _) => WidgetsBinding.instance.addPostFrameCallback(
-              (_) => getIt<SharedImageOpener>().start(),
+          return MultiBlocListener(
+            listeners: [
+              BlocListener<BootstrapCubit, BootstrapState>(
+                listenWhen: (previous, current) =>
+                    previous is! BootstrapSuccess &&
+                    current is BootstrapSuccess,
+                listener: (context, _) => _onLaunchSettled(context),
+              ),
+              BlocListener<AppUpdateCubit, AppUpdateState>(
+                listener: (context, _) => _onLaunchSettled(context),
+              ),
+            ],
+            child: Builder(
+              builder: (context) {
+                final isLaunched = context.select<BootstrapCubit, bool>(
+                  (cubit) => cubit.state is BootstrapSuccess,
+                );
+                final isUpToDate = context.select<AppUpdateCubit, bool>(
+                  (cubit) => cubit.state is AppUpToDate,
+                );
+                return LaunchHandOff(
+                  isContentReady: () => getIt<LaunchStatus>().opensSharedImage
+                      ? getIt<SharedImageOpener>().hasShownArrival
+                      : getIt<LaunchStatus>().firstScreenReady,
+                  landingTile: () =>
+                      getIt<ReminderNotificationTaps>().hasPending ||
+                          getIt<LaunchStatus>().hasRecoveredPhoto ||
+                          getIt<LaunchStatus>().opensSharedImage
+                      ? null
+                      : getIt<LaunchStatus>().cameraTileOnScreen,
+                  onRevealed: () {
+                    // Order matters: a notification tap that launched
+                    // the app opens as soon as the launch screen is
+                    // gone, before the housekeeping it no longer waits
+                    // for.
+                    getIt<LaunchStatus>().markHandedOff();
+                    unawaited(_finishLaunch(context));
+                  },
+                  app: isLaunched && isUpToDate
+                      ? MaterialApp.router(
+                          onGenerateTitle: (context) => context.strings.appName,
+                          debugShowCheckedModeBanner: false,
+                          theme: AppTheme.light(),
+                          locale: AppLocalizations.arabic,
+                          supportedLocales: AppLocalizations.supportedLocales,
+                          localizationsDelegates: AppLocalizations.delegates,
+                          localeResolutionCallback: AppLocalizations.resolve,
+                          routerConfig: getIt<GoRouter>(),
+                          builder: _withNotificationOpener(
+                            _appBuilder(textSize),
+                          ),
+                        )
+                      : null,
+                  launchScreen: MaterialApp(
+                    onGenerateTitle: (context) => context.strings.appName,
+                    debugShowCheckedModeBanner: false,
+                    theme: AppTheme.light(),
+                    locale: AppLocalizations.arabic,
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    localizationsDelegates: AppLocalizations.delegates,
+                    localeResolutionCallback: AppLocalizations.resolve,
+                    home: const _LaunchOrUpdate(),
+                    builder: _appBuilder(textSize),
+                  ),
+                );
+              },
             ),
-            // Only the launch/ready switch matters here, not every
-            // stage tick.
-            buildWhen: (previous, current) =>
-                (previous is BootstrapSuccess) != (current is BootstrapSuccess),
-            builder: (context, bootstrapState) {
-              return LaunchHandOff(
-                isContentReady: () => getIt<LaunchStatus>().opensSharedImage
-                    ? getIt<SharedImageOpener>().hasShownArrival
-                    : getIt<LaunchStatus>().firstScreenReady,
-                landingTile: () =>
-                    getIt<ReminderNotificationTaps>().hasPending ||
-                        getIt<LaunchStatus>().hasRecoveredPhoto ||
-                        getIt<LaunchStatus>().opensSharedImage
-                    ? null
-                    : getIt<LaunchStatus>().cameraTileOnScreen,
-                onRevealed: () {
-                  // Order matters: a notification tap that launched
-                  // the app opens as soon as the launch screen is
-                  // gone, before the housekeeping it no longer waits
-                  // for.
-                  getIt<LaunchStatus>().markHandedOff();
-                  context.read<BootstrapCubit>().finishLaunch();
-                },
-                app: bootstrapState is BootstrapSuccess
-                    ? MaterialApp.router(
-                        onGenerateTitle: (context) => context.strings.appName,
-                        debugShowCheckedModeBanner: false,
-                        theme: AppTheme.light(),
-                        locale: AppLocalizations.arabic,
-                        supportedLocales: AppLocalizations.supportedLocales,
-                        localizationsDelegates: AppLocalizations.delegates,
-                        localeResolutionCallback: AppLocalizations.resolve,
-                        routerConfig: getIt<GoRouter>(),
-                        builder: _withNotificationOpener(_appBuilder(textSize)),
-                      )
-                    : null,
-                launchScreen: MaterialApp(
-                  onGenerateTitle: (context) => context.strings.appName,
-                  debugShowCheckedModeBanner: false,
-                  theme: AppTheme.light(),
-                  locale: AppLocalizations.arabic,
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  localizationsDelegates: AppLocalizations.delegates,
-                  localeResolutionCallback: AppLocalizations.resolve,
-                  home: const LaunchScreen(),
-                  builder: _appBuilder(textSize),
-                ),
-              );
-            },
           );
         },
       ),
     );
   }
+
+  void _onLaunchSettled(BuildContext context) {
+    if (context.read<BootstrapCubit>().state is! BootstrapSuccess) return;
+    final update = context.read<AppUpdateCubit>();
+    switch (update.state) {
+      case AppUpdateUnknown():
+        break;
+      case AppUpToDate():
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => getIt<SharedImageOpener>().start(),
+        );
+      case AppUpdateRequired():
+        unawaited(update.askServerThenCheck());
+    }
+  }
+
+  Future<void> _finishLaunch(BuildContext context) async {
+    final update = context.read<AppUpdateCubit>();
+    await context.read<BootstrapCubit>().finishLaunch();
+    if (!update.isClosed) await update.check();
+  }
+}
+
+class _LaunchOrUpdate extends StatelessWidget {
+  const _LaunchOrUpdate();
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<AppUpdateCubit, AppUpdateState, bool>(
+        selector: (state) => state is AppUpdateRequired,
+        builder: (context, isUpdateRequired) => isUpdateRequired
+            ? const UpdateRequiredScreen()
+            : const LaunchScreen(),
+      );
 }
 
 /// Wraps [builder] so a reminder notification tap opens that reminder

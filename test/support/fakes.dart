@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_store.dart';
+import 'package:war2aty/core/app_update/minimum_app_version_store.dart';
 import 'package:war2aty/core/audio/default_reading_speed_store.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
 import 'package:war2aty/core/audio/tts_voice.dart';
@@ -1557,4 +1558,19 @@ final class FakeFixedLinePlayer implements FixedLinePlayer {
 
   @override
   Future<void> dispose() async => disposeCount++;
+}
+
+final class FakeMinimumAppVersionStore implements MinimumAppVersionStore {
+  FakeMinimumAppVersionStore([this._version]);
+
+  String? _version;
+
+  @override
+  Future<Result<String?, AppFailure>> read() async => Ok(_version);
+
+  @override
+  Future<Result<void, AppFailure>> write(String version) async {
+    _version = version;
+    return const Ok(null);
+  }
 }

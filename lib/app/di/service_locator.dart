@@ -11,6 +11,8 @@ import '../../core/accessibility/text_size_cubit.dart';
 import '../../core/accessibility/text_size_store.dart';
 import '../../core/accessibility/usecases/get_text_size.dart';
 import '../../core/accessibility/usecases/set_text_size.dart';
+import '../../core/app_update/minimum_app_version_store.dart';
+import '../../core/app_update/usecases/is_update_required.dart';
 import '../../core/audio/default_reading_speed_store.dart';
 import '../../core/audio/reading_speed_cubit.dart';
 import '../../core/audio/usecases/get_default_reading_speed.dart';
@@ -120,6 +122,7 @@ import '../../features/bootstrap/domain/services/legacy_document_files_purge.dar
 import '../../features/bootstrap/domain/usecases/ensure_active_session.dart';
 import '../../features/bootstrap/domain/usecases/finish_launch.dart';
 import '../../features/bootstrap/domain/usecases/initialize_app.dart';
+import '../../features/bootstrap/presentation/cubit/app_update_cubit.dart';
 import '../../features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import '../../features/capture/data/repositories/system_camera_permission_repository.dart';
 import '../../features/capture/data/services/image_package_cropper.dart';
@@ -356,13 +359,26 @@ void _registerLaunch(AppEnvironment env) {
     // build, where there is nothing to ask.
     ..registerLazySingleton<UsageRepository>(
       () => env.isConfigured
-          ? RemoteUsageRepository(getIt(), getIt())
+          ? RemoteUsageRepository(getIt(), getIt(), getIt())
           : StubUsageRepository(
               getIt(),
               // Read lazily so the config loaded during launch is respected.
               dailyLimit: () =>
                   getIt<RuntimeConfigStore>().current.dailyAnalysisLimit,
             ),
+    )
+    ..registerLazySingleton<MinimumAppVersionStore>(
+      () => DriftMinimumAppVersionStore(getIt()),
+    )
+    ..registerFactory<IsUpdateRequired>(
+      () => IsUpdateRequired(getIt(), getIt()),
+    )
+    ..registerFactory<AppUpdateCubit>(
+      () => AppUpdateCubit(
+        isUpdateRequired: getIt(),
+        syncDailyUsage: getIt(),
+        speaker: getIt(),
+      ),
     )
     ..registerFactory<InitializeApp>(
       () => InitializeApp(_buildLaunchSteps(), logger: getIt()),

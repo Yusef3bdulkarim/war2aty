@@ -17,6 +17,7 @@ final class DailyUsageDto {
     this.explainEnabled,
     this.explainDailyLimit,
     this.explainRemainingToday,
+    this.minimumAppVersion,
   });
 
   factory DailyUsageDto.fromJson(Map<String, dynamic> json) {
@@ -34,6 +35,10 @@ final class DailyUsageDto {
       },
       explainDailyLimit: json['explain_daily_limit'] as int?,
       explainRemainingToday: json['explain_remaining_today'] as int?,
+      minimumAppVersion: switch (json['minimum_app_version']) {
+        final String version => version,
+        _ => null,
+      },
     );
   }
 
@@ -51,6 +56,7 @@ final class DailyUsageDto {
   final bool? explainEnabled;
   final int? explainDailyLimit;
   final int? explainRemainingToday;
+  final String? minimumAppVersion;
 
   Map<String, dynamic> toJson() => {
     'schema_version': schemaVersion,
@@ -63,6 +69,7 @@ final class DailyUsageDto {
     if (explainEnabled != null) 'explain_enabled': explainEnabled,
     'explain_daily_limit': ?explainDailyLimit,
     'explain_remaining_today': ?explainRemainingToday,
+    'minimum_app_version': ?minimumAppVersion,
   };
 
   /// @param syncedAt stamped by the caller so the entity records when this

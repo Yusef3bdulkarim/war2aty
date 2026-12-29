@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import '../app_update/minimum_app_version_store.dart';
 import '../database/app_database.dart';
 import '../error/app_failure.dart';
 import '../network/api_error_mapper.dart';
@@ -28,11 +29,16 @@ import 'usage_repository.dart';
 /// enforced server-side, so a stale reading cannot buy an extra analysis. Only
 /// a failure with nothing cached surfaces as [Err].
 final class RemoteUsageRepository implements UsageRepository {
-  RemoteUsageRepository(this._remote, this._db, {DateTime Function()? clock})
-    : _now = clock ?? DateTime.now;
+  RemoteUsageRepository(
+    this._remote,
+    this._db,
+    this._minimumVersion, {
+    DateTime Function()? clock,
+  }) : _now = clock ?? DateTime.now;
 
   final UsageRemoteDataSource _remote;
   final AppDatabase _db;
+  final MinimumAppVersionStore _minimumVersion;
   final DateTime Function() _now;
 
   bool? _lastKnownExplainEnabled;
@@ -123,7 +129,11 @@ final class RemoteUsageRepository implements UsageRepository {
     }
 
     try {
-      return Ok(DailyUsageDto.fromJson(body).toEntity(syncedAt: now));
+      final dto = DailyUsageDto.fromJson(body);
+      if (dto.minimumAppVersion case final version?) {
+        await _minimumVersion.write(version);
+      }
+      return Ok(dto.toEntity(syncedAt: now));
     } on Object {
       // A missing key, a wrong type, a malformed date. Dropped rather than
       // logged — and a body we cannot read is not a quota we can trust.
