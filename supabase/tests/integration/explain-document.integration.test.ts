@@ -22,14 +22,12 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
+import { SILENT_OWNER_ALERTS } from "../../functions/_shared/alerts/owner-alerts.ts";
 import { createExplainHandler } from "../../functions/_shared/explain/explain-handler.ts";
 import type { AuthenticatedUser } from "../../functions/_shared/auth/require-user.ts";
 import type { RuntimeConfig } from "../../functions/_shared/config/runtime-config.ts";
 import { DEFAULT_RUNTIME_CONFIG } from "../../functions/_shared/config/runtime-config.ts";
-import type {
-  GeminiOcrResult,
-  OcrImage,
-} from "../../functions/_shared/ai/gemini-ocr-client.ts";
+import type { GeminiOcrResult, OcrImage } from "../../functions/_shared/ai/gemini-ocr-client.ts";
 import type { ReadingChain } from "../../functions/_shared/ai/reading-chain.ts";
 import type { ExplainChain } from "../../functions/_shared/ai/explain-chain.ts";
 import type { ExplainPromptInput } from "../../functions/_shared/prompts/explain-prompt.ts";
@@ -42,11 +40,7 @@ import type {
   SlotStore,
 } from "../../functions/_shared/usage/slot-reservation.ts";
 import { createEndpoint } from "../../functions/_shared/http/endpoint.ts";
-import {
-  INSTALLATION_ID,
-  SESSION_ID,
-  validExplainBody,
-} from "../fixtures/explain-fixtures.ts";
+import { INSTALLATION_ID, SESSION_ID, validExplainBody } from "../fixtures/explain-fixtures.ts";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Wire-level setup — needs `supabase functions serve`
@@ -211,14 +205,13 @@ function createHarness(options: {
       loadConfig: () => Promise.resolve(config),
       slots,
       createReader:
-        (_stageSeconds: number, _requestId: string): ReadingChain =>
-        (_image: OcrImage) =>
+        (_stageSeconds: number, _requestId: string): ReadingChain => (_image: OcrImage) =>
           Promise.resolve(options.readResult ?? { text: READING_TEXT }),
       createExplainer:
-        (_stageSeconds: number, _requestId: string): ExplainChain =>
-        (_input: ExplainPromptInput) =>
+        (_stageSeconds: number, _requestId: string): ExplainChain => (_input: ExplainPromptInput) =>
           Promise.resolve(options.explainResult ?? fakeModelExplanation()),
       hashInstallation: (id) => Promise.resolve(`hashed:${id.slice(0, 4)}`),
+      ownerAlerts: SILENT_OWNER_ALERTS,
       now: () => NOW,
     }),
   });
@@ -267,8 +260,7 @@ Deno.test({
 });
 
 Deno.test({
-  name:
-    "[integration][wire] explain-document returns 503 when explain_enabled is false",
+  name: "[integration][wire] explain-document returns 503 when explain_enabled is false",
   ignore: wireSkip,
   fn: async () => {
     const token = await mintAnonymousToken();

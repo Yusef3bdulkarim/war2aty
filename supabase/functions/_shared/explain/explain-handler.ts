@@ -57,6 +57,7 @@ import type { ReadingChain } from "../ai/reading-chain.ts";
 import { DEFAULT_READ_STAGE_SECONDS } from "../ai/reading-chain.ts";
 import type { ExplainChain } from "../ai/explain-chain.ts";
 import { logEvent } from "../observability/log.ts";
+import type { OwnerAlerts } from "../alerts/owner-alerts.ts";
 import { cairoDayOf, nextCairoResetAfter, toCairoIsoString } from "../time/cairo-day.ts";
 import type { SlotStore } from "../usage/slot-reservation.ts";
 import { withReservedSlot } from "../usage/slot-reservation.ts";
@@ -90,6 +91,7 @@ export interface ExplainDependencies {
     requestId: string,
   ) => ExplainChain;
   readonly hashInstallation: (installationId: string) => Promise<string>;
+  readonly ownerAlerts: OwnerAlerts;
   /** Injected so Cairo-day boundaries are testable. */
   readonly now: () => Date;
 }
@@ -139,6 +141,7 @@ export function createExplainHandler(
     createReader,
     createExplainer,
     hashInstallation,
+    ownerAlerts,
     now,
   } = dependencies;
 
@@ -251,7 +254,12 @@ export function createExplainHandler(
       },
       // §31 rule 6: `unsupported` is a 200 that costs the user nothing.
       (result) => result.body.status !== "unsupported",
-    );
+    ).catch((thrown) => {
+      if (thrown instanceof ApiError && thrown.code === "GLOBAL_CAPACITY_REACHED") {
+        ownerAlerts.serviceUsedUp("models", config.globalDailyCallCap);
+      }
+      throw thrown;
+    });
 
     if (outcome.status !== "ran") {
       if (outcome.status === "limit_reached") {
@@ -266,6 +274,7 @@ export function createExplainHandler(
           global_daily_call_cap: config.globalDailyCallCap,
           caller_used_today: outcome.reservation.usedToday,
         });
+        ownerAlerts.serviceUsedUp("our_cap", config.globalDailyCallCap);
         throw ApiError.globalCapacityReached();
       }
 
@@ -289,6 +298,10 @@ export function createExplainHandler(
       paragraphs_truncated: report.paragraphsTruncated,
       paragraphs_dropped: report.paragraphsDropped,
     });
+
+    if (outcome.finalize.outcome === "succeeded") {
+      ownerAlerts.paperExplained(config.globalDailyCallCap);
+    }
 
     return jsonResponse(body, { requestId });
   };

@@ -293,9 +293,9 @@ the third job lives in the second file.
 
 ## 4. Incidents
 
-No alerting exists yet. Detection is manual until the error-reporting table
-(F27-T12) ships, so the queries in §2 are the whole monitoring story. Assume you
-will hear about an outage from a user first.
+The only alert is the one about a used-up day (§4.4). For everything else the
+queries in §2 are the whole monitoring story, so assume you will hear about an
+outage from a user first.
 
 For each case: how it reaches you, what to check, what to do, and how to know it
 is over.
@@ -345,6 +345,10 @@ explaining, and **Gemini 3.5, Gemini 3.1** for reading.
   stream of failures.
 
 ### 4.4 The day's cap is spent
+
+Telegram tells you at 80 % of the cap, and again when the first person is
+refused, once each a day (`owner_alerts`, F51). No message at all on a day that
+ran out means `owner_alert.failed` or `owner_alert.not_configured` in the log.
 
 `GLOBAL_CAPACITY_REACHED` has two causes. If the log has
 `explain.global_capacity_reached`, it is our own cap, below. If it has
@@ -425,8 +429,8 @@ who cannot update yet. See `docs/RELEASE.md`.
 
 ## 5. What this document cannot do yet
 
-- **No alerting.** The error table exists (F27-T12, in §2) but nothing watches
-  it: you still have to look. A nightly query that mails you yesterday's top
+- **No alerting on errors.** The error table exists (F27-T12, in §2) but nothing
+  watches it: you still have to look. A nightly query that mails you yesterday's top
   codes is the cheap next step, and needs no new infrastructure.
 - **No backups on the free plan.** There is no point-in-time restore. What is in
   the database is all there is — survivable only because every document lives on
