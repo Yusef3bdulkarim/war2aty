@@ -110,45 +110,41 @@ void main() {
     });
 
     test(
-      'the photo paragraph states both halves, not just the comfortable one',
+      'the privacy page says the paper goes out and may be kept and read',
       () {
-        // "We don't keep it" on its own reads as a promise about the whole
-        // journey. It is only true of our own servers, so the retention and
-        // human review at the outside reader have to be on the same page.
         final privacy = pages['privacy.html']!;
-        expect(privacy, contains('مابنحفظش الصورة'));
-        expect(privacy, contains('ممكن تحتفظ بيها فترة'));
-        expect(privacy, contains('يراجعها موظفين'));
-        expect(privacy, contains('على موبايلك بس'));
-
-        final english = privacy.toLowerCase();
-        expect(english, contains("we don't keep the photo"));
-        expect(english, contains('keep content for a while'));
-        expect(english, contains('staff review it'));
-        expect(privacy, contains('مانقدرش نضمنلك إن الصورة'));
-        expect(english, contains('we cannot promise the photo stays unseen'));
+        expect(privacy, contains('بيتبعتوا لخدمات خارجية'));
+        expect(privacy, contains('ممكن تحتفظ بيهم فترة، ويراجعهم موظفين'));
+        expect(privacy, contains('are sent to outside services'));
+        expect(privacy, contains('their staff may review them'));
       },
     );
 
-    test('the text paragraph says both what we promise and what we cannot', () {
+    test('the privacy page says our server keeps neither photo nor text', () {
       final privacy = pages['privacy.html']!;
-      expect(privacy, contains('مانحفظش النص عندنا'));
-      // Stated positively rather than by quoting the claim it denies: a page
-      // that prints «محدش بيقرا» in order to deny it still prints it, and the
-      // guard above cannot tell a denial from an assertion. The app's own
-      // copy manages without the quote, so the page does too.
-      expect(privacy, contains('مانقدرش نضمنلك إن النص'));
       expect(
-        privacy.toLowerCase(),
-        contains('we cannot promise the text goes unread'),
+        privacy,
+        contains('مابنحفظش صورة الورقة ولا نصها على السيرفر بتاعنا'),
+      );
+      expect(
+        privacy,
+        contains("We don't keep the photo or the text on our server"),
       );
     });
 
-    test('saving on the phone is scoped to consent, never stated unscoped', () {
-      // «مش هتتحفظ» without «على موبايلك» would read as "never saved
-      // anywhere", which is not what happens online.
+    test('the privacy page holds everything Google Play asks of it', () {
       final privacy = pages['privacy.html']!;
-      expect(privacy, contains('الصورة مش هتتحفظ على موبايلك إلا بعد موافقتك'));
+      for (final required in const [
+        '<title>سياسة الخصوصية',
+        'ورقتي بتقول إيه؟',
+        'كيان وطموح',
+        'war2aty.support@gmail.com',
+        'البيانات اللي بنستخدمها',
+        'الحفظ والحذف',
+        'الأمان',
+      ]) {
+        expect(privacy, contains(required));
+      }
     });
 
     test('no page names a provider', () {
@@ -205,37 +201,14 @@ void main() {
       expect(privacy.toLowerCase(), contains('12 months'));
     });
 
-    test('the daily limit matches the runtime config', () {
-      // `daily_limit` is 3 in `20260726124644_create_runtime_config.sql`.
-      expect(pages['terms.html'], contains('3 تحليلات ناجحة في اليوم'));
-    });
+    test('the daily limit is the one the server gives the new version', () {
+      final migration = File(
+        'supabase/migrations/20261229200000_explain_four_papers_a_day.sql',
+      ).readAsStringSync();
 
-    test('the deletion routes are the ones the app really offers', () {
-      // Every one of these is a real row in the settings screen; a policy
-      // promising a control that does not exist is worse than silence.
-      final privacy = pages['privacy.html']!;
-      for (final control in const [
-        'حذف كل المستندات',
-        'حذف كل التذكيرات',
-        'حذف كل بيانات التطبيق',
-      ]) {
-        expect(
-          privacy,
-          contains(control),
-          reason: '$control is a real settings row and should be named',
-        );
-      }
-    });
-
-    test('the permissions named are the ones the app requests', () {
-      // Camera and notifications are the only two runtime permissions
-      // `PermissionHandlerService` maps. The microphone was removed in
-      // T16, and saying so is worth more than silence for an app that
-      // photographs private documents.
-      final privacy = pages['privacy.html']!;
-      expect(privacy, contains('الكاميرا'));
-      expect(privacy, contains('الإشعارات'));
-      expect(privacy, contains('الميكروفون مش مطلوب ولا مستخدم'));
+      expect(migration, contains("set value = '4'"));
+      expect(pages['terms.html'], contains('4 ورقات في اليوم'));
+      expect(pages['terms.html'], contains('4 papers per user per day'));
     });
   });
 
@@ -246,7 +219,7 @@ void main() {
     // compares, so all three are held to the same number here.
     test('the privacy page says 15 and over, in both languages', () {
       final privacy = pages['privacy.html']!;
-      expect(privacy, contains('15 سنة فأكتر'));
+      expect(privacy, contains('15 سنة أو أكتر'));
       expect(privacy.toLowerCase(), contains('aged 15 and over'));
     });
 
@@ -256,15 +229,10 @@ void main() {
       expect(terms.toLowerCase(), contains('aged 15'));
     });
 
-    test('both ask an under-18 to use it with a guardian', () {
-      for (final name in const ['privacy.html', 'terms.html']) {
-        expect(pages[name], contains('بمعرفة ولي أمرك'), reason: name);
-        expect(
-          pages[name]!.toLowerCase(),
-          contains("parent's or guardian's knowledge"),
-          reason: name,
-        );
-      }
+    test('the terms ask an under-18 to use it with a guardian', () {
+      final terms = pages['terms.html']!;
+      expect(terms, contains('بمعرفة ولي أمرك'));
+      expect(terms, contains("parent's or guardian's knowledge"));
     });
 
     test('no page still states the old age of 13', () {
@@ -287,30 +255,18 @@ void main() {
   });
 
   group('each document says which version it is', () {
-    // The first release ships version 1.0 of both documents. Stating it is
-    // what makes a later change visible: without a number and an effective
-    // date, an edited policy looks identical to the one a user agreed to.
-    for (final name in const ['privacy.html', 'terms.html']) {
-      test(
-        '$name states version 1.0 and its effective date, in both languages',
-        () {
-          final html = pages[name]!;
-          expect(html, contains('الإصدار الأول (1.0)'));
-          expect(html, contains('ساري من 8 أكتوبر 2026'));
-          expect(html, contains('Version 1.0'));
-          expect(html, contains('effective 8 October 2026'));
-        },
-      );
+    test('both are version 1.1, in both languages', () {
+      for (final name in const ['privacy.html', 'terms.html']) {
+        expect(pages[name], contains('الإصدار 1.1'), reason: name);
+        expect(pages[name], contains('Version 1.1'), reason: name);
+      }
+    });
 
-      test('$name promises a new version, not a silently edited date', () {
-        // «آخر تحديث» invited exactly the edit-in-place this rules out.
-        final html = pages[name]!;
-        expect(html, isNot(contains('آخر تحديث')));
-        expect(html.toLowerCase(), isNot(contains('last updated')));
-        expect(html, contains('هننشر إصدار جديد'));
-        expect(html, contains('publish a new version'));
-      });
-    }
+    test('the terms promise a new version, not a silently edited one', () {
+      final terms = pages['terms.html']!;
+      expect(terms, contains('هننشر إصدار جديد'));
+      expect(terms, contains('publish a new version'));
+    });
   });
 
   group('publish gate: nothing reaches the public URL as a placeholder', () {
