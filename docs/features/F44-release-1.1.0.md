@@ -65,7 +65,8 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 - [x] **T07** The privacy text inside the app, rewritten once, and `CLAUDE.md` §7 with it. Offline reading is gone, the photo is saved with every paper, and the text goes to more than one service.
 - [x] **T08** The published privacy policy and terms, Arabic and English, as version 1.1. To change: offline reading, saving the photo by choice, the consent switch, the two removed delete buttons, the lock-screen setting, and 3 papers a day.
 - [ ] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
-  - The texts are in [F44-store-texts.md](F44-store-texts.md). Left: the owner's eight screenshots.
+  - The texts are in [F44-store-texts.md](F44-store-texts.md). Left: the screenshots.
+  - **The owner wants the store screenshots changed and their design redone (2026-12-30)**, not only new pictures in the old design. Agree on the look with him before making anything. Needed before T21.
 - [x] The owner reads and approves every text before it goes anywhere (2026-12-29).
 - **The policy is short on purpose.** He rejected a full draft: it holds what Google Play asks for and nothing more. `legal/` has the new pages; the public site still shows 1.0 until T21.
 - The page he approved them from: https://claude.ai/artifact/VbmGcVBSmUVEC8Jd3qRRRJ .
@@ -119,7 +120,8 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 ### F. Trying it from the store
 
 - [x] **T18** Upload to **internal testing** only. The owner uploaded build 4 and accepted the tester invitation (2026-12-30).
-- [ ] **T19** On a phone with 1.0.2 from Play, holding saved papers and reminders: update, open, explain a paper, listen, share from WhatsApp, open Settings. This upgrade has only been tested on the computer so far.
+- [x] **T19** On a phone with 1.0.2 from Play, holding saved papers and reminders: update, open, explain a paper, listen, share from WhatsApp, open Settings. This upgrade has only been tested on the computer so far.
+  - The owner updated his phone from the store and walked the list; he says all of it is fine, the update and the voice included (2026-12-30).
 - [ ] **T20** The same on a phone with Android 12 or later, for the splash (F33).
 
 ### G. Going out
