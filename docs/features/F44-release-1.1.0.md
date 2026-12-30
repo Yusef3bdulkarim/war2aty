@@ -122,6 +122,8 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 - [x] **T18** Upload to **internal testing** only. The owner uploaded build 4 and accepted the tester invitation (2026-12-30).
 - [x] **T19** On a phone with 1.0.2 from Play, holding saved papers and reminders: update, open, explain a paper, listen, share from WhatsApp, open Settings. This upgrade has only been tested on the computer so far.
   - The owner updated his phone from the store and walked the list; he says all of it is fine, the update and the voice included (2026-12-30).
+  - His word came about 12 minutes after his paper on 1.0.2, before the two test reminders (40 minutes on) were due. Still to hear from him: the one made by hand rings, and the one linked to the deleted paper does not.
+  - On the server his three papers (one on 1.0.2, two on 1.1.0) all succeeded. One report came from 1.1.0 at 21:53, `ANALYSIS_SERVICE` with no stage, from a user created 1.5 s earlier who explained nothing. It fits the usage sync failing at a first launch, which does not stop the app. He is not that user; Google's automatic check of the upload is a guess, not proven. Watch for it in T24.
 - [ ] **T20** The same on a phone with Android 12 or later, for the splash (F33).
 
 ### G. Going out
