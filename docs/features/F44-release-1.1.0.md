@@ -133,8 +133,8 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 
 The owner wants to go out now (2026-12-31), one step at a time, in this order:
 
-1. Managed publishing on, in the console (owner).
-2. `legal/` to the `gh-pages` branch (T21), with his yes.
+1. Managed publishing on, in the console (owner). Done on 2026-12-31. A trader status declaration was already in review that day.
+2. `legal/` to the `gh-pages` branch (T21), with his yes. Done on 2026-12-31.
 3. Store page: the texts of [F44-store-texts.md](F44-store-texts.md), the seven pictures of `store/screenshots/ar` in the Arabic page and of `store/screenshots/en-US` in the English one, and the one change in Data safety (owner). The wide picture stays.
 4. Build 5 promoted from internal testing to production, with the "what's new" text, and sent for review (owner).
 5. After the approval he presses publish.
@@ -142,7 +142,9 @@ The owner wants to go out now (2026-12-31), one step at a time, in this order:
 
 Open when it started: T20 was not tried on any phone, and he has not said whether the two test reminders behaved.
 
-- [ ] **T21** Publish the new policy just before sending 1.1.0 for review, worded for both versions, so the reviewer and people still on 1.0.x both read something true.
+- [x] **T21** Publish the new policy just before sending 1.1.0 for review, worded for both versions, so the reviewer and people still on 1.0.x both read something true.
+  - Published on 2026-12-31 (`gh-pages` 7f23ff27, from `legal/` at 46f254f3); the live pages match the files byte for byte. To go back: put the content of 8dc813b7 on `gh-pages`.
+  - Before that, with the owner's yes, the terms got two lines for versions before 1.1.0 (3 papers a day, and saving by choice), and both pages got the date they take effect, which the terms promise.
 - [ ] **T22** Send for review with managed publishing on, so the owner chooses the hour.
 - [ ] **T23** PR into `develop`, then `develop` into `main` (PR #38 is already open), then the tag `v1.1.0+4`.
 
