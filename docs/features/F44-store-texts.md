@@ -122,7 +122,8 @@ Seven new pictures, approved by the owner on 2026-12-30, in `store/screenshots/a
 6. وورقتي يشرحها
 7. ورقك كله معاك
 
-- They are one strip from right to left: a phone is split over 1 and 2, and over 5 and 6. **Before uploading, look at which side the store shows the first picture.** If it is the left, the halves do not meet and the strip has to be drawn the other way round. The same goes for a phone in English.
+- They are one strip: a phone is split over 1 and 2, and over 5 and 6. The owner checked the store on 2026-12-30: a phone in Arabic starts from the right, a phone in English from the left. So there are two sets, each for its own listing: `ar/` runs from right to left, and `en-US/` from left to right. **Never put one set in the other listing: the halves of the phone would not meet.**
+- The English captions: Confusing paper? · Hear it explained · Know what to do · Never miss a date · Share from WhatsApp · And get it explained · All your papers. The screens stay in Arabic, as the app is.
 - The screens are the app's own pages, taken from its code, with made-up papers. The chat in 5 is a plain drawing.
-- To draw them again: put `docs/design/F44-store/tools/capture.dart.txt` in `test/` as a Dart file and run it with `--dart-define=OUT=<folder>`, then `cut.py`, then `gofull.sh`. The words are in `full.html`, and `store_captions_test` compares them with its list.
+- To draw them again: put `docs/design/F44-store/tools/capture.dart.txt` in `test/` as a Dart file and run it with `--dart-define=OUT=<folder>`, then `cut.py`, then `gofull.sh`. The English set is `full.html?en`. The words are in `full.html`, and `store_captions_test` compares them with its list.
 - For iPhone the same strip is drawn with an iPhone's frame and sizes, when that version exists.
