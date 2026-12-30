@@ -106,9 +106,22 @@ War2aty now explains your paper out loud!
 Important: papers saved in the old version, and their reminders, are deleted by this update. If you need anything from them, write it down before you update.
 ```
 
-## Data safety: one change
+## Data safety
 
-**Files and docs** (the text of the paper) goes from optional to **required**. The switch that stopped the text from being sent was removed in F35. Everything else stays as F27-T21 §6B says.
+On 2026-12-31 the form in the console did not match F27-T21 §6B: its preview showed only photos as shared, and "no data collected". It was filled in again that day, and the preview was checked before saving:
+
+| Type | Collected | Shared | Ephemeral | Required | Purposes |
+|---|---|---|---|---|---|
+| Photos | yes | yes | no | yes | App functionality |
+| Files and docs (the text of the paper) | yes | yes | no | yes | App functionality |
+| Crash logs | yes | no | no | yes | App functionality, Analytics |
+| Diagnostics | yes | no | no | yes | App functionality, Analytics |
+| Device or other IDs | yes | no | no | yes | App functionality, Fraud prevention, security and compliance |
+
+Two answers differ from §6B:
+
+- **Files and docs is required.** The switch that stopped the text from being sent was removed in F35.
+- **Photos and text are not ephemeral.** We keep neither, but the outside services may keep them for a while, as the policy says.
 
 ## Screenshots
 
