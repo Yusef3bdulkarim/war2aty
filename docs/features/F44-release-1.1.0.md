@@ -78,7 +78,7 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 - [ ] **T10** Staging, then the phone.
   - [x] **On staging (2026-12-29):** the three new migrations, `explain-document`, `get-usage`, `report-error`, `service-watch`, and `analyze-document` from `fix/unreadable-paper-1.0`. The schedule ran by itself at 17:00 and sent the failure alert, and closing `explain_enabled` for a moment sent the other one. A paper with 10/1/2027 came back as 10 January twice. A report about the explaining stage was stored with version 1.1.0. Two unreadable texts sent the way 1.0.2 sends them came back `unsupported` with empty texts: that is the bug of T06, seen for real, and fixed.
   - `anon` and `authenticated` can run no function in `public`, cannot read `owner_alerts`, and cannot reach `net` over the API.
-  - [ ] The daily report, first due at 21:00 on 2026-12-29. **Then remove the two `TELEGRAM_*` secrets from staging.**
+  - [ ] The daily report, first due at 21:00 on 2026-12-29. It was sent on time. ~~Then remove the two `TELEGRAM_*` secrets from staging.~~ The owner wants staging's messages to keep coming too (2026-12-31): leave the secrets there.
   - [x] The owner got both messages and finds them clear.
   - [x] On the phone, with a new test build (installed 2026-12-29 17:08; the release key signs dev builds too, so a copy is signed with the debug key to go over the one on the phone): a paper with 10/1/2027, one ordinary paper, the voice, and a reminder. The owner walked it and it is fine (2026-12-29).
 
@@ -130,6 +130,17 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 - [ ] **T20** The same on a phone with Android 12 or later, for the splash (F33).
 
 ### G. Going out
+
+The owner wants to go out now (2026-12-31), one step at a time, in this order:
+
+1. Managed publishing on, in the console (owner).
+2. `legal/` to the `gh-pages` branch (T21), with his yes.
+3. Store page: the texts of [F44-store-texts.md](F44-store-texts.md), the seven pictures of `store/screenshots/ar` in the Arabic page and of `store/screenshots/en-US` in the English one, and the one change in Data safety (owner). The wide picture stays.
+4. Build 5 promoted from internal testing to production, with the "what's new" text, and sent for review (owner).
+5. After the approval he presses publish.
+6. PR into `develop`, then `develop` into `main` (PR #38 has conflicts), tag `v1.1.0+5`, and three days of watching (T23, T24).
+
+Open when it started: T20 was not tried on any phone, and he has not said whether the two test reminders behaved.
 
 - [ ] **T21** Publish the new policy just before sending 1.1.0 for review, worded for both versions, so the reviewer and people still on 1.0.x both read something true.
 - [ ] **T22** Send for review with managed publishing on, so the owner chooses the hour.
