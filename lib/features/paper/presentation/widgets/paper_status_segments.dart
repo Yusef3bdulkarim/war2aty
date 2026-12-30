@@ -80,6 +80,7 @@ class _Segment extends StatelessWidget {
         child: Center(
           child: Container(
             key: ValueKey('paper-status-segment-$id'),
+            width: double.infinity,
             height: _segmentHeight,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
