@@ -117,7 +117,7 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 - [ ] **T17** The bundle and the APK, the Play compliance check on both, the signature, and a copy of the symbols off this machine. The production APK of 26 December passed the same check at 53.9 MB.
   - [x] On 2026-12-30, from f2018e68, in `build/release-1.1.0+4/`: the bundle (134.9 MB, about 50 MB of it for one arm64 phone) and an APK with every ABI (175.2 MB). Both passed the compliance check, are version 1.1.0 build 4, are signed with the release key (`8B:72:40:7C:…:79:14:03`, the one of F27), and hold the production address and not staging's. The two builds made the same symbols.
   - [x] **Build 5**, on 2026-12-30, from e6efd88f, in `build/release-1.1.0+5/`, with the owner's yes. It fixes two faults of the paper page seen while taking the store pictures: the parts of the progress bar not read yet were invisible, and the month strip did not fill the date badge. 2,743 app tests passed, and the bundle and the APK passed the same checks as build 4. The APK's first packaging failed with the machine short of memory; the second try passed.
-  - [ ] The owner uploads build 5 to internal testing.
+  - [x] The owner uploaded build 5 to internal testing and tried it (2026-12-31). His paper was explained in 4.2 s, and 1.1.0 sent no error report.
   - [ ] The symbols are only on this machine, in the folder of each build. `flutter clean` would delete it.
 
 ### F. Trying it from the store
