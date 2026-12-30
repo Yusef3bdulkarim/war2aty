@@ -1,2 +1,5 @@
-2026/12/30-22:57:07.019 866c Creating DB F:\work\war2aty\docs\design\F44-store\tools\edge\Default\Site Characteristics Database since it was missing.
-2026/12/30-22:57:08.201 866c Delete type=3 #1
+2026/12/30-23:42:48.868 1cf0 Recovering log #3
+2026/12/30-23:42:48.868 1cf0 Level-0 table #5: started
+2026/12/30-23:42:48.927 1cf0 Level-0 table #5: 130 bytes OK
+2026/12/30-23:42:49.230 1cf0 Delete type=0 #3
+2026/12/30-23:42:49.230 1cf0 Delete type=3 #2

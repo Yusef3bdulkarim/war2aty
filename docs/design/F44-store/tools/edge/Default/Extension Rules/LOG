@@ -1,2 +1,5 @@
-2026/12/30-22:57:08.161 5f9c Creating DB F:\work\war2aty\docs\design\F44-store\tools\edge\Default\Extension Rules since it was missing.
-2026/12/30-22:57:09.565 5f9c Delete type=3 #1
+2026/12/30-23:42:48.886 253c Recovering log #3
+2026/12/30-23:42:48.887 253c Level-0 table #5: started
+2026/12/30-23:42:48.887 253c Level-0 table #5: 0 bytes OK
+2026/12/30-23:42:49.074 253c Delete type=0 #3
+2026/12/30-23:42:49.074 253c Delete type=3 #2

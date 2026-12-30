@@ -9,26 +9,7 @@ import 'store_captions.dart';
 void main() {
   String all(StoreCaption c) => c.headline;
 
-  final everyCaption = kStoreCaptionsByListing.values.expand((set) => set);
-
-  List<String> wordsDrawnIn(String list) {
-    final page = File(
-      'docs/design/F44-store/tools/full.html',
-    ).readAsStringSync();
-    final words = RegExp(
-      'const $list=\\[(.*?)\\];',
-    ).firstMatch(page)!.group(1)!;
-    return [
-      for (final match in RegExp("'(.*?)'").allMatches(words))
-        match
-            .group(1)!
-            .replaceAll('<br>', ' ')
-            .replaceAll(RegExp('<[^>]*>'), ''),
-    ];
-  }
-
-  for (final MapEntry(key: listing, value: captions)
-      in kStoreCaptionsByListing.entries) {
+  for (final listing in kStoreListings) {
     test('the $listing folder holds exactly the captioned pictures', () {
       final onDisk = Directory('store/screenshots/$listing')
           .listSync()
@@ -36,14 +17,26 @@ void main() {
           .map((file) => file.uri.pathSegments.last)
           .toSet();
 
-      expect(onDisk, {for (final c in captions) '${c.file}.png'});
-      expect(captions.length, lessThanOrEqualTo(8));
+      expect(onDisk, {for (final c in kStoreCaptions) '${c.file}.png'});
+      expect(kStoreCaptions.length, lessThanOrEqualTo(8));
     });
   }
 
   test('the pictures are drawn with these words, in this order', () {
-    expect(wordsDrawnIn('say'), kStoreCaptions.map((c) => c.headline));
-    expect(wordsDrawnIn('sayEn'), kEnglishStoreCaptions.map((c) => c.headline));
+    final page = File(
+      'docs/design/F44-store/tools/full.html',
+    ).readAsStringSync();
+    final words = RegExp(r'const say=\[(.*?)\];').firstMatch(page)!.group(1)!;
+    final drawn = RegExp("'(.*?)'")
+        .allMatches(words)
+        .map(
+          (match) => match
+              .group(1)!
+              .replaceAll('<br>', ' ')
+              .replaceAll(RegExp('<[^>]*>'), ''),
+        );
+
+    expect(drawn, kStoreCaptions.map((c) => c.headline));
   });
 
   test('no tagline claims the photo or the text goes unseen (§7)', () {
@@ -56,7 +49,7 @@ void main() {
       'مش بتطلع من الموبايل',
       'متطلعش من الموبايل',
     ];
-    for (final caption in everyCaption) {
+    for (final caption in kStoreCaptions) {
       for (final phrase in banned) {
         expect(all(caption), isNot(contains(phrase)), reason: caption.file);
       }
@@ -72,7 +65,7 @@ void main() {
       'Groq',
       'OpenAI',
     ];
-    for (final caption in everyCaption) {
+    for (final caption in kStoreCaptions) {
       for (final name in providers) {
         expect(
           all(caption).toLowerCase(),
@@ -87,7 +80,7 @@ void main() {
     // Play's screenshot guidelines: avoid content suggesting store
     // performance, rankings, testimonials or pricing. «مجاني» is pricing.
     const promotional = ['مجان', 'الأفضل', 'أفضل', 'رقم 1', '#1', 'الأول'];
-    for (final caption in everyCaption) {
+    for (final caption in kStoreCaptions) {
       for (final word in promotional) {
         expect(all(caption), isNot(contains(word)), reason: caption.file);
       }
@@ -95,7 +88,7 @@ void main() {
   });
 
   test('no caption carries tashkeel', () {
-    for (final caption in everyCaption) {
+    for (final caption in kStoreCaptions) {
       expect(
         caption.headline,
         isNot(matches(RegExp('[\\u064B-\\u0652]'))),

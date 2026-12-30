@@ -1,2 +1,5 @@
-2026/12/30-22:57:09.678 7c5c Creating DB F:\work\war2aty\docs\design\F44-store\tools\edge\Default\Local Storage\leveldb since it was missing.
-2026/12/30-22:57:10.645 7c5c Delete type=3 #1
+2026/12/30-23:42:49.056 41d0 Recovering log #3
+2026/12/30-23:42:49.057 41d0 Level-0 table #5: started
+2026/12/30-23:42:49.188 41d0 Level-0 table #5: 120 bytes OK
+2026/12/30-23:42:49.498 41d0 Delete type=0 #3
+2026/12/30-23:42:49.498 41d0 Delete type=3 #2

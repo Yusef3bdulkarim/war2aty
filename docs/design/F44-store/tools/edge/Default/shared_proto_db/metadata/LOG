@@ -1,2 +1,5 @@
-2026/12/30-22:57:09.069 6034 Creating DB F:\work\war2aty\docs\design\F44-store\tools\edge\Default\shared_proto_db\metadata since it was missing.
-2026/12/30-22:57:10.139 6034 Delete type=3 #1
+2026/12/30-23:42:49.038 68c0 Recovering log #3
+2026/12/30-23:42:49.039 68c0 Level-0 table #5: started
+2026/12/30-23:42:49.170 68c0 Level-0 table #5: 255 bytes OK
+2026/12/30-23:42:49.460 68c0 Delete type=0 #3
+2026/12/30-23:42:49.460 68c0 Delete type=3 #2

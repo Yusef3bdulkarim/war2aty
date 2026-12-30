@@ -70,10 +70,8 @@ for(let x=12;x<7560;x+=33){
  const h=Math.max(20,(70+215*Math.abs(Math.sin(x*.0171+1.9)*.75+Math.sin(x*.0433+.6)*.45))*grow);
  s+=`<rect x="${x-9}" y="${y-h/2}" width="18" height="${h}" rx="9" fill="${col[tone[i]]}" opacity=".9"/>`}
 w.innerHTML=s;
-if(location.search==='?en'){
- const sayEn=['Confusing<br><i>paper?</i>','<i>Hear it</i><br>explained','Know what<br><i>to do</i>','Never miss<br><i>a date</i>','Share from<br><i>WhatsApp</i>','And get it<br><i>explained</i>','All your<br><i>papers</i>'];
+if(location.search==='?from-left'){
  for(const e of document.querySelectorAll('.bg,h2,.paper,.phone,.pop,.chips,.note,.bubble,.share'))e.style.left=7560-e.offsetLeft-e.offsetWidth+'px';
- document.querySelectorAll('h2').forEach((h,i)=>{h.innerHTML=sayEn[i];h.dir='ltr';h.style.cssText+=';text-align:left;padding:0 0 0 84px;letter-spacing:-3px;font-size:150px'});
  w.style.transform='scaleX(-1)';
  document.querySelector('.paper').style.transform='rotate(-5deg)';
  document.querySelector('.bubble').style.transform='rotate(-3deg)';
