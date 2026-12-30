@@ -118,7 +118,7 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 
 ### F. Trying it from the store
 
-- [ ] **T18** Upload to **internal testing** only.
+- [x] **T18** Upload to **internal testing** only. The owner uploaded build 4 and accepted the tester invitation (2026-12-30).
 - [ ] **T19** On a phone with 1.0.2 from Play, holding saved papers and reminders: update, open, explain a paper, listen, share from WhatsApp, open Settings. This upgrade has only been tested on the computer so far.
 - [ ] **T20** The same on a phone with Android 12 or later, for the splash (F33).
 
