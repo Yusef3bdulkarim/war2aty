@@ -1,6 +1,6 @@
 # F44 · Release 1.1.0
 
-- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (section A) is done; staging (C) is under way. Nothing on production has been changed.
+- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (A), the words (B) and the production server (D) are done, except what is still open in T09 and T10. Next is the build (E).
 - **Branch:** `release/1.1.0`, cut from `develop` (bde84f0).
 - **Ships as:** `1.1.0+4`. The last build on Play is `1.0.2+3`.
 - **Depends on:** F35 to F52, all merged.
@@ -93,14 +93,17 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
   - Done on 2026-12-29 at 17:46 with the owner's yes: the seven are set, each with the same fingerprint as on staging. No function running on production reads any of them yet: `ocr-document` there reads `GEMINI_MODEL`, which was not touched. `project_url` came later, in the last line here.
   - A made-up paper sent the way 1.0.2 sends it was read in 3.7 s and explained in 3.2 s.
   - `project_url` is in the Vault since 2026-12-30 at 02:10, with the owner's yes. The next run, at 02:20, answered 200 and claimed the closed-service message, which will come once a day until T15. A 1.0.2 paper sent right after the change was read (1.8 s) and explained (1.7 s). To stop the messages, delete that row from the Vault.
-- [ ] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
+- [x] **T13** Deploy `explain-document`, `speech-tokens`, `get-usage`, `report-error` and `service-watch`, by name. Then `analyze-document` from its own branch (T06). Never "deploy all": that would replace the two functions 1.0.x lives on.
   - [x] On 2026-12-29 at 17:48, with the owner's yes: `explain-document`, `service-watch`, `get-usage` and `report-error`. The `get-usage` and `report-error` that were running were downloaded first and match `fix/groq-primary-analysis` file for file, so that branch is the way back.
     - After it, a made-up paper sent the way 1.0.2 sends it was read (2.1 s) and explained (2.1 s), the limit is still 3, and a report in the shape 1.0.2 sends was accepted. `explain-document` refuses with `ANALYSIS_DISABLED`. `service-watch` starts; it was not run, because it would send a message.
-  - [ ] `speech-tokens`: refused with 413, `request entity too large`. `--use-api` sends its files unpacked, and they are over the limit. It has to be bundled with Docker (no `--use-api`), as it was for staging: 16 MB of the 20 allowed. Nothing on production needs it before T15, so the owner put it off (2026-12-30); it goes up before `explain_enabled` is turned on.
+  - [x] `speech-tokens`, on 2026-12-30 with the owner's yes, bundled with Docker (script size 16 MB). The first try, the day before, was refused with 413, `request entity too large`. `--use-api` sends its files unpacked, and they are over the limit. It has to be bundled with Docker (no `--use-api`), as it was for staging: 16 MB of the 20 allowed. Nothing on production needs it before T15, so the owner put it off (2026-12-30); it goes up before `explain_enabled` is turned on.
   - [x] `analyze-document` from `fix/unreadable-paper-1.0`, on 2026-12-30 with the owner's yes. The one that was running differed from it by the two lines of the fix and nothing else, and matches `fix/groq-primary-analysis`, the way back.
     - After it, an ordinary paper sent the way 1.0.2 sends it was read (2.3 s) and explained (1.7 s), and two unreadable texts came back `unsupported` with empty texts instead of an error.
-- [ ] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
-- [ ] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
+- [x] **T14** With `explain_enabled` still `false`: the new function refuses politely, and 1.0.2 still explains a paper.
+  - On 2026-12-30: `explain-document` and `speech-tokens` both answered `ANALYSIS_DISABLED`, and 1.0.2 explained its paper (the reading took 10.4 s that time).
+- [x] **T15** Turn `explain_enabled` on. Explain one made-up paper, hear its voice, and check the counter.
+  - On 2026-12-30, with the owner's yes. A made-up paper sent the way 1.1.0 sends it was explained in 2.9 s, with 10/1/2027 as 10 January; `speech-tokens` answered for its five cards in 1.1 s; the counter went from 4 to 3. A 1.0.2 paper right after it was read (3.9 s) and explained (1.7 s), with its limit still 3.
+  - The sound itself has not been heard against production. That is T19, on a phone.
 
 **Way back:** `explain_enabled = false` stops the new flow at once. 1.0.x does not read it. The old `get-usage` and `report-error` sources are downloaded before T13 so they can be put back.
 
