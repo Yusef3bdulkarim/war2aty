@@ -1,6 +1,6 @@
 # F44 · Release 1.1.0
 
-- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (A), the words (B) and the production server (D) are done, except what is still open in T09 and T10. Next is the build (E).
+- **Status:** plan written 2026-12-29, agreed by the owner the same day. The code (A), the words (B) and the production server (D) are done, except what is still open in T09 and T10. The build (E) is made and checked. Next is internal testing (F).
 - **Branch:** `release/1.1.0`, cut from `develop` (bde84f0).
 - **Ships as:** `1.1.0+4`. The last build on Play is `1.0.2+3`.
 - **Depends on:** F35 to F52, all merged.
@@ -109,8 +109,12 @@ After every step: `python -X utf8 supabase/tools/old_version_check/check.py conf
 
 ### E. The build
 
-- [ ] **T16** Version `1.1.0+4`, then format, analyze, all tests, and the server's tests.
+- [x] **T16** Version `1.1.0+4`, then format, analyze, all tests, and the server's tests.
+  - On 2026-12-30: format and analyze clean (4 infos), 2,741 app tests and 1,445 server tests passed (83 server tests need a local stack and were skipped). The 8 app tests fewer than on 29 December went with the shorter legal texts (T07, T08).
+  - Running three `flutter test` groups at once just after `pubspec.yaml` changes breaks `build/unit_test_assets`: every test that taps a button fails on `ink_sparkle.frag`. Run one small test first, then the groups.
 - [ ] **T17** The bundle and the APK, the Play compliance check on both, the signature, and a copy of the symbols off this machine. The production APK of 26 December passed the same check at 53.9 MB.
+  - [x] On 2026-12-30, from f2018e68, in `build/release-1.1.0+4/`: the bundle (134.9 MB, about 50 MB of it for one arm64 phone) and an APK with every ABI (175.2 MB). Both passed the compliance check, are version 1.1.0 build 4, are signed with the release key (`8B:72:40:7C:…:79:14:03`, the one of F27), and hold the production address and not staging's. The two builds made the same symbols.
+  - [ ] The symbols are only on this machine, in the same folder. `flutter clean` would delete it.
 
 ### F. Trying it from the store
 
