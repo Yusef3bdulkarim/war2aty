@@ -212,6 +212,20 @@ void main() {
     });
   });
 
+  group('the terms stay true for people still on 1.0.x', () {
+    test('they give the older versions their own daily limit', () {
+      final terms = pages['terms.html']!;
+      expect(terms, contains('في النسخ الأقدم من 1.1.0، الحد 3 ورقات'));
+      expect(terms, contains('In versions before 1.1.0 the limit is 3 papers'));
+    });
+
+    test('they say saving is a choice in the older versions', () {
+      final terms = pages['terms.html']!;
+      expect(terms, contains('في النسخ الأقدم من 1.1.0، الحفظ باختيارك'));
+      expect(terms, contains('saving an explanation is your choice'));
+    });
+  });
+
   group('the age the documents state is the one the owner chose', () {
     // 15 and over (owner, 2026-10-08). The privacy page, the terms and the
     // Play Console instructions each state it; a mismatch between what the
@@ -259,6 +273,17 @@ void main() {
       for (final name in const ['privacy.html', 'terms.html']) {
         expect(pages[name], contains('الإصدار 1.1'), reason: name);
         expect(pages[name], contains('Version 1.1'), reason: name);
+      }
+    });
+
+    test('both say the day they take effect, in both languages', () {
+      for (final name in const ['privacy.html', 'terms.html']) {
+        expect(pages[name], contains('ساري من 31 ديسمبر 2026'), reason: name);
+        expect(
+          pages[name],
+          contains('effective 31 December 2026'),
+          reason: name,
+        );
       }
     });
 
