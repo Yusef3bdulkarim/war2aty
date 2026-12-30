@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>
+@font-face{font-family:Cairo;src:url(../../../../assets/fonts/Cairo.ttf);font-weight:200 1000}
+*{box-sizing:border-box;margin:0}
+body{width:7560px;height:1920px;overflow:hidden;font-family:Cairo;position:relative;direction:rtl}
+.bg{position:absolute;top:0;width:1080px;height:1920px}
+.teal{background:radial-gradient(1100px 900px at 78% 12%,#16939d 0,#0e7c86 42%,#0a5c64 100%)}
+.cream{background:radial-gradient(1300px 1200px at 30% 45%,#fffdf8 0,#f8f4ea 55%,#efe9dc 100%)}
+.amber{background:radial-gradient(1200px 1100px at 70% 20%,#ffe9bd 0,#fbd38a 50%,#eeb050 100%)}
+h2{position:absolute;top:92px;width:1080px;padding-right:84px;font-weight:900;font-size:158px;line-height:1.16;letter-spacing:-1px;text-align:right;white-space:nowrap}
+h2 i{font-style:normal}h2 span{display:block}
+.on-teal{color:#fff}.on-teal i{color:#5fe6cb}.on-cream{color:#0a5c64}.on-cream i{color:#0e9aa6}.on-amber{color:#4a2e05}.on-amber i{color:#a85f05}
+svg.wave{position:absolute;left:0;top:0;width:7560px;height:1920px}
+.paper{position:absolute;width:690px;left:6812px;top:588px;transform:rotate(5deg);filter:drop-shadow(0 10px 8px rgba(3,35,38,.28)) drop-shadow(0 46px 60px rgba(3,35,38,.5))}
+.paper img{width:100%;display:block;border-radius:5px}
+.paper:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(10,60,65,.20) 0,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 70%,rgba(10,50,55,.07) 100%)}
+.phone{position:absolute;isolation:isolate;top:738px;width:800px;height:1760px;border-radius:104px;background:linear-gradient(90deg,#4c5559 0,#1a1f21 1.6%,#101415 4%,#101415 96%,#1a1f21 98.4%,#59646a 100%);box-shadow:0 0 0 2px #0a0d0e,0 60px 110px rgba(4,34,38,.42),0 20px 34px rgba(4,34,38,.30)}
+.scr{position:absolute;inset:16px;border-radius:88px;overflow:hidden;background:#f5f4ef}
+.scr>img{width:100%;display:block}
+.st{position:absolute;top:18px;left:62px;right:62px;display:flex;justify-content:space-between;align-items:center;direction:ltr;font-weight:700;font-size:28px;color:#1d2b30;line-height:36px;z-index:3}
+.pop{position:absolute;overflow:hidden;box-shadow:0 6px 16px rgba(20,50,55,.10),0 44px 90px rgba(10,60,66,.30)}
+.amb{box-shadow:0 6px 16px rgba(90,55,5,.10),0 44px 90px rgba(110,66,5,.34)}
+.pop img{display:block;width:100%}
+.chips{position:absolute;left:5476px;top:1748px;width:976px;display:flex;gap:22px;font-size:44px;font-weight:700;line-height:1}
+.chips>*{flex:1;text-align:center;padding:30px 0 34px;border-radius:60px;box-shadow:0 14px 34px rgba(10,60,66,.16)}.chips b{background:#0e7c86;color:#fff}.chips span{background:#fff;color:#0a5c64}
+.note{position:absolute;left:3290px;top:590px;width:980px;background:#fff;border-radius:56px;padding:40px 44px;display:flex;gap:34px;align-items:center}
+.note img{width:124px;height:124px;border-radius:32px;flex:none}
+.note small{display:block;font-size:33px;font-weight:600;color:#6b7a80;line-height:1.3}.note b{display:block;font-size:46px;font-weight:800;color:#1d2b30;line-height:1.45}
+.chat{position:absolute;top:0;right:0;width:384px;height:100%;background:#ece5d8}
+.chat .bar{height:215px;background:#fff;padding:92px 26px 0;display:flex;gap:20px;align-items:center}
+.chat .bar u{width:84px;height:84px;border-radius:50%;background:#cfe3e2;display:grid;place-items:center;color:#0a5c64;text-decoration:none;font-weight:800;font-size:42px}
+.chat .bar b{font-size:36px;color:#1d2b30}
+.chat q{quotes:none;position:absolute;right:26px;background:#fff;border-radius:26px 8px 26px 26px;padding:14px 22px;font-size:32px;font-weight:600;color:#1d2b30;line-height:1.5;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.08)}.chat q.me{right:auto;left:6px;background:#d8f3df;border-radius:8px 26px 26px 26px}.bubble{position:absolute;background:#fff;border-radius:44px 14px 44px 44px;padding:20px 20px 26px;transform:rotate(3deg);box-shadow:0 6px 16px rgba(20,50,55,.10),0 44px 90px rgba(10,60,66,.32)}
+.bubble img{width:100%;border-radius:30px;display:block}.bubble p{font-size:46px;font-weight:700;color:#1d2b30;padding:18px 14px 0;line-height:1.4}
+.share{position:absolute;display:flex;align-items:center;gap:30px;background:#fff;border-radius:90px;padding:24px 28px 24px 56px;box-shadow:0 44px 90px rgba(10,60,66,.30),0 0 0 10px rgba(14,154,166,.22)}
+.share img{width:124px;height:124px;border-radius:34px}.share b{font-size:64px;font-weight:900;color:#0a5c64;line-height:1.2}
+</style>
+<div id="bgs"></div><svg class="wave" id="w"></svg><div id="hs"></div>
+<div class="paper"><img src="bill.png"></div>
+<div id="ph"></div>
+<div class="pop" style="left:5476px;top:1024px;width:976px;border-radius:62px"><img src="card.png"></div>
+<div class="pop" style="left:5476px;top:1500px;width:976px;border-radius:70px"><img src="player.png"></div>
+<div class="chips"><b>صوت ست</b><span>صوت راجل</span></div>
+<div class="pop" style="left:4360px;top:1000px;width:1000px;border-radius:62px"><img src="todo.png"></div>
+<div class="pop" style="left:4360px;top:1482px;width:1000px;border-radius:62px"><img src="caution.png"></div>
+<div class="note amb"><img src="icon.png"><div><small>ورقتي · دلوقتي</small><b>بكرة آخر ميعاد: عندك تذكير دفع فاتورة الكهرباء</b></div></div>
+<div class="pop amb" style="left:3280px;top:1130px;width:1000px;border-radius:62px"><img src="date.png"></div>
+<div class="bubble" style="left:2560px;top:600px;width:610px"><div style="overflow:hidden;border-radius:30px"><img src="letter_photo.png" style="transform:scale(1.2);border-radius:0"></div><p>الجواب ده بيقول إيه؟</p></div>
+<div class="share" style="left:2650px;top:1640px"><img src="icon.png"><b>ورقتي</b></div>
+<div class="pop" style="left:1204px;top:930px;width:920px;border-radius:62px"><img src="contact.png"></div>
+<div class="pop" style="left:1204px;top:1366px;width:920px;border-radius:62px"><img src="place.png"></div>
+<div class="pop" style="left:40px;top:944px;width:1000px;border-radius:74px"><img src="listcard.png"></div>
+<script>
+const tone=['teal','cream','teal','amber','cream','teal','cream'];
+const say=['ورقة مش<br><i>فاهمها؟</i>','<i>اسمعها</i><br>بتتشرح','<span style="font-size:146px">اعرف<br><i>المطلوب منك</i></span>','ما يفوتكش<br><i>ميعاد</i>','ابعتها من<br><i>واتساب</i>','<span style="line-height:1.36">وورقتي<br><i>يشرحها</i></span>','ورقك كله<br><i>معاك</i>'];
+const x0=i=>(6-i)*1080;
+bgs.innerHTML=tone.map((t,i)=>`<div class="bg ${t}" style="left:${x0(i)}px"></div>`).join('');
+hs.innerHTML=say.map((t,i)=>`<h2 class="on-${tone[i]}" style="left:${x0(i)}px">${t}</h2>`).join('');
+const st=`<div class="st"><span>10:24</span><svg width="92" height="30" viewBox="0 0 92 30"><path d="M4 11a19 19 0 0 1 26 0L17 26z" fill="#1d2b30"/><rect x="44" y="6" width="38" height="19" rx="5" fill="none" stroke="#1d2b30" stroke-width="3"/><rect x="48.5" y="10.5" width="24" height="10" rx="2" fill="#1d2b30"/><rect x="84" y="12" width="4" height="7" rx="2" fill="#1d2b30"/></svg></div>`;
+const phone=(left,img,extra='')=>`<div class="phone" style="left:${left}px"><div class="scr"><img src="${img}">${extra}${st}</div></div>`;
+ph.innerHTML=phone(6080,'bill_explain.png')+phone(4460,'bill_todo.png')+phone(3380,'bill_date.png')
+ +phone(1760,'letter_contact.png',`<div class="chat"><div class="bar"><u>م</u><b>منى</b></div><q style="top:250px;width:300px">صباح الخير</q><q style="top:350px;width:330px">الدكتور بعتلي جواب</q><q class="me" style="top:1010px;width:270px">ثواني وأقولك</q></div>`)+phone(140,'papers.png');
+const col={teal:'#5fe6cb',cream:'#12a3a8',amber:'#d58a17'};let s='';
+const ease=u=>u*u*(3-2*u),cl=u=>Math.min(1,Math.max(0,u));
+const bump=(x,a,b)=>ease(cl((x-a)/(b-a)));
+for(let x=12;x<7560;x+=33){
+ const i=6-Math.floor(x/1080);
+ const low=x>4320?bump(x,6020,6960):bump(x,1700,2640)*(1-bump(x,3400,4160));
+ const y=850*(1-low)+1742*low;
+ const grow=(.28+.72*cl((7560-x)/760))*(.12+.88*cl(x/620));
+ const h=Math.max(20,(70+215*Math.abs(Math.sin(x*.0171+1.9)*.75+Math.sin(x*.0433+.6)*.45))*grow);
+ s+=`<rect x="${x-9}" y="${y-h/2}" width="18" height="${h}" rx="9" fill="${col[tone[i]]}" opacity=".9"/>`}
+w.innerHTML=s;
+</script></html>

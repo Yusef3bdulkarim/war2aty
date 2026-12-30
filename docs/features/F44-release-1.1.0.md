@@ -67,6 +67,7 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 - [ ] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
   - The texts are in [F44-store-texts.md](F44-store-texts.md). Left: the screenshots.
   - **The owner wants the store screenshots changed and their design redone (2026-12-30)**, not only new pictures in the old design. Agree on the look with him before making anything. Needed before T21.
+  - Done the same day: seven pictures, approved, in `store/screenshots/ar/`. The wide one stays as it was. Left: which side his store starts from, before they are uploaded.
 - [x] The owner reads and approves every text before it goes anywhere (2026-12-29).
 - **The policy is short on purpose.** He rejected a full draft: it holds what Google Play asks for and nothing more. `legal/` has the new pages; the public site still shows 1.0 until T21.
 - The page he approved them from: https://claude.ai/artifact/VbmGcVBSmUVEC8Jd3qRRRJ .

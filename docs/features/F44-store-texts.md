@@ -112,13 +112,17 @@ Important: papers saved in the old version, and their reminders, are deleted by 
 
 ## Screenshots
 
-Eight new ones from the owner's phone, with made-up papers only. The line above each:
+Seven new pictures, approved by the owner on 2026-12-30, in `store/screenshots/ar/`, to be uploaded in this order. The wide picture (`store/feature-graphic.png`) stays the old one: his choice.
 
-1. الرئيسية: عندك ورقة مش فاهمها؟
-2. الانتظار: بيقرا ورقتك
-3. الشرح وهو بيتكلم: اسمع ورقتك بتقول إيه
-4. كارت المطلوب والميعاد: اعرف المطلوب منك
-5. المشاركة من واتساب: ابعتها من واتساب
-6. التذكير: ما تفوتش ميعاد
-7. مستنداتي: ورقك كله في مكان واحد
-8. اختيار الصوت: صوت ست أو صوت راجل
+1. ورقة مش فاهمها؟
+2. اسمعها بتتشرح
+3. اعرف المطلوب منك
+4. ما يفوتكش ميعاد
+5. ابعتها من واتساب
+6. وورقتي يشرحها
+7. ورقك كله معاك
+
+- They are one strip from right to left: a phone is split over 1 and 2, and over 5 and 6. **Before uploading, look at which side the store shows the first picture.** If it is the left, the halves do not meet and the strip has to be drawn the other way round. The same goes for a phone in English.
+- The screens are the app's own pages, taken from its code, with made-up papers. The chat in 5 is a plain drawing.
+- To draw them again: put `docs/design/F44-store/tools/capture.dart.txt` in `test/` as a Dart file and run it with `--dart-define=OUT=<folder>`, then `cut.py`, then `gofull.sh`. The words are in `full.html`, and `store_captions_test` compares them with its list.
+- For iPhone the same strip is drawn with an iPhone's frame and sizes, when that version exists.
