@@ -208,39 +208,39 @@ Deno.test("a cap of 1 is honoured, not rounded away as falsy", () => {
   );
 });
 
-// ── azureOcrEnabled — dark-launched (F13-T03) ────────────────────────────
+// ── onlineOcrEnabled — opt-in (F13-T03, renamed in F20-T14) ────────────────────────────
 
-Deno.test("azureOcrEnabled is off until an operator explicitly turns it on", () => {
-  assertEquals(parseRuntimeConfig(SEEDED, env()).azureOcrEnabled, false);
-  assertEquals(parseRuntimeConfig([], env()).azureOcrEnabled, false);
-  assertEquals(DEFAULT_RUNTIME_CONFIG.azureOcrEnabled, false);
+Deno.test("onlineOcrEnabled is off until an operator explicitly turns it on", () => {
+  assertEquals(parseRuntimeConfig(SEEDED, env()).onlineOcrEnabled, false);
+  assertEquals(parseRuntimeConfig([], env()).onlineOcrEnabled, false);
+  assertEquals(DEFAULT_RUNTIME_CONFIG.onlineOcrEnabled, false);
 });
 
-Deno.test("an operator can turn azureOcrEnabled on without an app release", () => {
+Deno.test("an operator can turn onlineOcrEnabled on without an app release", () => {
   assertEquals(
-    parseRuntimeConfig([{ key: "azure_ocr_enabled", value: true }], env())
-      .azureOcrEnabled,
+    parseRuntimeConfig([{ key: "online_ocr_enabled", value: true }], env())
+      .onlineOcrEnabled,
     true,
   );
   assertEquals(
-    parseRuntimeConfig([{ key: "azure_ocr_enabled", value: "true" }], env())
-      .azureOcrEnabled,
+    parseRuntimeConfig([{ key: "online_ocr_enabled", value: "true" }], env())
+      .onlineOcrEnabled,
     true,
   );
 });
 
-Deno.test("azureOcrEnabled tolerates hand-edited 'on' spellings", () => {
+Deno.test("onlineOcrEnabled tolerates hand-edited 'on' spellings", () => {
   for (const value of ["true", "TRUE", " on ", "yes", "1", 1, true]) {
     assertEquals(
-      parseRuntimeConfig([{ key: "azure_ocr_enabled", value }], env())
-        .azureOcrEnabled,
+      parseRuntimeConfig([{ key: "online_ocr_enabled", value }], env())
+        .onlineOcrEnabled,
       true,
       `${JSON.stringify(value)} should enable`,
     );
   }
 });
 
-Deno.test("anything short of an explicit 'on' leaves azureOcrEnabled off — the opposite of the kill switch", () => {
+Deno.test("anything short of an explicit 'on' leaves onlineOcrEnabled off — the opposite of the kill switch", () => {
   // analysisEnabled fails toward "stopped" because its only reason to be
   // touched is halting a live service. This flag is the mirror image: nothing
   // has been approved as safe to call yet, so even the documented "off"
@@ -249,12 +249,114 @@ Deno.test("anything short of an explicit 'on' leaves azureOcrEnabled off — the
     const value of ["false", "FALSE", "off", "no", "0", 0, false, { nonsense: true }, [], "maybe"]
   ) {
     assertEquals(
-      parseRuntimeConfig([{ key: "azure_ocr_enabled", value }], env())
-        .azureOcrEnabled,
+      parseRuntimeConfig([{ key: "online_ocr_enabled", value }], env())
+        .onlineOcrEnabled,
       false,
       `${JSON.stringify(value)} should stay off`,
     );
   }
+});
+
+Deno.test("a leftover azure_ocr_enabled row never turns online reading on (F20-T14)", () => {
+  // The F13 key switched on Azure. Honouring it would switch on a different
+  // provider, Gemini, that nobody approved by setting it.
+  const config = parseRuntimeConfig([{ key: "azure_ocr_enabled", value: true }], env());
+
+  assertEquals(config.onlineOcrEnabled, false);
+});
+
+// ── explainSchemaVersion — independent of schemaVersion (F35-T04) ─────────
+
+Deno.test("explainSchemaVersion starts at 1.0, not at the analysis contract's version", () => {
+  assertEquals(parseRuntimeConfig(SEEDED, env()).explainSchemaVersion, "1.0");
+  assertEquals(parseRuntimeConfig([], env()).explainSchemaVersion, "1.0");
+  assertEquals(DEFAULT_RUNTIME_CONFIG.explainSchemaVersion, "1.0");
+});
+
+Deno.test("the seeded explain_schema_version row is read", () => {
+  assertEquals(
+    parseRuntimeConfig([{ key: "explain_schema_version", value: "1.0" }], env())
+      .explainSchemaVersion,
+    "1.0",
+  );
+});
+
+Deno.test("a blank or malformed explain_schema_version falls back rather than emptying the contract", () => {
+  for (const value of ["", "   ", null, 2, { v: "1.0" }, []]) {
+    assertEquals(
+      parseRuntimeConfig([{ key: "explain_schema_version", value }], env())
+        .explainSchemaVersion,
+      "1.0",
+      `${JSON.stringify(value)} should fall back`,
+    );
+  }
+});
+
+Deno.test("the two schema versions move independently — the published app cannot be broken by bumping the new one", () => {
+  // The whole reason `explain_schema_version` exists. `analyze-request.ts`
+  // compares the client's `schema_version` with `!==` and answers 400
+  // UNSUPPORTED_SCHEMA on a mismatch, so if F34's endpoint had been versioned
+  // on that row, the first bump would have refused every published build.
+  const explainBumped = parseRuntimeConfig(
+    [...SEEDED, { key: "explain_schema_version", value: "1.1" }],
+    env(),
+  );
+
+  assertEquals(explainBumped.explainSchemaVersion, "1.1");
+  assertEquals(explainBumped.schemaVersion, "2.0", "the published contract must not move");
+
+  // And the converse: the analysis contract moving must not drag the new one
+  // along, or an old-client fix would silently change the new endpoint.
+  const analysisBumped = parseRuntimeConfig(
+    [{ key: "schema_version", value: "3.0" }],
+    env(),
+  );
+
+  assertEquals(analysisBumped.schemaVersion, "3.0");
+  assertEquals(analysisBumped.explainSchemaVersion, "1.0");
+});
+
+// ── explainEnabled — opt-in (F35-T04) ─────────────────────────────────────
+
+Deno.test("explainEnabled is off until an operator explicitly turns it on", () => {
+  assertEquals(parseRuntimeConfig(SEEDED, env()).explainEnabled, false);
+  assertEquals(parseRuntimeConfig([], env()).explainEnabled, false);
+  assertEquals(DEFAULT_RUNTIME_CONFIG.explainEnabled, false);
+});
+
+Deno.test("an operator can turn explainEnabled on without an app release", () => {
+  for (const value of ["true", "TRUE", " on ", "yes", "1", 1, true]) {
+    assertEquals(
+      parseRuntimeConfig([{ key: "explain_enabled", value }], env()).explainEnabled,
+      true,
+      `${JSON.stringify(value)} should enable`,
+    );
+  }
+});
+
+Deno.test("anything short of an explicit 'on' leaves explainEnabled off", () => {
+  // Same mirror-of-the-kill-switch reasoning as `online_ocr_enabled`: an
+  // unverified provider chain must not become callable because a deploy
+  // happened, so even the documented "off" spellings land on disabled.
+  for (
+    const value of ["false", "FALSE", "off", "no", "0", 0, false, { nonsense: true }, [], "maybe"]
+  ) {
+    assertEquals(
+      parseRuntimeConfig([{ key: "explain_enabled", value }], env()).explainEnabled,
+      false,
+      `${JSON.stringify(value)} should stay off`,
+    );
+  }
+});
+
+Deno.test("the two feature gates are independent of each other", () => {
+  // `online_ocr_enabled` is ON in production (20261010120000). If that row
+  // leaked into this flag, F36's unverified chain would be live the moment it
+  // deployed.
+  const config = parseRuntimeConfig([{ key: "online_ocr_enabled", value: true }], env());
+
+  assertEquals(config.onlineOcrEnabled, true);
+  assertEquals(config.explainEnabled, false);
 });
 
 Deno.test("a blank version falls back to the default", () => {
@@ -350,4 +452,95 @@ Deno.test("a malformed client version is refused, not waved through", () => {
   assertEquals(isAppVersionSupported("garbage", "1.0.0"), false);
   assertEquals(isAppVersionSupported("", "1.0.0"), false);
   assertEquals(isAppVersionSupported("999", "1.0.0"), false);
+});
+
+// ── retired keys ──────────────────────────────────────────────────────────
+
+Deno.test("a leftover gemini_primary_enabled row is ignored", () => {
+  // F18's provider-order flag was removed in F20-T04. A database where an
+  // operator once set the row must still parse, and must not grow a field
+  // that nothing reads.
+  const config = parseRuntimeConfig(
+    [{ key: "gemini_primary_enabled", value: true }],
+    env(),
+  );
+
+  assertEquals("geminiPrimaryEnabled" in config, false);
+  assertEquals(config, parseRuntimeConfig([], env()));
+});
+
+// ── explainDailyLimit — a second quota row, not a louder one (F36-T04) ────
+
+Deno.test("explainDailyLimit is 4 while dailyLimit stays 3", () => {
+  const config = parseRuntimeConfig(SEEDED, env());
+
+  assertEquals(config.explainDailyLimit, 4);
+  assertEquals(config.dailyLimit, 3);
+  assertEquals(DEFAULT_RUNTIME_CONFIG.explainDailyLimit, 4);
+});
+
+Deno.test("the seeded explain_daily_limit row is read", () => {
+  assertEquals(
+    parseRuntimeConfig(
+      [...SEEDED, { key: "explain_daily_limit", value: 5 }],
+      env(),
+    ).explainDailyLimit,
+    5,
+  );
+});
+
+Deno.test("an operator can move the explain limit without an app release", () => {
+  assertEquals(
+    parseRuntimeConfig([{ key: "explain_daily_limit", value: 8 }], env())
+      .explainDailyLimit,
+    8,
+  );
+  assertEquals(
+    parseRuntimeConfig([{ key: "explain_daily_limit", value: "7" }], env())
+      .explainDailyLimit,
+    7,
+  );
+  assertEquals(
+    parseRuntimeConfig([{ key: "explain_daily_limit", value: 4.9 }], env())
+      .explainDailyLimit,
+    4,
+  );
+});
+
+Deno.test("a malformed explain limit falls back to 4 rather than to zero", () => {
+  // Same fail direction as `daily_limit`, and the opposite of
+  // `global_daily_call_cap`: a mandatory product decision falls back to a real
+  // number, because the alternatives are locking everyone out (0) or handing
+  // out unlimited analyses (null).
+  for (const value of ["abc", null, -5, 0, {}, [], true]) {
+    assertEquals(
+      parseRuntimeConfig([{ key: "explain_daily_limit", value }], env())
+        .explainDailyLimit,
+      4,
+      `${JSON.stringify(value)} should fall back`,
+    );
+  }
+});
+
+Deno.test("an absent explain_daily_limit row reads as 4, not as unlimited", () => {
+  assertEquals(parseRuntimeConfig([], env()).explainDailyLimit, 4);
+});
+
+Deno.test("the two quota rows move independently", () => {
+  // The whole reason this key exists: the published 1.0.2 app reads
+  // `daily_limit` for `analyze-document` and draws it on Home. Raising one
+  // must never raise the other.
+  const explainRaised = parseRuntimeConfig(
+    [...SEEDED, { key: "explain_daily_limit", value: 10 }],
+    env(),
+  );
+  assertEquals(explainRaised.explainDailyLimit, 10);
+  assertEquals(explainRaised.dailyLimit, 3);
+
+  const analysisRaised = parseRuntimeConfig(
+    [{ key: "daily_limit", value: 9 }],
+    env(),
+  );
+  assertEquals(analysisRaised.dailyLimit, 9);
+  assertEquals(analysisRaised.explainDailyLimit, 4);
 });

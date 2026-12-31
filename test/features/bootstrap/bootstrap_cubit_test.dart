@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/features/bootstrap/domain/entities/bootstrap_stage.dart';
+import 'package:war2aty/features/bootstrap/domain/usecases/finish_launch.dart';
 import 'package:war2aty/features/bootstrap/domain/usecases/initialize_app.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_cubit.dart';
 import 'package:war2aty/features/bootstrap/presentation/cubit/bootstrap_state.dart';
@@ -78,60 +79,46 @@ void main() {
     expect(cubit.state, const BootstrapSuccess());
   });
 
-  group('splash entrance hold', () {
-    test(
-      'withholds success until the splash reports its entrance done',
-      () async {
-        final cubit = BootstrapCubit(
-          InitializeApp(const []),
-          splashEntranceTimeout: const Duration(seconds: 30),
-        );
-        addTearDown(cubit.close);
+  // F28-T02 deleted the 'splash entrance hold' group with the feature it
+  // covered: the launch no longer withholds success until a splash animation
+  // reports itself finished, so there is no hold, no escape-hatch timeout and
+  // no `splashEntranceFinished`. The remaining assertion worth keeping — that
+  // `start` reaches `BootstrapSuccess` without waiting for anything — is made
+  // by the retry test above. F28-T07 decides what, if anything, paces the
+  // launch, and brings its own tests.
 
-        final launch = cubit.start();
-        // The sequence is empty, so it is only the hold keeping this pending.
-        await pumpEventQueue();
-        expect(cubit.state, isA<BootstrapInProgress>());
-
-        cubit.splashEntranceFinished();
-        await launch;
-        expect(cubit.state, const BootstrapSuccess());
-      },
-    );
-
-    test('hands off anyway if the entrance never reports', () async {
+  group('deferred housekeeping (F27-P01)', () {
+    test('does not run it as part of the launch', () async {
+      var ran = false;
       final cubit = BootstrapCubit(
         InitializeApp(const []),
-        splashEntranceTimeout: const Duration(milliseconds: 40),
-      );
-      addTearDown(cubit.close);
-
-      // Nothing ever calls splashEntranceFinished: the timeout is the only way
-      // out, and without it the user would be stranded on the splash.
-      await cubit.start();
-      expect(cubit.state, const BootstrapSuccess());
-    });
-
-    test('a failure is not held behind the entrance', () async {
-      final cubit = BootstrapCubit(
-        InitializeApp([
-          failingStep(BootstrapStage.session, const NoInternetFailure()),
+        finishLaunch: FinishLaunch([
+          BootstrapStep(BootstrapStage.usage, () async {
+            ran = true;
+            return const Ok(null);
+          }, critical: false),
         ]),
-        // Long enough that a held failure would hang the test rather than pass.
-        splashEntranceTimeout: const Duration(seconds: 30),
       );
       addTearDown(cubit.close);
 
       await cubit.start();
-      expect(cubit.state, const BootstrapFailure(NoInternetFailure()));
+
+      expect(
+        ran,
+        isFalse,
+        reason: 'it would stutter the splash it was moved out of',
+      );
+
+      // Only once the splash has faded off the first screen.
+      await cubit.finishLaunch();
+      expect(ran, isTrue);
     });
 
-    test('does not wait at all when no timeout is configured', () async {
+    test('has nothing to run when none is configured', () async {
       final cubit = BootstrapCubit(InitializeApp(const []));
       addTearDown(cubit.close);
 
-      await cubit.start();
-      expect(cubit.state, const BootstrapSuccess());
+      await expectLater(cubit.finishLaunch(), completes);
     });
   });
 }

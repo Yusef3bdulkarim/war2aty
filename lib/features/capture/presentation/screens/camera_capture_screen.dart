@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -6,23 +9,25 @@ import '../../../../core/navigation/app_route_observer.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/teal_top_bar.dart';
+import '../../domain/entities/camera_flash_mode.dart';
 import '../../domain/entities/captured_photo.dart';
-import '../../domain/entities/document_quad.dart';
-import '../../domain/entities/unit_rect.dart';
+import '../../domain/entities/focus_point.dart';
 import '../capture_palette.dart';
 import '../cubit/camera_capture_cubit.dart';
 import '../cubit/camera_capture_state.dart';
-import '../frame_preview_mapper.dart';
-import '../widgets/viewfinder_frame.dart';
+import '../widgets/camera_capsule.dart';
+import '../widgets/camera_status_line.dart';
+import '../widgets/focusable_preview.dart';
 
-// From `Waraqti.dc.html` → `camera`.
-const double _controlBox = 42;
-const double _shutterOuter = 80;
-const double _shutterInner = 64;
-const double _hintRadius = 20;
+// From the approved F24 design (`docs/design/F24-camera-mockups.html`, C2).
+const double _feedGap = 8;
+const double _dockGap = 14;
+const double _dockBottom = 22;
 
-/// The viewfinder: a live camera feed, a framing guide, and one shutter button
-/// that produces a single portrait photo.
+/// The viewfinder (F24): the app's teal bar, the live feed full width and
+/// Fit, and a dock below it with the status line and the glass capsule —
+/// photos, shutter, flash. Nothing covers the paper but the focus brackets.
 ///
 /// The screen owns the app-lifecycle wiring — the camera is released when the
 /// app goes to the background and re-opened on return, so it is never held
@@ -31,6 +36,7 @@ class CameraCaptureScreen extends StatefulWidget {
   const CameraCaptureScreen({
     required this.onCaptured,
     required this.onClose,
+    required this.onPickFromPhone,
     super.key,
   });
 
@@ -40,15 +46,49 @@ class CameraCaptureScreen extends StatefulWidget {
   /// Leaves the capture flow.
   final VoidCallback onClose;
 
+  /// Swaps the camera for the phone's photo picker (F24).
+  final VoidCallback onPickFromPhone;
+
   @override
   State<CameraCaptureScreen> createState() => _CameraCaptureScreenState();
 }
 
 class _CameraCaptureScreenState extends State<CameraCaptureScreen>
     with WidgetsBindingObserver, RouteAware {
-  /// Wraps the live preview widget itself, so its real rendered rect (after
-  /// `CameraPreview`'s internal aspect-ratio fit) can be measured.
-  final GlobalKey _previewKey = GlobalKey();
+  static const Duration _hintFor = Duration(seconds: 4);
+  static const Duration _chipFor = Duration(seconds: 2);
+
+  /// The focus hint shows once per camera visit (F24). This state lives as
+  /// long as the camera route, so a retake ([didPopNext]), a retry or a trip
+  /// to the background does not bring it back.
+  bool _hintShown = false;
+  bool _hintVisible = false;
+  Timer? _hintTimer;
+
+  /// The flash mode being spelled out after a tap, or `null`.
+  CameraFlashMode? _flashChip;
+  Timer? _chipTimer;
+
+  /// Set when the camera was released because the app left the foreground, so
+  /// that only a resume which actually follows one re-opens it.
+  ///
+  /// Without this the viewfinder re-opened the camera on *any* resume, and on
+  /// a first grant it mounts in the middle of the permission prompt's own
+  /// lifecycle transition: the tail of that transition arrived here as a
+  /// release and a re-open while [initState]'s own `start()` was still opening
+  /// the device. Three sessions overlapped, the last found the camera still
+  /// held by the first, and the user was shown the error screen for a camera
+  /// that was working perfectly.
+  bool _releasedForBackground = false;
+
+  /// Set while another route covers this one — the crop/preview screen, or the
+  /// OCR screens a "retake" replaced it with.
+  ///
+  /// In-app navigation never changes the app's lifecycle state, so without
+  /// this nothing noticed at all: the camera route stayed mounted underneath
+  /// the pushed one with the device still open and streaming, for the whole
+  /// rest of the flow — the crop, the OCR, the review, the result.
+  bool _coveredByRoute = false;
 
   @override
   void initState() {
@@ -66,6 +106,8 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen>
 
   @override
   void dispose() {
+    _hintTimer?.cancel();
+    _chipTimer?.cancel();
     appRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -77,13 +119,43 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen>
     final cubit = context.read<CameraCaptureCubit>();
     switch (state) {
       case AppLifecycleState.resumed:
+        if (!_releasedForBackground) return;
+        // Cleared either way, so a later backgrounding still releases; only
+        // the re-open waits, for [didPopNext] to uncover the viewfinder.
+        _releasedForBackground = false;
+        if (_coveredByRoute) return;
         cubit.start();
+      // Every transient interruption passes through `inactive`: the camera
+      // permission prompt, the notification shade, control centre, a call
+      // banner. None of them takes the camera away, and a real backgrounding
+      // always follows with `paused`, so there is nothing to release here —
+      // releasing it here is what made the first grant race itself.
       case AppLifecycleState.inactive:
+        return;
+      // Going down the platform reports `hidden` and then `paused`, so the
+      // flag also keeps this to one release per backgrounding rather than a
+      // redundant second teardown on the way.
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
+        if (_releasedForBackground) return;
+        _releasedForBackground = true;
         cubit.suspend();
     }
+  }
+
+  /// Fires when a route is pushed on top of this one — the crop/preview
+  /// screen after a shot, and anything the user reaches from there.
+  ///
+  /// The camera goes with it. A pushed route does not pop this screen or
+  /// change the app's lifecycle state, so nothing else here would notice:
+  /// the device was left open and streaming behind the preview, the OCR, the
+  /// review and the result, holding the hardware for the entire flow when the
+  /// viewfinder was not even on screen.
+  @override
+  void didPushNext() {
+    _coveredByRoute = true;
+    context.read<CameraCaptureCubit>().suspend();
   }
 
   /// Fires when a route pushed on top of this one (the crop/preview screen,
@@ -96,93 +168,113 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen>
   /// reveals it again.
   @override
   void didPopNext() {
+    _coveredByRoute = false;
     context.read<CameraCaptureCubit>().start();
   }
 
-  /// Fires the shutter.
-  ///
-  /// The whole frame is kept: there is no static guide box to crop to any
-  /// more, and the detected quad is not reliable enough to crop to — the T10
-  /// device pass had it collapse to a sliver and discard most of a page.
-  /// `doclens` still does the real edge-detect/dewarp on the captured file, on
-  /// the full photo rather than a pre-cropped one.
-  void _capture() {
-    context.read<CameraCaptureCubit>().capture(guideBox: UnitRect.full);
+  void _showHint() {
+    _hintShown = true;
+    setState(() => _hintVisible = true);
+    _hintTimer = Timer(_hintFor, _hideHint);
   }
 
-  /// The live preview's real rendered rect in global coordinates, or `null`
-  /// when it has not been laid out (or came out degenerate).
-  ///
-  /// The detected-quad overlay needs it to map out of sensor space (F16-T05).
-  Rect? _measurePreview() {
-    final previewObject = _previewKey.currentContext?.findRenderObject();
-    if (previewObject is! RenderBox || !previewObject.hasSize) return null;
-
-    final rect = previewObject.localToGlobal(Offset.zero) & previewObject.size;
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    return rect;
+  void _hideHint() {
+    _hintTimer?.cancel();
+    if (mounted && _hintVisible) setState(() => _hintVisible = false);
   }
 
-  /// The detected document in the preview's own coordinates, ready for
-  /// [ViewfinderFrame] to draw — or `null` when there is nothing to draw.
-  ///
-  /// The cubit carries the quad in sensor space, since it cannot see layout;
-  /// the mapping needs the preview's aspect, which only the render tree knows
-  /// (F16-T05). Reading the render box during build gives the previous
-  /// frame's layout, which is exactly right here: the preview's rect is
-  /// settled long before the first detection arrives, and a missing
-  /// measurement simply means no overlay this frame.
-  DocumentQuad? _quadForPreview(CameraCaptureState state) {
-    if (state is! CameraReady) return null;
-    final document = state.document;
-    if (document == null) return null;
+  void _showFlashChip(CameraFlashMode mode) {
+    _hideHint();
+    _chipTimer?.cancel();
+    setState(() => _flashChip = mode);
+    _chipTimer = Timer(_chipFor, () {
+      if (mounted) setState(() => _flashChip = null);
+    });
+  }
 
-    final previewRect = _measurePreview();
-    if (previewRect == null) return null;
-
-    return FramePreviewMapper.mapToPreview(
-      document.quad,
-      sensorOrientation: document.sensorOrientation,
-      isMirrored: document.isMirrored,
-      frameAspect: document.frameAspect,
-      previewAspect: previewRect.width / previewRect.height,
-    );
+  void _focus(FocusPoint point) {
+    _hideHint();
+    context.read<CameraCaptureCubit>().focusAt(point);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: captureBackdrop,
-      body: DecoratedBox(
-        // The design's radial lift behind the viewfinder.
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.2),
-            radius: 1.1,
-            colors: [Color(0xFF2B3138), captureBackdrop],
+    final s = context.strings;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: captureBackdrop,
+        body: DecoratedBox(
+          // The design's radial lift behind the viewfinder.
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.2),
+              radius: 1.1,
+              colors: [Color(0xFF2B3138), captureBackdrop],
+            ),
           ),
-        ),
-        child: BlocConsumer<CameraCaptureCubit, CameraCaptureState>(
-          // A captured photo is a one-shot hand-off, not a screen: react to it
-          // in the listener and leave the builder to the visible states.
-          listenWhen: (_, s) => s is CameraCaptured,
-          listener: (context, state) {
-            if (state is CameraCaptured) widget.onCaptured(state.photo);
-          },
-          builder: (context, state) => SafeArea(
-            child: switch (state) {
-              CameraCaptureError() => _CameraError(
-                onRetry: context.read<CameraCaptureCubit>().start,
-                onClose: widget.onClose,
+          child: Column(
+            children: [
+              TealTopBar(backTooltip: s.actionBack, onBack: widget.onClose),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  child: MultiBlocListener(
+                    listeners: [
+                      // A captured photo is a one-shot hand-off, not a screen.
+                      BlocListener<CameraCaptureCubit, CameraCaptureState>(
+                        listenWhen: (_, s) => s is CameraCaptured,
+                        listener: (_, state) {
+                          if (state is CameraCaptured) {
+                            widget.onCaptured(state.photo);
+                          }
+                        },
+                      ),
+                      // A lens that cannot focus on a point gets no hint: the
+                      // tap it suggests would do nothing.
+                      BlocListener<CameraCaptureCubit, CameraCaptureState>(
+                        listenWhen: (_, s) =>
+                            s is CameraReady &&
+                            s.capabilities.canFocus &&
+                            !_hintShown,
+                        listener: (_, _) => _showHint(),
+                      ),
+                      // Only a change while armed is the user's tap; the reset
+                      // to off on every open is not announced.
+                      BlocListener<CameraCaptureCubit, CameraCaptureState>(
+                        listenWhen: (previous, current) =>
+                            previous is CameraReady &&
+                            current is CameraReady &&
+                            previous.flashMode != current.flashMode,
+                        listener: (_, state) {
+                          if (state is CameraReady) {
+                            _showFlashChip(state.flashMode);
+                          }
+                        },
+                      ),
+                    ],
+                    child: BlocBuilder<CameraCaptureCubit, CameraCaptureState>(
+                      builder: (context, state) => switch (state) {
+                        CameraLive() => _Viewfinder(
+                          state: state,
+                          hintVisible: _hintVisible,
+                          flashChip: _flashChip,
+                          onFocus: _focus,
+                          onPickFromPhone: widget.onPickFromPhone,
+                        ),
+                        CameraCaptureError() => _CameraError(
+                          onRetry: context.read<CameraCaptureCubit>().start,
+                          onPickFromPhone: widget.onPickFromPhone,
+                        ),
+                        CameraInitializing() ||
+                        CameraCaptured() => const _Opening(),
+                      },
+                    ),
+                  ),
+                ),
               ),
-              _ => _Viewfinder(
-                state: state,
-                quad: _quadForPreview(state),
-                onClose: widget.onClose,
-                onShutter: _capture,
-                previewKey: _previewKey,
-              ),
-            },
+            ],
           ),
         ),
       ),
@@ -190,78 +282,69 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen>
   }
 }
 
-/// The live view with its framing guide and shutter.
+/// The feed, full width under the bar, and the dock pinned to the bottom.
+///
+/// The feed is Fit at the camera's own shape. Android gives a 16:9 picture,
+/// which at full width runs under the dock; the owner chose that over a
+/// narrower feed with side bands (F24, layout option b).
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
     required this.state,
-    required this.quad,
-    required this.onClose,
-    required this.onShutter,
-    required this.previewKey,
+    required this.hintVisible,
+    required this.flashChip,
+    required this.onFocus,
+    required this.onPickFromPhone,
   });
 
-  final CameraCaptureState state;
-
-  /// The detected document in the preview's own coordinates, or `null` to
-  /// draw no guide at all (F16 locked decision #4).
-  final DocumentQuad? quad;
-  final VoidCallback onClose;
-  final VoidCallback onShutter;
-
-  /// See `_CameraCaptureScreenState`'s field of the same name — wraps the
-  /// live preview so the detected quad can be drawn in its coordinates.
-  final GlobalKey previewKey;
+  final CameraLive state;
+  final bool hintVisible;
+  final CameraFlashMode? flashChip;
+  final ValueChanged<FocusPoint> onFocus;
+  final VoidCallback onPickFromPhone;
 
   @override
   Widget build(BuildContext context) {
-    final isReady = state is CameraReady || state is CameraCapturing;
+    final cubit = context.read<CameraCaptureCubit>();
+    final armed = state is CameraReady;
 
     return Stack(
+      fit: StackFit.expand,
       children: [
-        if (isReady)
-          Positioned.fill(
-            child: Center(
-              // The guide sits *inside* the measured preview rather than over
-              // the whole screen, so the quad the detector found and the quad
-              // that gets drawn speak one coordinate space (F16-T05). The
-              // Stack takes its size from the preview, its only unpositioned
-              // child, so the overlay covers exactly the live feed.
-              child: KeyedSubtree(
-                key: previewKey,
-                child: Stack(
-                  children: [
-                    context.read<CameraCaptureCubit>().preview.build(context),
-                    Positioned.fill(child: ViewfinderFrame(quad: quad)),
-                  ],
-                ),
-              ),
-            ),
-          )
-        else
-          const Positioned.fill(child: _Opening()),
-        Positioned(
-          top: 8,
-          left: AppSpacing.xl,
-          right: AppSpacing.xl,
+        Padding(
+          padding: const EdgeInsets.only(top: _feedGap),
           child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: _CloseButton(onTap: onClose),
+            alignment: Alignment.topCenter,
+            child: FocusablePreview(
+              preview: cubit.preview.build(context),
+              enabled: armed && state.capabilities.canFocus,
+              onFocus: onFocus,
+            ),
           ),
         ),
-        if (isReady)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 40,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: _dockBottom),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const _Hint(),
-                const SizedBox(height: AppSpacing.lg),
-                _Shutter(enabled: state is CameraReady, onTap: onShutter),
+                CameraStatusLine(
+                  hintVisible: hintVisible,
+                  flashChip: flashChip,
+                ),
+                const SizedBox(height: _dockGap),
+                CameraCapsule(
+                  flashMode: state.flashMode,
+                  hasFlash: state.capabilities.hasFlash,
+                  shutterEnabled: armed,
+                  onShutter: cubit.capture,
+                  onFlash: cubit.cycleFlash,
+                  onPickFromPhone: onPickFromPhone,
+                ),
               ],
             ),
           ),
+        ),
       ],
     );
   }
@@ -296,224 +379,74 @@ class _Opening extends StatelessWidget {
   }
 }
 
-/// The rounded translucent close control, top-start.
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-
-    return Semantics(
-      button: true,
-      label: s.cameraCloseLabel,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.14),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: _controlBox,
-            height: _controlBox,
-            child: Icon(
-              Icons.close_rounded,
-              color: AppColors.of(context).onBrand,
-              size: 22,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The hint pill above the shutter, with its pulsing mint dot.
-class _Hint extends StatelessWidget {
-  const _Hint();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(_hintRadius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _PulsingDot(),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              s.cameraViewfinderHint,
-              style: AppTypography.caption.copyWith(
-                color: AppColors.of(context).onBrand,
-                fontWeight: AppTypography.semiBold,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The mint dot that pulses beside the hint.
-class _PulsingDot extends StatefulWidget {
-  const _PulsingDot();
-
-  @override
-  State<_PulsingDot> createState() => _PulsingDotState();
-}
-
-class _PulsingDotState extends State<_PulsingDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.4, end: 1).animate(_controller),
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(
-          color: AppColors.of(context).mint,
-          shape: BoxShape.circle,
-        ),
-      ),
-    );
-  }
-}
-
-/// The white shutter. Disabled mid-capture so it cannot fire twice.
-class _Shutter extends StatelessWidget {
-  const _Shutter({required this.enabled, required this.onTap});
-
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: s.cameraShutterLabel,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          width: _shutterOuter,
-          height: _shutterOuter,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: enabled ? 1 : 0.6),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.white.withValues(alpha: 0.25),
-                spreadRadius: 5,
-              ),
-            ],
-          ),
-          child: Center(
-            child: Container(
-              width: _shutterInner,
-              height: _shutterInner,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(color: captureBackdrop, width: 3),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The full-screen error state, with a retry and a way back.
+/// The camera could not open or a shot failed: retry, or take a photo from
+/// the phone instead (F24). The teal bar above still leads back.
 class _CameraError extends StatelessWidget {
-  const _CameraError({required this.onRetry, required this.onClose});
+  const _CameraError({required this.onRetry, required this.onPickFromPhone});
 
   final VoidCallback onRetry;
-  final VoidCallback onClose;
+  final VoidCallback onPickFromPhone;
 
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final onDark = AppColors.of(context).onBrand;
+    final colors = AppColors.of(context);
+    final onDark = colors.onBrand;
 
-    return Stack(
-      children: [
-        Positioned(
-          top: 8,
-          left: AppSpacing.xl,
-          right: AppSpacing.xl,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: _CloseButton(onTap: onClose),
-          ),
-        ),
-        Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.no_photography_outlined,
-                  color: onDark.withValues(alpha: 0.85),
-                  size: 48,
-                  semanticLabel: s.cameraCaptureErrorTitle,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  s.cameraCaptureErrorTitle,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.headlineMedium.copyWith(color: onDark),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  s.cameraCaptureErrorMessage,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: onDark.withValues(alpha: 0.8),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton(
-                  onPressed: onRetry,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.of(context).brandPrimary,
-                    foregroundColor: onDark,
-                    minimumSize: const Size.fromHeight(52),
-                    textStyle: AppTypography.labelLarge,
-                  ),
-                  child: Text(s.actionRetry),
-                ),
-              ],
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.no_photography_outlined,
+              color: onDark.withValues(alpha: 0.85),
+              size: 48,
+              semanticLabel: s.cameraCaptureErrorTitle,
             ),
-          ),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              s.cameraCaptureErrorTitle,
+              textAlign: TextAlign.center,
+              style: AppTypography.headlineMedium.copyWith(color: onDark),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              s.cameraCaptureErrorMessage,
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.copyWith(
+                color: onDark.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            FilledButton(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.brandPrimary,
+                foregroundColor: onDark,
+                minimumSize: const Size.fromHeight(52),
+                textStyle: AppTypography.labelLarge,
+              ),
+              child: Text(s.actionRetry),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              onPressed: onPickFromPhone,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: onDark,
+                side: BorderSide(
+                  color: onDark.withValues(alpha: 0.4),
+                  width: 1.5,
+                ),
+                minimumSize: const Size.fromHeight(52),
+                textStyle: AppTypography.labelLarge,
+              ),
+              child: Text(s.cameraPickFromPhone),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

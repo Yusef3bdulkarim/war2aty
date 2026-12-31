@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 ///
 /// Cairo (weights 400–800) is bundled as a local asset (see pubspec), so text
 /// renders fully offline. Styles here are color-agnostic — color is applied by
-/// the theme ([AppTheme]) so the same scale serves light and high-contrast.
+/// the theme ([AppTheme]).
 abstract final class AppTypography {
   static const String fontFamily = 'Cairo';
 
@@ -21,7 +21,7 @@ abstract final class AppTypography {
     height: 1.3,
   );
 
-  /// Page heading on the full-bleed first-run pages (onboarding, privacy).
+  /// Page heading on a full-bleed page.
   static const TextStyle displayMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 26,
@@ -111,18 +111,10 @@ abstract final class AppTypography {
     height: 1.85,
   );
 
-  /// Label inside a picture card (the onboarding category grid).
+  /// Label inside a picture card.
   static const TextStyle labelCard = TextStyle(
     fontFamily: fontFamily,
     fontSize: 15.5,
-    fontWeight: bold,
-    height: 1.4,
-  );
-
-  /// The large full-width primary call to action.
-  static const TextStyle labelCta = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 17,
     fontWeight: bold,
     height: 1.4,
   );

@@ -1,208 +1,256 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
-import 'package:war2aty/core/localization/en_strings.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
+import 'package:war2aty/core/theme/app_colors.dart';
+import 'package:war2aty/core/theme/app_typography.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
-import 'package:war2aty/core/widgets/skeleton.dart';
+import 'package:war2aty/core/widgets/clock_chip.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/screens/home_screen.dart';
-import 'package:war2aty/features/home/presentation/widgets/home_greeting.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_button.dart';
+import 'package:war2aty/features/home/presentation/widgets/how_to_card.dart';
+import 'package:war2aty/features/home/presentation/widgets/photo_card.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
+import '../../support/ui_audit.dart';
 
 void main() {
   const ar = ArStrings();
-  const en = EnStrings();
 
   late FakeUsageRepository usage;
-  late FakeRecentDocumentsRepository documents;
-  late FakeUpcomingReminderRepository reminders;
+  late FakePapersRepository papers;
+  late int scans;
+  late int picks;
+  late int loads;
+  late int videos;
 
   setUp(() {
     usage = FakeUsageRepository();
-    documents = FakeRecentDocumentsRepository();
-    reminders = FakeUpcomingReminderRepository();
+    papers = FakePapersRepository();
+    scans = 0;
+    picks = 0;
+    loads = 0;
+    videos = 0;
   });
   tearDown(() async {
     await usage.dispose();
-    await documents.dispose();
-    await reminders.dispose();
+    await papers.dispose();
   });
 
-  /// Home reads its data from a cubit, so tests supply one over a fake stream.
-  Widget homeUnderTest() => BlocProvider<HomeCubit>(
-    create: (_) => HomeCubit(
-      watchDailyUsage: WatchDailyUsage(usage),
-      watchRecentDocuments: WatchRecentDocuments(documents),
-      watchUpcomingReminder: WatchUpcomingReminder(reminders),
-    )..start(),
-    child: const HomeScreen(),
+  Future<void> pumpMovingHome(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+    bool settle = false,
+  }) => pumpApp(
+    tester,
+    BlocProvider<HomeCubit>(
+      create: (_) => HomeCubit(
+        watchDailyUsage: WatchDailyUsage(usage),
+        watchPapers: WatchPapers(papers),
+        clock: () => DateTime(2026, 12, 27),
+      )..start(),
+      child: HomeScreen(
+        onScan: () => scans++,
+        onPickImage: () => picks++,
+        onHowTo: () => videos++,
+        onContentLoaded: () => loads++,
+        lastPaperBuilder: (_, paper, now) =>
+            Text('${paper.id} · ${now.day}/${now.month}'),
+      ),
+    ),
+    locale: locale,
+    textScaler: textScaler,
+    settle: settle,
+    framesAfterMount: 4,
   );
 
-  group('HomeScreen', () {
-    testWidgets('opens with the greeting, and no app bar', (tester) async {
-      await pumpApp(tester, homeUnderTest());
-
-      expect(find.text(ar.homeGreetingTitle), findsOneWidget);
-      expect(find.text(ar.homeGreetingSubtitle), findsOneWidget);
-      // The design leads with the greeting itself rather than a title bar.
-      expect(find.byType(AppBar), findsNothing);
-    });
-
-    testWidgets('renders in English, left-to-right', (tester) async {
-      await pumpApp(tester, homeUnderTest(), locale: AppLocalizations.english);
-
-      expect(find.text(en.homeGreetingTitle), findsOneWidget);
-      expect(
-        Directionality.of(tester.element(find.byType(HomeGreeting))),
-        TextDirection.ltr,
-      );
-    });
-
-    testWidgets('lays out right-to-left in Arabic', (tester) async {
-      await pumpApp(tester, homeUnderTest());
-
-      expect(
-        Directionality.of(tester.element(find.byType(HomeGreeting))),
-        TextDirection.rtl,
-      );
-    });
-
-    testWidgets('survives large text without overflowing', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await pumpApp(
-        tester,
-        homeUnderTest(),
-        textScaler: const TextScaler.linear(2),
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(find.text(ar.homeGreetingTitle), findsOneWidget);
-    });
-
-    testWidgets('scrolls, leaving room under the translucent nav bar', (
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    Locale locale = AppLocalizations.arabic,
+    TextScaler? textScaler,
+  }) {
+    reduceMotion(tester);
+    return pumpMovingHome(
       tester,
-    ) async {
-      await pumpApp(tester, homeUnderTest());
+      locale: locale,
+      textScaler: textScaler,
+      settle: true,
+    );
+  }
 
-      final padding = tester
-          .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
-          .padding!
-          .resolve(TextDirection.rtl);
-
-      // Content must clear the bar rather than hide behind it.
-      expect(padding.bottom, greaterThan(90));
-    });
+  auditScreenLayout('HomeScreen, with papers', (tester, locale, scaler) {
+    papers.emit([savedPaperWith()]);
+    return pumpHome(tester, locale: locale, textScaler: scaler);
   });
 
-  group('sections in place', () {
-    testWidgets('a fresh install shows the empty state under the actions', (
-      tester,
-    ) async {
-      await pumpApp(tester, homeUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text(ar.homeEmptyTitle), findsOneWidget);
-      // The way out of the empty state stays available.
-      expect(find.text(ar.homeScanTitle), findsOneWidget);
-      expect(find.text(ar.homeRecentDocumentsTitle), findsNothing);
-      expect(find.text(ar.homeUpcomingReminderTitle), findsNothing);
-    });
-
-    testWidgets('saved work replaces the empty state with real sections', (
-      tester,
-    ) async {
-      documents.emit([documentWith(title: 'فاتورة كهرباء')]);
-      reminders.emit(reminderWith());
-
-      await pumpApp(tester, homeUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text(ar.homeEmptyTitle), findsNothing);
-      expect(find.text(ar.homeUpcomingReminderTitle), findsOneWidget);
-      expect(find.text(ar.homeRecentDocumentsTitle), findsOneWidget);
-      expect(find.text('فاتورة كهرباء'), findsOneWidget);
-    });
-
-    testWidgets('the reminder is shown above the documents, as designed', (
-      tester,
-    ) async {
-      documents.emit([documentWith()]);
-      reminders.emit(reminderWith());
-
-      await pumpApp(tester, homeUnderTest());
-      await tester.pumpAndSettle();
-
-      final reminderY = tester
-          .getTopLeft(find.text(ar.homeUpcomingReminderTitle))
-          .dy;
-      final documentsY = tester
-          .getTopLeft(find.text(ar.homeRecentDocumentsTitle))
-          .dy;
-
-      // What has a deadline comes before the archive.
-      expect(reminderY, lessThan(documentsY));
-    });
-
-    testWidgets('nothing is claimed empty while the streams are loading', (
-      tester,
-    ) async {
-      await pumpApp(tester, homeUnderTest(), settle: false);
-
-      // First frame: the answers have not arrived yet.
-      expect(find.text(ar.homeEmptyTitle), findsNothing);
-      // Placeholders hold the space instead.
-      expect(find.byType(SkeletonBox), findsWidgets);
-    });
-
-    testWidgets('the placeholders give way, leaving no ticker behind', (
-      tester,
-    ) async {
-      await pumpApp(tester, homeUnderTest(), settle: false);
-
-      expect(find.byType(SkeletonBox), findsWidgets);
-      expect(tester.hasRunningAnimations, isTrue);
-
-      documents.emit([documentWith(title: 'فاتورة كهرباء')]);
-      reminders.emit(reminderWith());
-      await tester.pumpAndSettle();
-
-      expect(find.text('فاتورة كهرباء'), findsOneWidget);
-      expect(find.byType(SkeletonBox), findsNothing);
-      // A shimmer that outlives its placeholders would keep the device
-      // redrawing frames behind a screen that has already finished loading.
-      expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('the scan actions are usable before the data arrives', (
-      tester,
-    ) async {
-      await pumpApp(tester, homeUnderTest(), settle: false);
-
-      // Loading sections must never block the app's main action.
-      expect(find.text(ar.homeScanTitle), findsOneWidget);
-      expect(find.text(ar.homeGreetingTitle), findsOneWidget);
-    });
+  auditScreenLayout('HomeScreen', (tester, locale, scaler) {
+    usage.emit(usageWith(limit: 5, remaining: 2));
+    return pumpHome(tester, locale: locale, textScaler: scaler);
   });
 
-  group('HomeGreeting', () {
-    testWidgets('exposes the title as a header for screen readers', (
-      tester,
-    ) async {
-      await pumpApp(tester, const HomeGreeting());
+  auditScreenLayout(
+    'HomeScreen, on a very small phone',
+    (tester, locale, scaler) =>
+        pumpHome(tester, locale: locale, textScaler: scaler),
+    size: const Size(320, 568),
+  );
 
-      expect(
-        tester.getSemantics(find.text(ar.homeGreetingTitle)),
-        isSemantics(isHeader: true),
-      );
-    });
+  test('the letter stands out from its desk', () {
+    const colors = AppColors.light;
+
+    expect(colors.photoDesk, isNot(colors.card));
+    expect(colors.photoDesk, isNot(colors.surface));
+  });
+
+  testWidgets('the title is as large as the titles of the other tabs', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    final title = tester.widget<Text>(find.text(ar.homeTitle));
+
+    expect(title.style?.fontSize, AppTypography.headlineLarge.fontSize);
+  });
+
+  testWidgets('the photo card photographs wherever it is pressed', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PhotoCard)) + const Offset(40, 40),
+    );
+
+    expect((scans, picks), (2, 0));
+  });
+
+  testWidgets('the gallery row picks a photo', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homePickImage));
+
+    expect((scans, picks), (0, 1));
+  });
+
+  testWidgets('a screen reader hears one photo button with its line', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('${ar.homeScanTitle}، ${ar.homeScanSubtitle}'),
+      ),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('tells the launch screen once that it is whole', (tester) async {
+    await pumpHome(tester);
+    usage.emit(usageWith(limit: 5, remaining: 2));
+    await tester.pumpAndSettle();
+
+    expect(loads, 1);
+  });
+
+  testWidgets('says how many papers are left only near the end of the day', (
+    tester,
+  ) async {
+    usage.emit(usageWith(limit: 5, remaining: 3));
+    await pumpHome(tester);
+    expect(find.byType(ClockChip), findsNothing);
+    expect(find.text(ar.homeScanSubtitle), findsOneWidget);
+
+    usage.emit(usageWith(limit: 5, remaining: 2));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.widgetWithText(ClockChip, ar.homeLastPapersLeft(2)),
+      findsOneWidget,
+    );
+    expect(find.text(ar.homeScanSubtitle), findsNothing);
+  });
+
+  testWidgets('before the first paper the video is a card of its own', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+
+    expect(find.byType(HowToCard), findsOneWidget);
+    expect(find.byType(HowToButton), findsNothing);
+  });
+
+  testWidgets('after the first paper the video is a button in the header', (
+    tester,
+  ) async {
+    papers.emit([savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.byType(HowToButton), findsOneWidget);
+    expect(find.byType(HowToCard), findsNothing);
+  });
+
+  testWidgets('shows the newest paper only', (tester) async {
+    papers.emit([savedPaperWith(id: 'p2'), savedPaperWith()]);
+    await pumpHome(tester);
+
+    expect(find.text('p2 · 27/12'), findsOneWidget);
+    expect(find.text('p1 · 27/12'), findsNothing);
+  });
+
+  testWidgets('papers that cannot be read leave the camera and the button', (
+    tester,
+  ) async {
+    papers.emitFailure();
+    await pumpHome(tester);
+
+    await tester.tap(find.text(ar.homeScanTitle));
+
+    expect(scans, 1);
+    expect(find.byType(HowToButton), findsOneWidget);
+  });
+
+  testWidgets('the video card opens the video', (tester) async {
+    await pumpHome(tester);
+
+    await tester.ensureVisible(find.byType(HowToCard));
+    await tester.tap(find.byType(HowToCard));
+
+    expect(videos, 1);
+  });
+
+  testWidgets('the video button in the header opens the video', (tester) async {
+    papers.emit([savedPaperWith()]);
+    await pumpHome(tester);
+
+    await tester.tap(find.byType(HowToButton));
+
+    expect(videos, 1);
+  });
+
+  testWidgets('a screen reader can open the video', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpHome(tester);
+
+    expect(
+      tester.getSemantics(find.byType(HowToCard)),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('nothing on Home moves by itself', (tester) async {
+    await pumpMovingHome(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

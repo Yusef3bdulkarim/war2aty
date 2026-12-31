@@ -108,6 +108,29 @@ enum StrokeGlyph {
   /// page's tint. The struck-through shape still reads as "no signal".
   wifiOff,
 
+  /// [wifiOff] without the stroke — «شغّل الواي فاي» on the no-internet page
+  /// (F23).
+  wifi,
+
+  /// An airplane seen from above — «وضع الطيران» on the no-internet page
+  /// (F23).
+  airplane,
+
+  /// Four rising signal bars — a weak network, on the no-internet page (F23).
+  signal,
+
+  /// A light bulb — a tip on the daily-limit page (F23).
+  lightbulb,
+
+  /// A lightning bolt — the camera's flash, on (F24).
+  flash,
+
+  /// The bolt struck through — the camera's flash, off (F24).
+  flashOff,
+
+  /// The bolt with a small «A» — the camera's flash, automatic (F24).
+  flashAuto,
+
   /// A simple plus sign — the add action on the note card (F08-T09).
   plus,
 
@@ -118,38 +141,40 @@ enum StrokeGlyph {
   /// A paper airplane — «السماح بإرسال النص للتحليل» in Settings (F11-T02).
   send,
 
-  /// A globe — the language switch in Settings (F11-T04).
+  /// A globe.
   globe,
 
   /// A large "A" beside a smaller one — the text-size setting (F11-T05).
   textSize,
 
-  /// A circle, half solid — «تباين عالي» in Settings (F11-T06).
+  /// A circle, half solid.
   contrast,
 
-  /// A speaker with sound waves — «صوت القراءة» in Settings (F11-T07).
+  /// A speaker with sound waves.
   speaker,
 
-  /// A play triangle — «تجربة الصوت» in Settings (F11-T07).
-  ///
-  /// A dedicated glyph rather than reusing [StrokeIcon] with Material's own
-  /// `Icons.play_arrow_rounded` (what `AudioOptionsSheet`/`AudioMiniPlayerBar`
-  /// use for the same shape): every row in a `SettingsSection` draws its
-  /// leading icon as a [StrokeGlyph], and this is the design's own play glyph
-  /// from the same «الصوت والقراءة» card.
   play,
 
-  /// A circular arrow with its tail — «استكمال القراءة من آخر مكان» in
-  /// Settings (F11-T07).
-  resume,
+  stop,
 
-  /// A padlock — «إخفاء التفاصيل الحساسة من شاشة القفل» in Settings
-  /// (F11-T10).
+  /// A padlock.
   lock,
 
   /// A waste bin — the settings' delete-all rows (F11-T11), e.g. «حذف كل
   /// المستندات».
   trash,
+
+  paperExplanationSheet,
+
+  paperChecklist,
+
+  bell,
+
+  phone,
+
+  locationPin,
+
+  expand,
 
   navHome,
   navDocuments,
@@ -180,14 +205,6 @@ String _roundedRect(double x, double y, double w, double h, double r) =>
     'h${-(w - r * 2)}'
     'a$r $r 0 0 1 ${-r} ${-r}'
     'z';
-
-/// The document kinds, in the order the onboarding grid shows them.
-const List<StrokeGlyph> documentKindGlyphs = [
-  StrokeGlyph.appointment,
-  StrokeGlyph.invoice,
-  StrokeGlyph.government,
-  StrokeGlyph.education,
-];
 
 /// Each glyph's SVG `d` data, copied verbatim from `Waraqti.dc.html`.
 ///
@@ -232,6 +249,23 @@ final Map<StrokeGlyph, String> _glyphPaths = {
   StrokeGlyph.wifiOff:
       'M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01 '
       'M2 8.8a15 15 0 0 1 20 0 M2 2l20 20',
+  // The F23 mockups' own icons, drawn in the same 24×24 stroke style.
+  StrokeGlyph.wifi:
+      'M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01 '
+      'M2 8.8a15 15 0 0 1 20 0',
+  StrokeGlyph.airplane:
+      'M12 21l1.5-1.5V15l7 2v-2l-7-4.5V5a1.5 1.5 0 0 0-3 0v5.5l-7 4.5v2l7-2'
+      'v4.5z',
+  StrokeGlyph.signal: 'M4 20v-3 M9 20v-7 M14 20v-11 M19 20V4',
+  StrokeGlyph.lightbulb:
+      'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 '
+      '1-2.5A6 6 0 0 0 12 3z',
+  StrokeGlyph.flash: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z',
+  StrokeGlyph.flashOff: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z M3 3l18 18',
+  // A smaller bolt, shifted up and left, with the «A» in the lower corner.
+  StrokeGlyph.flashAuto:
+      'M11 2 3.5 12.5h6l-1 7.5 7.5-10.5h-6l1-7.5z '
+      'M16 22l2.75-7 2.75 7 M17.1 19.6h3.3',
   StrokeGlyph.arrowBack: 'M15 6l6 6-6 6 M3 12h18',
   // `<circle cx=11 cy=11 r=7/>` plus the handle.
   StrokeGlyph.plus: 'M12 5v14M5 12h14',
@@ -245,7 +279,7 @@ final Map<StrokeGlyph, String> _glyphPaths = {
   StrokeGlyph.speaker:
       'M11 5 6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14',
   StrokeGlyph.play: 'M8 5v14l11-7z',
-  StrokeGlyph.resume: 'M3 12a9 9 0 1 0 9-9 M3 3v5h5',
+  StrokeGlyph.stop: _roundedRect(6, 6, 12, 12, 2),
   // `<rect x=3 y=11 width=18 height=10 rx=2/>` plus the shackle arc.
   StrokeGlyph.lock:
       '${_roundedRect(3, 11, 18, 10, 2)} M7 11V8a5 5 0 0 1 10 0v3',
@@ -281,6 +315,26 @@ final Map<StrokeGlyph, String> _glyphPaths = {
       'M9.5 3 11 8l5 1.5-5 1.5L9.5 16 8 11l-5-1.5L8 8z '
       'M18 13l.8 2.5L21 16l-2.2.5L18 19l-.8-2.5L15 16l2.2-.5z',
   StrokeGlyph.star: 'M9.5 3 11 8l5 1.5-5 1.5L9.5 16 8 11l-5-1.5L8 8z',
+  StrokeGlyph.paperExplanationSheet:
+      'M14 3v4a1 1 0 0 0 1 1h4 '
+      'M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z '
+      'M9 9h1 M9 13h6 M9 17h6',
+  StrokeGlyph.paperChecklist:
+      'M9 11l3 3 8-8 '
+      'M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9',
+  StrokeGlyph.bell:
+      'M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 '
+      '7 0 0 1 4-6 M9 17v1a3 3 0 0 0 6 0v-1',
+  StrokeGlyph.phone:
+      'M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2A16 16 0 '
+      '0 1 3 6a2 2 0 0 1 2-2',
+  StrokeGlyph.locationPin:
+      '${_circle(12, 11, 3)} '
+      'M17.657 16.657 13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 '
+      '11.314 0z',
+  StrokeGlyph.expand:
+      'M4 8V6a2 2 0 0 1 2-2h2 M4 16v2a2 2 0 0 0 2 2h2 M16 4h2a2 2 0 0 1 2 2v2 '
+      'M16 20h2a2 2 0 0 0 2-2v-2',
   StrokeGlyph.navHome: 'M3 10.5 12 3l9 7.5 M5 9.5V20h14V9.5',
   StrokeGlyph.navDocuments:
       'M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1'

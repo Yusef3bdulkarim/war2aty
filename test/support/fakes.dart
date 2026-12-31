@@ -3,50 +3,34 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
-import 'package:war2aty/core/accessibility/high_contrast_store.dart';
 import 'package:war2aty/core/accessibility/text_size.dart';
 import 'package:war2aty/core/accessibility/text_size_store.dart';
-import 'package:war2aty/core/analysis/analysis_consent_store.dart';
-import 'package:war2aty/core/analysis/processing_mode.dart';
-import 'package:war2aty/core/analysis/processing_mode_store.dart';
+import 'package:war2aty/core/app_update/minimum_app_version_store.dart';
 import 'package:war2aty/core/audio/default_reading_speed_store.dart';
-import 'package:war2aty/core/audio/default_reading_voice_store.dart';
 import 'package:war2aty/core/audio/reading_speed.dart';
-import 'package:war2aty/core/audio/resume_reading_enabled_store.dart';
 import 'package:war2aty/core/audio/tts_voice.dart';
 import 'package:war2aty/core/connectivity/connectivity_service.dart';
 import 'package:war2aty/core/database/app_database.dart';
-import 'package:war2aty/core/documents/analysis_amount.dart';
-import 'package:war2aty/core/documents/analysis_date.dart';
-import 'package:war2aty/core/documents/analysis_status.dart';
-import 'package:war2aty/core/documents/analysis_summary.dart';
-import 'package:war2aty/core/documents/analysis_warning.dart';
-import 'package:war2aty/core/documents/confidence_band.dart';
-import 'package:war2aty/core/documents/document_analysis.dart';
-import 'package:war2aty/core/documents/document_category.dart';
-import 'package:war2aty/core/documents/document_image_store.dart';
-import 'package:war2aty/core/documents/document_kind.dart';
-import 'package:war2aty/core/documents/documents_repository.dart';
-import 'package:war2aty/core/documents/key_information.dart';
-import 'package:war2aty/core/documents/recent_document.dart';
-import 'package:war2aty/core/documents/recent_documents_repository.dart';
-import 'package:war2aty/core/documents/required_action.dart';
-import 'package:war2aty/core/documents/saved_document.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/localization/locale_store.dart';
 import 'package:war2aty/core/logging/log_sink.dart';
+import 'package:war2aty/core/papers/explain_outcome.dart';
+import 'package:war2aty/core/papers/paper_explanation.dart';
+import 'package:war2aty/core/papers/paper_image_store.dart';
+import 'package:war2aty/core/papers/paper_status.dart';
+import 'package:war2aty/core/papers/paper_todo.dart';
+import 'package:war2aty/core/papers/papers_repository.dart';
+import 'package:war2aty/core/papers/saved_paper.dart';
 import 'package:war2aty/core/permissions/notification_permission_repository.dart';
 import 'package:war2aty/core/permissions/permission_service.dart';
+import 'package:war2aty/core/platform/external_link_service.dart';
+import 'package:war2aty/core/platform/system_tts_settings.dart';
 import 'package:war2aty/core/reminders/local_notifications_port.dart';
-import 'package:war2aty/core/reminders/notification_privacy_store.dart';
 import 'package:war2aty/core/reminders/reminder.dart';
 import 'package:war2aty/core/reminders/reminder_alert.dart';
 import 'package:war2aty/core/reminders/reminder_alert_status.dart';
 import 'package:war2aty/core/reminders/reminder_scheduler.dart';
 import 'package:war2aty/core/reminders/reminder_status.dart';
 import 'package:war2aty/core/reminders/reminders_repository.dart';
-import 'package:war2aty/core/reminders/upcoming_reminder.dart';
-import 'package:war2aty/core/reminders/upcoming_reminder_repository.dart';
 import 'package:war2aty/core/result/result.dart';
 import 'package:war2aty/core/settings/app_settings_repository.dart';
 import 'package:war2aty/core/storage/analysis_session.dart';
@@ -54,59 +38,90 @@ import 'package:war2aty/core/storage/analysis_session_storage.dart';
 import 'package:war2aty/core/storage/secure_storage_service.dart';
 import 'package:war2aty/core/usage/daily_usage.dart';
 import 'package:war2aty/core/usage/usage_repository.dart';
+import 'package:war2aty/core/voice/fixed_line_player.dart';
 import 'package:war2aty/features/audio_reader/domain/entities/tts_event.dart';
+import 'package:war2aty/features/audio_reader/domain/services/reading_queue.dart';
 import 'package:war2aty/features/audio_reader/domain/services/text_to_speech_service.dart';
-import 'package:war2aty/features/capture/domain/entities/camera_frame.dart';
+import 'package:war2aty/features/audio_reader/domain/usecases/chunk_text_for_speaking.dart';
+import 'package:war2aty/features/audio_reader/domain/usecases/segment_language_runs.dart';
+import 'package:war2aty/features/audio_reader/domain/usecases/select_voice_for_reading.dart';
+import 'package:war2aty/features/audio_reader/domain/usecases/transliterate_latin_to_arabic.dart';
+import 'package:war2aty/features/bootstrap/domain/services/legacy_document_files_purge.dart';
+import 'package:war2aty/features/capture/domain/entities/camera_capabilities.dart';
+import 'package:war2aty/features/capture/domain/entities/camera_flash_mode.dart';
 import 'package:war2aty/features/capture/domain/entities/captured_photo.dart';
-import 'package:war2aty/features/capture/domain/entities/document_quad.dart';
-import 'package:war2aty/features/capture/domain/entities/image_quality_result.dart';
+import 'package:war2aty/features/capture/domain/entities/focus_point.dart';
 import 'package:war2aty/features/capture/domain/entities/unit_rect.dart';
 import 'package:war2aty/features/capture/domain/repositories/camera_permission_repository.dart';
 import 'package:war2aty/features/capture/domain/services/camera_service.dart';
 import 'package:war2aty/features/capture/domain/services/capture_file_cleanup.dart';
-import 'package:war2aty/features/capture/domain/services/document_edge_detector.dart';
 import 'package:war2aty/features/capture/domain/services/image_cropper.dart';
+import 'package:war2aty/features/capture/domain/services/image_downscaler.dart';
 import 'package:war2aty/features/capture/domain/services/image_picker_service.dart';
-import 'package:war2aty/features/capture/domain/services/image_quality_service.dart';
 import 'package:war2aty/features/capture/domain/services/image_rotator.dart';
-import 'package:war2aty/features/capture/domain/services/perspective_corrector.dart';
+import 'package:war2aty/features/capture/domain/services/shared_image_service.dart';
 import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
-import 'package:war2aty/features/onboarding/domain/repositories/onboarding_repository.dart';
+import 'package:war2aty/features/explain/domain/repositories/explain_repository.dart';
+import 'package:war2aty/features/voice/domain/entities/pcm_format.dart';
+import 'package:war2aty/features/voice/domain/entities/speech_script.dart';
+import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
+import 'package:war2aty/features/voice/domain/entities/voice_read_outcome.dart';
+import 'package:war2aty/features/voice/domain/services/saved_audio_player.dart';
 
 /// An [AppDatabase] backed by a fresh in-memory SQLite instance.
 AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
 
-/// In-memory [LocaleStore] — no persistence, seedable for tests.
-final class FakeLocaleStore implements LocaleStore {
-  FakeLocaleStore([this._code]);
+/// [ExternalLinkService] that records instead of leaving the app (F27-T20).
+///
+/// Every test that builds a screen with the legal rows needs one, because the
+/// real implementation would hand the link to the platform.
+/// Stands in for the app's own method channel to Android's text-to-speech
+/// settings (F30-T07).
+///
+/// [available] models a phone with no such screen — iOS, or an Android build
+/// that does not register it — where the way out must not be offered at all;
+/// [opensSuccessfully] models the intent failing once it is actually fired.
+final class FakeSystemTtsSettings implements SystemTtsSettings {
+  FakeSystemTtsSettings({this.available = true, this.opensSuccessfully = true});
 
-  String? _code;
+  bool available;
+  bool opensSuccessfully;
+
+  int availableCount = 0;
+  int openCount = 0;
 
   @override
-  Future<String?> readLanguageCode() async => _code;
+  Future<bool> isAvailable() async {
+    availableCount++;
+    return available;
+  }
 
   @override
-  Future<void> writeLanguageCode(String code) async => _code = code;
+  Future<bool> open() async {
+    openCount++;
+    return opensSuccessfully;
+  }
 }
 
-/// In-memory [NotificationPrivacyStore] (F09-T14) — no persistence,
-/// seedable. `null` (the default) models a user who has never touched the
-/// setting, the same as [FakeLocaleStore]'s own default.
-final class FakeNotificationPrivacyStore implements NotificationPrivacyStore {
-  FakeNotificationPrivacyStore([this._hide]);
+final class FakeExternalLinkService implements ExternalLinkService {
+  FakeExternalLinkService({this.result = true});
 
-  bool? _hide;
+  /// What the device is pretending to answer: false models a phone with no
+  /// browser and no WhatsApp.
+  bool result;
+
+  /// Everything it was asked to open, in order.
+  final opened = <Uri>[];
 
   @override
-  Future<bool?> readHideSensitiveDetails() async => _hide;
-
-  @override
-  Future<void> writeHideSensitiveDetails(bool hide) async => _hide = hide;
+  Future<bool> open(Uri destination) async {
+    opened.add(destination);
+    return result;
+  }
 }
 
 /// In-memory [TextSizeStore] (F11-T05) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeTextSizeStore implements TextSizeStore {
   FakeTextSizeStore([this._size]);
 
@@ -119,54 +134,8 @@ final class FakeTextSizeStore implements TextSizeStore {
   Future<void> writeSize(TextSize size) async => _size = size;
 }
 
-/// In-memory [HighContrastStore] (F11-T06) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeTextSizeStore]'s own default.
-final class FakeHighContrastStore implements HighContrastStore {
-  FakeHighContrastStore([this._enabled]);
-
-  bool? _enabled;
-
-  @override
-  Future<bool?> readEnabled() async => _enabled;
-
-  @override
-  Future<void> writeEnabled(bool enabled) async => _enabled = enabled;
-}
-
-/// In-memory [AnalysisConsentStore] (F11-T02) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeLocaleStore]'s own default.
-final class FakeAnalysisConsentStore implements AnalysisConsentStore {
-  FakeAnalysisConsentStore([this._consent]);
-
-  bool? _consent;
-
-  @override
-  Future<bool?> readConsent() async => _consent;
-
-  @override
-  Future<void> writeConsent(bool consent) async => _consent = consent;
-}
-
-/// In-memory [ProcessingModeStore] (F11-T03) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeAnalysisConsentStore]'s own default.
-final class FakeProcessingModeStore implements ProcessingModeStore {
-  FakeProcessingModeStore([this._mode]);
-
-  ProcessingMode? _mode;
-
-  @override
-  Future<ProcessingMode?> readMode() async => _mode;
-
-  @override
-  Future<void> writeMode(ProcessingMode mode) async => _mode = mode;
-}
-
 /// In-memory [DefaultReadingSpeedStore] (F11-T07) — no persistence, seedable.
-/// `null` (the default) models a user who has never touched the setting, the
-/// same as [FakeProcessingModeStore]'s own default.
+/// `null` (the default) models a user who has never touched the setting.
 final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
   FakeDefaultReadingSpeedStore([this._speed]);
 
@@ -177,56 +146,6 @@ final class FakeDefaultReadingSpeedStore implements DefaultReadingSpeedStore {
 
   @override
   Future<void> writeSpeed(ReadingSpeed speed) async => _speed = speed;
-}
-
-/// In-memory [DefaultReadingVoiceStore] (F11-T07) — no persistence, seedable.
-/// `null` (the default) models «الصوت الافتراضي» — either untouched, or
-/// explicitly reset back to it.
-final class FakeDefaultReadingVoiceStore implements DefaultReadingVoiceStore {
-  FakeDefaultReadingVoiceStore([this._voice]);
-
-  TtsVoice? _voice;
-
-  @override
-  Future<TtsVoice?> readVoice() async => _voice;
-
-  @override
-  Future<void> writeVoice(TtsVoice? voice) async => _voice = voice;
-}
-
-/// In-memory [ResumeReadingEnabledStore] (F11-T07) — no persistence,
-/// seedable. `null` (the default) models a user who has never touched the
-/// setting, the same as [FakeProcessingModeStore]'s own default.
-final class FakeResumeReadingEnabledStore implements ResumeReadingEnabledStore {
-  FakeResumeReadingEnabledStore([this._enabled]);
-
-  bool? _enabled;
-
-  @override
-  Future<bool?> readEnabled() async => _enabled;
-
-  @override
-  Future<void> writeEnabled(bool enabled) async => _enabled = enabled;
-}
-
-/// In-memory [OnboardingRepository]; can be seeded as "already seen" or made
-/// to fail so the error path can be exercised.
-final class FakeOnboardingRepository implements OnboardingRepository {
-  FakeOnboardingRepository({this.seen = false, this.fails = false});
-
-  bool seen;
-  final bool fails;
-
-  @override
-  Future<Result<bool, AppFailure>> hasSeenOnboarding() async =>
-      fails ? const Err(LocalDatabaseFailure()) : Ok(seen);
-
-  @override
-  Future<Result<void, AppFailure>> markOnboardingSeen() async {
-    if (fails) return const Err(LocalDatabaseFailure());
-    seen = true;
-    return const Ok(null);
-  }
 }
 
 /// Captures written log fields for assertions.
@@ -318,13 +237,24 @@ final class FakeCameraPermissionRepository
   bool fails;
 
   int openSettingsCount = 0;
+  int currentStatusCount = 0;
+  int requestCount = 0;
+
+  /// When set, [request] waits on it before answering — the window in which
+  /// the system prompt is on screen and the app is out of the foreground.
+  /// A test holds it open to act during that window, then completes it.
+  Completer<void>? requestGate;
 
   @override
-  Future<Result<PermissionOutcome, AppFailure>> currentStatus() async =>
-      fails ? const Err(CameraPermissionFailure()) : Ok(status);
+  Future<Result<PermissionOutcome, AppFailure>> currentStatus() async {
+    currentStatusCount++;
+    return fails ? const Err(CameraPermissionFailure()) : Ok(status);
+  }
 
   @override
   Future<Result<PermissionOutcome, AppFailure>> request() async {
+    requestCount++;
+    await requestGate?.future;
     if (fails) return const Err(CameraPermissionFailure());
     status = afterRequest;
     return Ok(status);
@@ -389,11 +319,26 @@ final class FakeCameraService implements CameraService {
     this.initFails = false,
     this.captureFails = false,
     this.photo = const CapturedPhoto('/tmp/shot.jpg'),
+    this.capabilities = const CameraCapabilities(
+      hasFlash: true,
+      canFocus: true,
+    ),
   });
 
   bool initFails;
   bool captureFails;
   final CapturedPhoto photo;
+
+  /// What [initialize] reports — a phone with a flash and focus by default.
+  CameraCapabilities capabilities;
+
+  /// Set to make [setFlashMode] / [focusAt] fail.
+  bool flashFails = false;
+  bool focusFails = false;
+
+  /// Every flash mode and focus point asked for, in order.
+  final List<CameraFlashMode> flashModes = [];
+  final List<FocusPoint> focusPoints = [];
 
   /// When set, [initialize] waits on it before returning — lets a test hold the
   /// camera "opening" and interleave a suspend/close with it.
@@ -403,111 +348,47 @@ final class FakeCameraService implements CameraService {
   /// the shutter in flight and interleave a suspend()/close() with it.
   Completer<void>? captureGate;
 
-  /// Set to make [startFrameStream] fail — the live edge detector never
-  /// getting off the ground, which must stay invisible to the user (F16
-  /// locked decision #4).
-  bool streamFails = false;
-
   int initializeCount = 0;
   int captureCount = 0;
   int disposeCount = 0;
-  int startStreamCount = 0;
-  int stopStreamCount = 0;
 
-  /// Every call in order, so a test can assert *sequence* — notably that the
-  /// frame stream is stopped before the shutter fires.
-  final List<String> calls = [];
+  @override
+  Future<Result<CameraCapabilities, AppFailure>> initialize() async {
+    initializeCount++;
+    final gate = initializeGate;
+    if (gate != null) await gate.future;
+    return initFails ? const Err(ImageProcessingFailure()) : Ok(capabilities);
+  }
 
-  /// The consumer handed to [startFrameStream]; call [deliverFrame] to push a
-  /// frame through it as the camera would.
-  Future<void> Function(CameraFrame frame)? onFrame;
+  /// When set, [setFlashMode] waits on it — lets a test hold a flash change
+  /// with the camera and tap again meanwhile.
+  Completer<void>? flashGate;
 
-  /// Pushes one frame to the current stream consumer, awaiting it the way the
-  /// real service's throttle does before admitting another.
-  Future<void> deliverFrame(CameraFrame frame) async {
-    final consumer = onFrame;
-    if (consumer == null) return;
-    await consumer(frame);
+  @override
+  Future<Result<void, AppFailure>> setFlashMode(CameraFlashMode mode) async {
+    flashModes.add(mode);
+    final gate = flashGate;
+    if (gate != null) await gate.future;
+    return flashFails ? const Err(ImageProcessingFailure()) : const Ok(null);
   }
 
   @override
-  Future<Result<void, AppFailure>> initialize() async {
-    initializeCount++;
-    calls.add('initialize');
-    final gate = initializeGate;
-    if (gate != null) await gate.future;
-    return initFails ? const Err(ImageProcessingFailure()) : const Ok(null);
+  Future<Result<void, AppFailure>> focusAt(FocusPoint point) async {
+    focusPoints.add(point);
+    return focusFails ? const Err(ImageProcessingFailure()) : const Ok(null);
   }
 
   @override
   Future<Result<CapturedPhoto, AppFailure>> capturePhoto() async {
     captureCount++;
-    calls.add('capturePhoto');
     final gate = captureGate;
     if (gate != null) await gate.future;
     return captureFails ? const Err(ImageProcessingFailure()) : Ok(photo);
   }
 
   @override
-  Future<Result<void, AppFailure>> startFrameStream(
-    Future<void> Function(CameraFrame frame) onFrame,
-  ) async {
-    startStreamCount++;
-    calls.add('startFrameStream');
-    if (streamFails) return const Err(ImageProcessingFailure());
-    this.onFrame = onFrame;
-    return const Ok(null);
-  }
-
-  @override
-  Future<void> stopFrameStream() async {
-    stopStreamCount++;
-    calls.add('stopFrameStream');
-    onFrame = null;
-  }
-
-  @override
   Future<void> dispose() async {
     disposeCount++;
-    calls.add('dispose');
-  }
-}
-
-/// Scriptable [DocumentEdgeDetector] — no isolate, no pixels.
-///
-/// Defaults to finding nothing, which is the detector's ordinary answer and
-/// the one the viewfinder renders as its static guide box. Queue results with
-/// [script], or set [failure] to model a frame the detector could not read —
-/// which must look identical to "nothing found" from the user's side (F16
-/// locked decision #4).
-final class FakeDocumentEdgeDetector implements DocumentEdgeDetector {
-  FakeDocumentEdgeDetector({this.quad, this.failure});
-
-  /// Returned for every frame once [script] runs out.
-  DocumentQuad? quad;
-  AppFailure? failure;
-
-  /// Results to hand back, in order, before falling through to [quad].
-  final List<DocumentQuad?> script = [];
-
-  /// When set, [detect] waits on it — lets a test hold a detection in flight
-  /// and interleave a suspend/capture with it.
-  Completer<void>? gate;
-
-  int detectCount = 0;
-  final List<CameraFrame> frames = [];
-
-  @override
-  Future<Result<DocumentQuad?, AppFailure>> detect(CameraFrame frame) async {
-    detectCount++;
-    frames.add(frame);
-    final held = gate;
-    if (held != null) await held.future;
-
-    final fails = failure;
-    if (fails != null) return Err(fails);
-    if (script.isNotEmpty) return Ok(script.removeAt(0));
-    return Ok(quad);
   }
 }
 
@@ -518,11 +399,13 @@ final class FakeDocumentEdgeDetector implements DocumentEdgeDetector {
 final class FakeImagePickerService implements ImagePickerService {
   FakeImagePickerService({
     this.photo = const CapturedPhoto('/tmp/picked.jpg'),
+    this.lostPhoto,
     this.cancelled = false,
     this.fails = false,
   });
 
   final CapturedPhoto photo;
+  CapturedPhoto? lostPhoto;
   bool cancelled;
   bool fails;
 
@@ -540,35 +423,51 @@ final class FakeImagePickerService implements ImagePickerService {
     if (fails) return const Err(GalleryAccessFailure());
     return Ok(cancelled ? null : photo);
   }
-}
-
-/// Scriptable [ImageQualityService] — returns a fixed quality result or fails.
-final class FakeImageQualityService implements ImageQualityService {
-  FakeImageQualityService({
-    this.result = const ImageQualityResult(
-      overall: ImageQuality.good,
-      blur: ImageQuality.good,
-      resolution: ImageQuality.good,
-      brightness: ImageQuality.good,
-    ),
-    this.fails = false,
-  });
-
-  ImageQualityResult result;
-  bool fails;
-
-  int assessCount = 0;
-  CapturedPhoto? lastPhoto;
 
   @override
-  Future<Result<ImageQualityResult, AppFailure>> assess(
-    CapturedPhoto photo,
-  ) async {
-    assessCount++;
-    lastPhoto = photo;
-    if (fails) return const Err(ImageProcessingFailure());
-    return Ok(result);
+  Future<Result<CapturedPhoto?, AppFailure>> takePhotoLostWithTheApp() async {
+    if (fails) return const Err(GalleryAccessFailure());
+    final photo = lostPhoto;
+    lostPhoto = null;
+    return Ok(photo);
   }
+}
+
+final class FakeSharedImageService implements SharedImageService {
+  final StreamController<void> _arrivals = StreamController<void>.broadcast();
+  final List<Result<CapturedPhoto?, AppFailure>> _waiting = [];
+
+  Completer<void>? gate;
+  int returnCount = 0;
+
+  void hold(CapturedPhoto photo) => _waiting.add(Ok(photo));
+
+  void share(CapturedPhoto photo) {
+    hold(photo);
+    _arrivals.add(null);
+  }
+
+  void shareUnreadable() {
+    _waiting.add(const Err(ImageProcessingFailure()));
+    _arrivals.add(null);
+  }
+
+  @override
+  Stream<void> get arrivals => _arrivals.stream;
+
+  @override
+  Future<bool> isImageWaiting() async => _waiting.isNotEmpty;
+
+  @override
+  Future<Result<CapturedPhoto?, AppFailure>> takeImage() async {
+    if (_waiting.isEmpty) return const Ok(null);
+    final image = _waiting.removeAt(0);
+    await gate?.future;
+    return image;
+  }
+
+  @override
+  Future<void> returnToSender() async => returnCount++;
 }
 
 /// Scriptable [ImageRotator] — records the requested turns, returns a fixed
@@ -604,6 +503,70 @@ final class FakeImageRotator implements ImageRotator {
   }
 }
 
+final class FakeImageDownscaler implements ImageDownscaler {
+  FakeImageDownscaler({
+    this.output = const CapturedPhoto('/tmp/downscaled.jpg'),
+    this.fails = false,
+  });
+
+  final CapturedPhoto output;
+  bool fails;
+
+  int downscaleCount = 0;
+  CapturedPhoto? lastPhoto;
+
+  @override
+  Future<Result<CapturedPhoto, AppFailure>> downscale(
+    CapturedPhoto photo,
+  ) async {
+    downscaleCount++;
+    lastPhoto = photo;
+    if (fails) return const Err(ImageProcessingFailure());
+    return Ok(output);
+  }
+}
+
+final class FakeExplainRepository implements ExplainRepository {
+  FakeExplainRepository({this.output, this.fails = false, this.failure});
+
+  ExplainOutcome? output;
+  bool fails;
+
+  AppFailure? failure;
+
+  Completer<void>? gate;
+
+  Object? thrown;
+
+  int explainCount = 0;
+  CapturedPhoto? lastPhoto;
+
+  @override
+  Future<Result<ExplainOutcome, AppFailure>> explain(
+    CapturedPhoto photo,
+  ) async {
+    explainCount++;
+    lastPhoto = photo;
+    final gate = this.gate;
+    if (gate != null) await gate.future;
+    final thrown = this.thrown;
+    if (thrown != null) throw thrown;
+    if (fails) return Err(failure ?? const AnalysisServiceFailure());
+    return Ok(output ?? _defaultExplainOutcome());
+  }
+}
+
+ExplainOutcome _defaultExplainOutcome() => (
+  explanation: PaperExplanation(
+    title: 'فاتورة كهرباء',
+    status: PaperStatus.success,
+    paragraphs: const ['الفقرة الأولى.'],
+    todo: const PaperTodo(required: true, text: 'روح لأقرب فرع'),
+  ),
+  sessionId: 'session-1',
+  explainSchemaVersion: '1.0',
+);
+
 /// Scriptable [ImageCropper] — no `image` package/isolate work.
 final class FakeImageCropper implements ImageCropper {
   FakeImageCropper({this.output, this.fails = false});
@@ -637,10 +600,6 @@ final class FakeImageCropper implements ImageCropper {
   }
 }
 
-/// Scriptable [ConnectivityService] — no platform channel.
-///
-/// Defaults to online. Set [fails] to model a plugin-channel error, which
-/// [DecideAnalysisRoute] treats as offline rather than letting it escape.
 final class FakeConnectivityService implements ConnectivityService {
   FakeConnectivityService({this.connected = true, this.fails = false});
 
@@ -651,38 +610,6 @@ final class FakeConnectivityService implements ConnectivityService {
   Future<bool> hasConnectivity() async {
     if (fails) throw StateError('platform channel unavailable');
     return connected;
-  }
-}
-
-/// Scriptable [PerspectiveCorrector] — no `doclens` plugin.
-///
-/// Defaults to handing the photo back untouched, as if no document-like quad
-/// was found. Set [output] to model a successful crop, or [fails] for the
-/// typed-failure path.
-final class FakePerspectiveCorrector implements PerspectiveCorrector {
-  FakePerspectiveCorrector({this.output, this.fails = false});
-
-  /// The corrected photo to return. `null` means "hand the input back
-  /// unchanged", mirroring the real corrector's no-quad-detected case.
-  CapturedPhoto? output;
-  bool fails;
-
-  /// When set, [correct] waits on it before returning — lets a test hold the
-  /// perspective-correct step in flight and interleave a close()/suspend()
-  /// with it.
-  Completer<void>? gate;
-
-  int correctCount = 0;
-  CapturedPhoto? lastPhoto;
-
-  @override
-  Future<Result<CapturedPhoto, AppFailure>> correct(CapturedPhoto photo) async {
-    correctCount++;
-    lastPhoto = photo;
-    final gate = this.gate;
-    if (gate != null) await gate.future;
-    if (fails) return const Err(ImageProcessingFailure());
-    return Ok(output ?? photo);
   }
 }
 
@@ -738,8 +665,15 @@ final class FakeUsageRepository implements UsageRepository {
     yield* _controller.stream;
   }
 
+  /// How many times [cachedUsage] has been read — tests assert a read did
+  /// (or deliberately did not) happen.
+  int cachedReadCount = 0;
+
   @override
-  Future<Result<DailyUsage?, AppFailure>> cachedUsage() async => _latest;
+  Future<Result<DailyUsage?, AppFailure>> cachedUsage() async {
+    cachedReadCount++;
+    return _latest;
+  }
 
   /// How many times [syncUsage] has been called — tests assert on this to
   /// confirm a sync did (or deliberately did not) happen.
@@ -754,13 +688,16 @@ final class FakeUsageRepository implements UsageRepository {
       Err(:final failure) => Err(failure),
     };
   }
+
+  @override
+  bool? lastKnownExplainEnabled;
 }
 
 /// A quota with [remaining] of [limit] analyses left today.
 DailyUsage usageWith({
   required int limit,
   required int remaining,
-  bool azureOcrEnabled = false,
+  bool? explainEnabled,
 }) {
   final today = DateTime.utc(2026, 7, 22);
   return DailyUsage(
@@ -769,156 +706,7 @@ DailyUsage usageWith({
     usedCount: limit - remaining,
     remainingCount: remaining,
     resetsAt: today.add(const Duration(days: 1)),
-    azureOcrEnabled: azureOcrEnabled,
-  );
-}
-
-/// In-memory [RecentDocumentsRepository] the test drives by hand.
-final class FakeRecentDocumentsRepository implements RecentDocumentsRepository {
-  FakeRecentDocumentsRepository({List<RecentDocument>? seed}) {
-    if (seed != null) emit(seed);
-  }
-
-  final _controller =
-      StreamController<Result<List<RecentDocument>, AppFailure>>.broadcast();
-  Result<List<RecentDocument>, AppFailure> _latest = const Ok([]);
-
-  /// The limit Home asked for, so tests can assert it is honoured.
-  int? requestedLimit;
-
-  void emit(List<RecentDocument> documents) {
-    _latest = Ok(documents);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  void emitFailure([AppFailure failure = const LocalDatabaseFailure()]) {
-    _latest = Err(failure);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  Future<void> dispose() => _controller.close();
-
-  /// See [FakeUsageRepository.listenCount].
-  int listenCount = 0;
-
-  @override
-  Stream<Result<List<RecentDocument>, AppFailure>> watchRecent({
-    int limit = 3,
-  }) async* {
-    listenCount++;
-    requestedLimit = limit;
-    yield _latest;
-    yield* _controller.stream;
-  }
-}
-
-/// A saved document for tests.
-RecentDocument documentWith({
-  String id = 'doc-1',
-  String title = 'فاتورة كهرباء شهر أغسطس',
-  DocumentCategory category = DocumentCategory.invoice,
-  DocumentStorageMode storageMode = DocumentStorageMode.resultOnly,
-}) {
-  return RecentDocument(
-    id: id,
-    title: title,
-    category: category,
-    storageMode: storageMode,
-    savedAt: DateTime.utc(2026, 7, 22, 10),
-  );
-}
-
-/// A saved document's full record, for tests that need more than
-/// [documentWith]'s summary — the details screen (F08-T08).
-///
-/// [kind] rather than a category: [SavedDocument.analysis] carries no
-/// category of its own — it is derived from the kind, the same as the real
-/// entity.
-SavedDocument savedDocumentWith({
-  String id = 'doc-1',
-  String title = 'فاتورة كهرباء شهر أغسطس',
-  DocumentKind kind = DocumentKind.invoice,
-  AnalysisStatus status = AnalysisStatus.success,
-  DocumentStorageMode storageMode = DocumentStorageMode.resultOnly,
-  String? note,
-  AnalysisSummary summary = const AnalysisSummary(
-    short: 'خلاصة سريعة.',
-    detailed: 'شرح تفصيلي للورقة.',
-  ),
-  List<KeyInformation> keyInformation = const [],
-  List<AnalysisDate> dates = const [],
-  List<AnalysisAmount> amounts = const [],
-  List<RequiredAction> actions = const [],
-  List<AnalysisWarning> warnings = const [],
-  String extractedText = 'النص المستخرج من الورقة.',
-}) {
-  return SavedDocument(
-    id: id,
-    analysis: DocumentAnalysis(
-      sessionId: 'session-1',
-      status: status,
-      kind: kind,
-      title: title,
-      kindConfidence: ConfidenceBand.high,
-      summary: summary,
-      keyInformation: keyInformation,
-      dates: dates,
-      amounts: amounts,
-      actions: actions,
-      warnings: warnings,
-    ),
-    extractedText: extractedText,
-    storageMode: storageMode,
-    note: note,
-    savedAt: DateTime.utc(2026, 7, 22, 10),
-    updatedAt: DateTime.utc(2026, 7, 22, 10),
-  );
-}
-
-/// In-memory [UpcomingReminderRepository] the test drives by hand.
-final class FakeUpcomingReminderRepository
-    implements UpcomingReminderRepository {
-  FakeUpcomingReminderRepository({UpcomingReminder? seed}) {
-    if (seed != null) emit(seed);
-  }
-
-  final _controller =
-      StreamController<Result<UpcomingReminder?, AppFailure>>.broadcast();
-  Result<UpcomingReminder?, AppFailure> _latest = const Ok(null);
-
-  /// See [FakeUsageRepository.listenCount].
-  int listenCount = 0;
-
-  void emit(UpcomingReminder? reminder) {
-    _latest = Ok(reminder);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  void emitFailure([AppFailure failure = const LocalDatabaseFailure()]) {
-    _latest = Err(failure);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  Future<void> dispose() => _controller.close();
-
-  @override
-  Stream<Result<UpcomingReminder?, AppFailure>> watchNext() async* {
-    listenCount++;
-    yield _latest;
-    yield* _controller.stream;
-  }
-}
-
-/// A reminder due at [dueAt] (UTC).
-UpcomingReminder reminderWith({
-  String id = 'rem-1',
-  String title = 'دفع فاتورة الكهرباء',
-  DateTime? dueAt,
-}) {
-  return UpcomingReminder(
-    id: id,
-    title: title,
-    dueAt: dueAt ?? DateTime.utc(2026, 7, 22, 8),
+    explainEnabled: explainEnabled,
   );
 }
 
@@ -944,8 +732,14 @@ final class FakeAnalysisSessionStorage implements AnalysisSessionStorage {
   int createCount = 0;
   CapturedPhoto? lastPhoto;
 
+  /// Every session id [deleteSession] was asked to remove, in order.
+  final List<String> deleted = [];
+
   @override
   Future<Result<int, AppFailure>> deleteStaleSessions() async => const Ok(0);
+
+  @override
+  Future<void> deleteSession(String sessionId) async => deleted.add(sessionId);
 
   @override
   Future<Result<AnalysisSession, AppFailure>> createSession(
@@ -963,226 +757,15 @@ final class FakeAnalysisSessionStorage implements AnalysisSessionStorage {
   }
 }
 
-/// Scriptable [DocumentImageStore] — no filesystem, records what it was asked
-/// to encrypt and delete.
-final class FakeDocumentImageStore implements DocumentImageStore {
-  FakeDocumentImageStore({this.fails = false});
-
-  bool fails;
-
-  /// `documentId -> sourcePath` for every call to [encryptAndStore].
-  final Map<String, String> stored = {};
-
-  /// Every id passed to [delete], in order.
-  final List<String> deletedIds = [];
-
-  /// Bytes to return from [load]. When `null` and [fails] is false, returns a
-  /// 1×1 transparent PNG so a test that saves with-image gets something back
-  /// by default.
-  Uint8List? loadResult;
+/// No-op [LegacyDocumentFilesPurge] — no filesystem, so it completes without
+/// ever leaving a real `dart:io` call pending inside a `FakeAsync` zone.
+final class FakeLegacyDocumentFilesPurge implements LegacyDocumentFilesPurge {
+  int callCount = 0;
 
   @override
-  Future<Result<String, AppFailure>> encryptAndStore({
-    required String documentId,
-    required String sourcePath,
-  }) async {
-    if (fails) return const Err(FileEncryptionFailure());
-    stored[documentId] = sourcePath;
-    return Ok('/private/documents/$documentId/original.enc');
-  }
-
-  @override
-  Future<Result<Uint8List, AppFailure>> load(String documentId) async {
-    if (fails) return const Err(FileStorageFailure());
-    return Ok(loadResult ?? _onePxPng);
-  }
-
-  @override
-  Future<void> delete(String documentId) async => deletedIds.add(documentId);
-
-  /// Whether [deleteAll] was called (F11-T11).
-  bool deleteAllCalled = false;
-
-  @override
-  Future<void> deleteAll() async => deleteAllCalled = true;
-
-  /// A minimal 1×1 transparent PNG — just enough bytes for [Image.memory] to
-  /// decode without hitting the filesystem.
-  static final Uint8List _onePxPng = Uint8List.fromList(const [
-    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // PNG signature
-    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, // IHDR chunk
-    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, // 1×1
-    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89,
-    0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, // IDAT chunk
-    0x78, 0x9C, 0x62, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01, 0xE5,
-    0x27, 0xDE, 0xFC,
-    0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, // IEND chunk
-    0xAE, 0x42, 0x60, 0x82,
-  ]);
-}
-
-/// In-memory [DocumentsRepository] the test drives by hand — the read side
-/// (`watchDocuments`) works like [FakeRecentDocumentsRepository]; the two
-/// write methods just record what they were called with, for tests that
-/// exercise both sides of the interface.
-final class FakeDocumentsRepository implements DocumentsRepository {
-  FakeDocumentsRepository({List<RecentDocument>? seed}) {
-    if (seed != null) emit(seed);
-  }
-
-  final _controller =
-      StreamController<Result<List<RecentDocument>, AppFailure>>.broadcast();
-  Result<List<RecentDocument>, AppFailure> _latest = const Ok([]);
-
-  /// See [FakeUsageRepository.listenCount].
-  int listenCount = 0;
-
-  void emit(List<RecentDocument> documents) {
-    _latest = Ok(documents);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  void emitFailure([AppFailure failure = const LocalDatabaseFailure()]) {
-    _latest = Err(failure);
-    if (_controller.hasListener) _controller.add(_latest);
-  }
-
-  Future<void> dispose() =>
-      Future.wait([_controller.close(), _documentController.close()]);
-
-  /// The title filter the cubit last asked for (F08-T06). This fake never
-  /// filters by it — that matching logic is the DAO's, and is covered by
-  /// `documents_dao_test.dart` — it only records what it was asked for so a
-  /// cubit test can assert the request without re-implementing the match.
-  String? requestedTitleQuery;
-
-  /// The category filter the cubit last asked for (F08-T07). Same
-  /// record-only contract as [requestedTitleQuery].
-  DocumentCategory? requestedCategory;
-
-  @override
-  Stream<Result<List<RecentDocument>, AppFailure>> watchDocuments({
-    String? titleQuery,
-    DocumentCategory? category,
-  }) async* {
-    listenCount++;
-    requestedTitleQuery = titleQuery;
-    requestedCategory = category;
-    yield _latest;
-    yield* _controller.stream;
-  }
-
-  final _documentController =
-      StreamController<Result<SavedDocument?, AppFailure>>.broadcast();
-  Result<SavedDocument?, AppFailure> _latestDocument = const Ok(null);
-
-  /// The id [watchDocument] was last asked for (F08-T08).
-  String? requestedDocumentId;
-
-  /// See [FakeUsageRepository.listenCount], for [watchDocument] instead of
-  /// [watchDocuments].
-  int documentListenCount = 0;
-
-  void emitDocument(SavedDocument? document) {
-    _latestDocument = Ok(document);
-    if (_documentController.hasListener) {
-      _documentController.add(_latestDocument);
-    }
-  }
-
-  void emitDocumentFailure([
-    AppFailure failure = const LocalDatabaseFailure(),
-  ]) {
-    _latestDocument = Err(failure);
-    if (_documentController.hasListener) {
-      _documentController.add(_latestDocument);
-    }
-  }
-
-  @override
-  Stream<Result<SavedDocument?, AppFailure>> watchDocument(String id) async* {
-    documentListenCount++;
-    requestedDocumentId = id;
-    yield _latestDocument;
-    yield* _documentController.stream;
-  }
-
-  Result<String, AppFailure> saveOutcome = const Ok('doc-1');
-
-  @override
-  Future<Result<String, AppFailure>> saveResultOnly({
-    required DocumentAnalysis analysis,
-    required String extractedText,
-  }) async => saveOutcome;
-
-  @override
-  Future<Result<String, AppFailure>> saveWithImage({
-    required DocumentAnalysis analysis,
-    required String extractedText,
-    required String imagePath,
-  }) async => saveOutcome;
-
-  /// Outcome of [updateDocument]. Default success; set to an [Err] to test
-  /// failures (F08-T10).
-  Result<void, AppFailure> updateOutcome = const Ok(null);
-
-  /// The title [updateDocument] was last called with.
-  String? lastTitleSet;
-
-  /// The category [updateDocument] was last called with.
-  DocumentCategory? lastCategorySet;
-
-  @override
-  Future<Result<void, AppFailure>> updateDocument(
-    String id, {
-    String? title,
-    DocumentCategory? category,
-  }) async {
-    lastTitleSet = title;
-    lastCategorySet = category;
-    return updateOutcome;
-  }
-
-  /// Outcome of [deleteDocument]. Default success; set to an [Err] to test
-  /// failures (F08-T11).
-  Result<void, AppFailure> deleteOutcome = const Ok(null);
-
-  /// The id [deleteDocument] was last called with.
-  String? lastDeletedId;
-
-  @override
-  Future<Result<void, AppFailure>> deleteDocument(String id) async {
-    lastDeletedId = id;
-    return deleteOutcome;
-  }
-
-  /// Outcome of [setNote]. Default success; set to an [Err] to test failures.
-  Result<void, AppFailure> setNoteOutcome = const Ok(null);
-
-  /// The note [setNote] was last called with (F08-T09).
-  String? lastNoteSet;
-
-  /// Whether [setNote] was called with `null` (a delete).
-  bool noteDeleted = false;
-
-  @override
-  Future<Result<void, AppFailure>> setNote(String id, String? note) async {
-    lastNoteSet = note;
-    noteDeleted = note == null;
-    return setNoteOutcome;
-  }
-
-  /// Outcome of [deleteAllDocuments]. Default success; set to an [Err] to
-  /// test failures (F11-T11).
-  Result<void, AppFailure> deleteAllOutcome = const Ok(null);
-
-  /// Whether [deleteAllDocuments] was called.
-  bool deleteAllCalled = false;
-
-  @override
-  Future<Result<void, AppFailure>> deleteAllDocuments() async {
-    deleteAllCalled = true;
-    return deleteAllOutcome;
+  Future<Result<void, AppFailure>> call() async {
+    callCount++;
+    return const Ok(null);
   }
 }
 
@@ -1190,15 +773,15 @@ final class FakeDocumentsRepository implements DocumentsRepository {
 /// values matter less than that every required one is present.
 Reminder fakeReminder({
   String id = 'r1',
-  String? documentId,
   String title = 'دفع فاتورة الكهرباء',
+  String? description,
   ReminderStatus status = ReminderStatus.pending,
   bool isManual = false,
   List<DateTime> alertTimes = const [],
 }) => Reminder(
   id: id,
-  documentId: documentId,
   title: title,
+  description: description,
   eventDate: DateTime(2026, 8, 25),
   eventMinuteOfDay: 600,
   status: status,
@@ -1282,7 +865,6 @@ final class FakeRemindersRepository implements RemindersRepository {
   /// The arguments [createReminder] was last called with.
   String? lastCreatedTitle;
   String? lastCreatedDescription;
-  String? lastCreatedDocumentId;
   DateTime? lastCreatedEventDate;
   int? lastCreatedEventMinuteOfDay;
   bool? lastCreatedIsManual;
@@ -1290,7 +872,6 @@ final class FakeRemindersRepository implements RemindersRepository {
 
   @override
   Future<Result<Reminder, AppFailure>> createReminder({
-    String? documentId,
     required String title,
     String? description,
     required DateTime eventDate,
@@ -1298,7 +879,6 @@ final class FakeRemindersRepository implements RemindersRepository {
     required bool isManual,
     required List<DateTime> alertTimes,
   }) async {
-    lastCreatedDocumentId = documentId;
     lastCreatedTitle = title;
     lastCreatedDescription = description;
     lastCreatedEventDate = eventDate;
@@ -1370,13 +950,6 @@ final class FakeRemindersRepository implements RemindersRepository {
   Future<Result<List<Reminder>, AppFailure>> pendingReminders() async =>
       pendingOutcome;
 
-  Result<List<Reminder>, AppFailure> forDocumentOutcome = const Ok([]);
-
-  @override
-  Future<Result<List<Reminder>, AppFailure>> remindersForDocument(
-    String documentId,
-  ) async => forDocumentOutcome;
-
   Result<void, AppFailure> setAlertStatusOutcome = const Ok(null);
   String? lastAlertStatusId;
   ReminderAlertStatus? lastAlertStatus;
@@ -1398,8 +971,8 @@ final class FakeRemindersRepository implements RemindersRepository {
 final class FakeLocalNotificationsPort implements LocalNotificationsPort {
   int initializeCount = 0;
 
-  /// id -> (title, body) of everything currently "scheduled".
-  final Map<int, (String, String?)> scheduled = {};
+  /// id -> title of everything currently "scheduled".
+  final Map<int, String> scheduled = {};
 
   /// The `at` each id was last scheduled for, kept alongside [scheduled] so
   /// a test can assert the instant without a bespoke record type per call.
@@ -1409,27 +982,47 @@ final class FakeLocalNotificationsPort implements LocalNotificationsPort {
   /// scheduler's own failure handling.
   final Set<int> failingIds = {};
 
+  /// The payload (reminder id) each id was last scheduled with (F25).
+  final Map<int, String> payloads = {};
+
+  /// What [initialize] was handed to report taps with — call it to play a
+  /// notification tap (F25-T04).
+  void Function(String reminderId)? onOpened;
+
+  /// What [launchedReminderId] reports: the tap that "launched" the app.
+  String? launchedBy;
+
   @override
-  Future<void> initialize() async => initializeCount++;
+  Future<void> initialize({
+    required void Function(String reminderId) onOpened,
+  }) async {
+    initializeCount++;
+    this.onOpened = onOpened;
+  }
+
+  @override
+  Future<String?> launchedReminderId() async => launchedBy;
 
   @override
   Future<void> schedule({
     required int id,
     required DateTime at,
     required String title,
-    String? body,
+    required String payload,
   }) async {
     if (failingIds.contains(id)) {
       throw StateError('scheduling failed for $id');
     }
-    scheduled[id] = (title, body);
+    scheduled[id] = title;
     scheduledAt[id] = at;
+    payloads[id] = payload;
   }
 
   @override
   Future<void> cancel(int id) async {
     scheduled.remove(id);
     scheduledAt.remove(id);
+    payloads.remove(id);
   }
 
   @override
@@ -1461,6 +1054,22 @@ final class FakeAppSettingsRepository implements AppSettingsRepository {
     return clearOutcome;
   }
 }
+
+/// A [ReadingQueue] over [tts], with the real segmentation and voice
+/// selection behind it — the path every reading has gone through since
+/// F30-T11.
+///
+/// One instance per test, shared by every reading use case the test builds:
+/// the app registers the queue as a singleton because it reads the one
+/// engine's completion events as its own runs finishing, and two queues over
+/// one fake would misread each other's just as readily.
+ReadingQueue readingQueueOver(TextToSpeechService tts) => ReadingQueue(
+  tts,
+  const SegmentLanguageRuns(),
+  const SelectVoiceForReading(),
+  const ChunkTextForSpeaking(),
+  const TransliterateLatinToArabic(),
+);
 
 /// Scriptable [TextToSpeechService] — no plugin, no OS engine (F10).
 ///
@@ -1511,9 +1120,15 @@ final class FakeTextToSpeechService implements TextToSpeechService {
   /// native handlers would.
   void emitEvent(TtsEvent event) => _events.add(event);
 
+  /// Holds [speak] open until it is completed, so a test can stand in the
+  /// other half of the queue's hand-over — after the voice switch, with the
+  /// engine not yet having taken the utterance (F30-T20).
+  Completer<void>? speakGate;
+
   @override
   Future<Result<void, AppFailure>> speak(String text) async {
     spoken.add(text);
+    if (speakGate case final gate?) await gate.future;
     return speakFails ? const Err(TtsFailure()) : const Ok(null);
   }
 
@@ -1541,18 +1156,421 @@ final class FakeTextToSpeechService implements TextToSpeechService {
     return setSpeechRateFails ? const Err(TtsFailure()) : const Ok(null);
   }
 
+  /// Holds [setVoice] open until it is completed, so a test can stand inside
+  /// the queue's hand-over — between choosing an utterance and speaking it —
+  /// and see what happens if the user pauses or the engine reports something
+  /// in that window (F30-T11).
+  Completer<void>? setVoiceGate;
+
   @override
   Future<Result<void, AppFailure>> setVoice(TtsVoice voice) async {
     voicesSet.add(voice);
+    if (setVoiceGate case final gate?) await gate.future;
     return setVoiceFails ? const Err(TtsFailure()) : const Ok(null);
   }
 
   @override
-  Future<Result<List<TtsVoice>, AppFailure>> getVoices() async =>
-      getVoicesFails ? const Err(TtsFailure()) : Ok(voices);
+  Future<Result<List<TtsVoice>, AppFailure>> getVoices() async {
+    getVoicesCount++;
+    return getVoicesFails ? const Err(TtsFailure()) : Ok(voices);
+  }
+
+  /// How many times [getVoices] was asked (F30-T04) — so a test can prove the
+  /// real service's cache is what keeps this slow call off every reading.
+  int getVoicesCount = 0;
+
+  @override
+  void forgetVoices() => forgetVoicesCount++;
+
+  int forgetVoicesCount = 0;
+
+  /// The engine's ceiling on one utterance (F30-T15) — `null` by default,
+  /// which is a platform that declares none, so a test that is not about
+  /// chunking sees the whole run spoken as one utterance exactly as before.
+  int? maxInputLength;
+
+  /// How many times [getMaxInputLength] was asked, for the same reason
+  /// [getVoicesCount] exists: the real service caches it, and the warm-up is
+  /// what fills that cache.
+  int maxInputLengthCount = 0;
+
+  @override
+  Future<int?> getMaxInputLength() async {
+    maxInputLengthCount++;
+    return maxInputLength;
+  }
 
   @override
   Stream<TtsEvent> get events => _events.stream;
 
   Future<void> dispose() => _events.close();
+}
+
+/// Scriptable [SavedAudioPlayer] — the second phase's player with no platform
+/// behind it (F37-T19).
+///
+/// Drives everything `ReplaySavedAudio` and `VoicePlaybackCubit` have to get
+/// right about a replay: a load that fails, a load that cannot report the
+/// length, a position that moves, an end that arrives, and a player that
+/// throws on the way in.
+final class FakeSavedAudioPlayer implements SavedAudioPlayer {
+  FakeSavedAudioPlayer({this.duration = const Duration(seconds: 30)});
+
+  /// What [load] answers with, or the [failure] below instead.
+  Duration duration;
+
+  AppFailure? failure;
+
+  /// A player that accepted the audio and then refused to start.
+  bool throwOnPlay = false;
+
+  /// Holds [load] open, so a test can let the listener leave while the audio
+  /// is still being decrypted.
+  Completer<void>? holdLoad;
+
+  final _positions = StreamController<Duration>.broadcast(sync: true);
+  final _completions = StreamController<void>.broadcast(sync: true);
+
+  final List<String> loaded = [];
+  final List<({int bytes, Duration startAt})> loadedPcm = [];
+  Completer<void>? holdPlay;
+  var plays = 0;
+  var pauses = 0;
+  var stops = 0;
+  final List<Duration> seeks = [];
+  final List<double> speedCalls = [];
+
+  @override
+  Future<Result<Duration, AppFailure>> load(String id) async {
+    loaded.add(id);
+    await holdLoad?.future;
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    return Ok(duration);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> loadPcm(
+    Uint8List pcm,
+    PcmFormat format, {
+    Duration startAt = Duration.zero,
+  }) async {
+    loadedPcm.add((bytes: pcm.length, startAt: startAt));
+    final failure = this.failure;
+    return failure == null ? const Ok(null) : Err(failure);
+  }
+
+  @override
+  Future<void> play() async {
+    if (throwOnPlay) throw const _NoAudioPlayer();
+    plays++;
+    await holdPlay?.future;
+  }
+
+  @override
+  Future<void> pause() async => pauses++;
+
+  @override
+  Future<void> seek(Duration position) async => seeks.add(position);
+
+  @override
+  Future<void> setSpeed(double multiplier) async => speedCalls.add(multiplier);
+
+  @override
+  Future<void> stop() async => stops++;
+
+  @override
+  Stream<Duration> get position => _positions.stream;
+
+  @override
+  Stream<void> get completions => _completions.stream;
+
+  /// The player reporting where it has reached.
+  void tick(Duration position) => _positions.add(position);
+
+  /// The player reaching the end of the audio.
+  void finish() => _completions.add(null);
+
+  Future<void> dispose() async {
+    await _positions.close();
+    await _completions.close();
+  }
+}
+
+/// What a platform player with nothing behind it throws.
+final class _NoAudioPlayer implements Exception {
+  const _NoAudioPlayer();
+}
+
+final class FakePaperImageStore implements PaperImageStore {
+  FakePaperImageStore({this.fails = false});
+
+  bool fails;
+
+  final Map<String, String> stored = {};
+  final List<String> deletedIds = [];
+  final List<String> loadedIds = [];
+  bool deleteAllCalled = false;
+  Uint8List? loadResult;
+  Completer<void>? loadGate;
+
+  int get loadCallCount => loadedIds.length;
+
+  @override
+  Future<Result<String, AppFailure>> encryptAndStore({
+    required String paperId,
+    required String sourcePath,
+  }) async {
+    if (fails) return const Err(FileEncryptionFailure());
+    stored[paperId] = sourcePath;
+    return Ok('/private/paper_images/$paperId/image.enc');
+  }
+
+  @override
+  Future<Result<Uint8List, AppFailure>> load(String paperId) async {
+    loadedIds.add(paperId);
+    if (loadGate != null) await loadGate!.future;
+    if (fails) return const Err(FileStorageFailure());
+    return Ok(loadResult ?? Uint8List(0));
+  }
+
+  @override
+  Future<Result<void, AppFailure>> delete(String paperId) async {
+    deletedIds.add(paperId);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> deleteAll() async {
+    deleteAllCalled = true;
+    return const Ok(null);
+  }
+}
+
+final class FakePapersRepository implements PapersRepository {
+  FakePapersRepository({List<SavedPaper>? seed}) {
+    if (seed != null) emit(seed);
+  }
+
+  final _controller =
+      StreamController<Result<List<SavedPaper>, AppFailure>>.broadcast();
+  Result<List<SavedPaper>, AppFailure> _latest = const Ok([]);
+
+  void emit(List<SavedPaper> papers) {
+    _latest = Ok(papers);
+    if (_controller.hasListener) _controller.add(_latest);
+  }
+
+  void emitFailure([AppFailure failure = const LocalDatabaseFailure()]) {
+    _latest = Err(failure);
+    if (_controller.hasListener) _controller.add(_latest);
+  }
+
+  @override
+  Stream<Result<List<SavedPaper>, AppFailure>> watchPapers() async* {
+    yield _latest;
+    yield* _controller.stream;
+  }
+
+  final _paperController =
+      StreamController<Result<SavedPaper?, AppFailure>>.broadcast();
+  Result<SavedPaper?, AppFailure> _latestPaper = const Ok(null);
+  String? requestedPaperId;
+
+  void emitPaper(SavedPaper? paper) {
+    _latestPaper = Ok(paper);
+    if (_paperController.hasListener) _paperController.add(_latestPaper);
+  }
+
+  void emitPaperFailure([AppFailure failure = const LocalDatabaseFailure()]) {
+    _latestPaper = Err(failure);
+    if (_paperController.hasListener) _paperController.add(_latestPaper);
+  }
+
+  @override
+  Stream<Result<SavedPaper?, AppFailure>> watchPaper(String id) async* {
+    requestedPaperId = id;
+    yield _latestPaper;
+    yield* _paperController.stream;
+  }
+
+  Result<String, AppFailure> insertOutcome = const Ok('p1');
+  String? lastInsertedId;
+  ExplainOutcome? lastInsertedOutcome;
+  DateTime? lastPhotographedAt;
+  String? lastEncryptedImagePath;
+
+  @override
+  Future<Result<String, AppFailure>> insertPaper({
+    String? id,
+    required ExplainOutcome outcome,
+    required DateTime photographedAt,
+    String? encryptedImagePath,
+  }) async {
+    lastInsertedId = id;
+    lastInsertedOutcome = outcome;
+    lastPhotographedAt = photographedAt;
+    lastEncryptedImagePath = encryptedImagePath;
+    return insertOutcome;
+  }
+
+  Result<void, AppFailure> recordReadingOutcome = const Ok(null);
+  String? lastRecordedId;
+  VoiceReadOutcome? lastRecordedOutcome;
+
+  @override
+  Future<Result<void, AppFailure>> recordReading({
+    required String id,
+    required VoiceReadOutcome outcome,
+  }) async {
+    lastRecordedId = id;
+    lastRecordedOutcome = outcome;
+    return recordReadingOutcome;
+  }
+
+  final savedScripts = <String, SpeechScript>{};
+
+  @override
+  Future<Result<void, AppFailure>> saveSpeechScript({
+    required String id,
+    required SpeechScript script,
+  }) async {
+    savedScripts[id] = script;
+    return const Ok(null);
+  }
+
+  Result<void, AppFailure> deleteOutcome = const Ok(null);
+  String? lastDeletedId;
+
+  @override
+  Future<Result<void, AppFailure>> deletePaper(String id) async {
+    lastDeletedId = id;
+    return deleteOutcome;
+  }
+
+  Result<void, AppFailure> deleteAllOutcome = const Ok(null);
+  bool deleteAllCalled = false;
+
+  @override
+  Future<Result<void, AppFailure>> deleteAllPapers() async {
+    deleteAllCalled = true;
+    return deleteAllOutcome;
+  }
+
+  Future<void> dispose() =>
+      Future.wait([_controller.close(), _paperController.close()]);
+}
+
+SavedPaper savedPaperWith({
+  String id = 'p1',
+  PaperExplanation? explanation,
+  String sessionId = 'session-1',
+  String explainSchemaVersion = '1.0',
+  DateTime? photographedAt,
+  DateTime? savedAt,
+  String? encryptedImagePath,
+  DateTime? eventDay,
+  int? eventMinuteOfDay,
+  bool audioSaved = false,
+  List<SpokenCardSpan> spans = const [],
+  SpeechScript? speechScript,
+}) {
+  return SavedPaper(
+    id: id,
+    explanation:
+        explanation ??
+        PaperExplanation(
+          title: 'فاتورة كهرباء',
+          status: PaperStatus.success,
+          paragraphs: const ['الفقرة الأولى.'],
+          todo: const PaperTodo(required: true, text: 'روح لأقرب فرع'),
+        ),
+    sessionId: sessionId,
+    explainSchemaVersion: explainSchemaVersion,
+    photographedAt: photographedAt ?? DateTime(2026, 11, 16, 9),
+    savedAt: savedAt ?? DateTime(2026, 11, 16, 9, 2),
+    encryptedImagePath: encryptedImagePath,
+    eventDay: eventDay,
+    eventMinuteOfDay: eventMinuteOfDay,
+    audioSaved: audioSaved,
+    spans: spans,
+    speechScript: speechScript,
+  );
+}
+
+final class FakeFixedLinePlayer implements FixedLinePlayer {
+  final List<String> played = [];
+  String? playing;
+  Object? _owner;
+  int stopCount = 0;
+  int disposeCount = 0;
+  bool isPaused = false;
+  AppFailure? failure;
+  Completer<void>? playToEndGate;
+
+  @override
+  Future<Result<void, AppFailure>> play(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    played.add(assetPath);
+    playing = assetPath;
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> playToEnd(
+    String assetPath, {
+    required Object owner,
+  }) async {
+    _owner = owner;
+    final gate = playToEndGate;
+    if (gate != null) {
+      played.add(assetPath);
+      playing = assetPath;
+      await gate.future;
+      return const Ok(null);
+    }
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    played.add(assetPath);
+    playing = assetPath;
+    return const Ok(null);
+  }
+
+  @override
+  Future<void> pause({required Object owner}) async => isPaused = true;
+
+  @override
+  Future<void> resume({required Object owner}) async => isPaused = false;
+
+  @override
+  Future<void> stop({required Object owner}) async {
+    stopCount++;
+    if (!identical(owner, _owner)) return;
+    playing = null;
+    final gate = playToEndGate;
+    if (gate != null && !gate.isCompleted) gate.complete();
+  }
+
+  @override
+  Future<void> dispose() async => disposeCount++;
+}
+
+final class FakeMinimumAppVersionStore implements MinimumAppVersionStore {
+  FakeMinimumAppVersionStore([this._version]);
+
+  String? _version;
+
+  @override
+  Future<Result<String?, AppFailure>> read() async => Ok(_version);
+
+  @override
+  Future<Result<void, AppFailure>> write(String version) async {
+    _version = version;
+    return const Ok(null);
+  }
 }

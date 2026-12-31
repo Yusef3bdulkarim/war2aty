@@ -67,7 +67,7 @@ enable_signup = false
 enable_confirmations = false
 
 [edge_runtime]
-# Disabled: `supabase start` does not pass `.env` secrets (Azure/Groq/Salt) to
+# Disabled: `supabase start` does not pass `.env` secrets (AI keys, salt) to
 # the Edge Runtime container. Edge Functions are served separately with
 # `supabase functions serve --env-file supabase/.env` so they see the keys.
 enabled = false
@@ -85,6 +85,38 @@ verify_jwt = true
 [functions.get-usage]
 verify_jwt = true
 
+# F27-T12. Authenticated like the rest, deliberately: an open error-report
+# endpoint is an unauthenticated write path, and the repo is public (B3).
+# The cost is that a crash before the anonymous session exists goes unreported
+# — a known, recorded gap, and the right side to err on.
+[functions.report-error]
+verify_jwt = true
+
+# F36-T16. The one-call endpoint: reads the photo and explains it server-side.
+# Authenticated like the rest — anonymous JWT, same as ocr-document.
+[functions.explain-document]
+verify_jwt = true
+
+[functions.speech-tokens]
+verify_jwt = true
+static_files = [
+  "./functions/_shared/speech/assets/arz-lexicon.tsv.br",
+  "./functions/_shared/speech/assets/phonemizer.wasm",
+  "./functions/_shared/speech/assets/dizione/align.json",
+  "./functions/_shared/speech/assets/dizione/g2p.bin",
+  "./functions/_shared/speech/assets/dizione/homographs.json",
+  "./functions/_shared/speech/assets/dizione/lexicon.tsv.br",
+  "./functions/_shared/speech/assets/espeak-ng-data/arz_dict.br",
+  "./functions/_shared/speech/assets/espeak-ng-data/intonations",
+  "./functions/_shared/speech/assets/espeak-ng-data/lang/sem/arz",
+  "./functions/_shared/speech/assets/espeak-ng-data/phondata",
+  "./functions/_shared/speech/assets/espeak-ng-data/phonindex",
+  "./functions/_shared/speech/assets/espeak-ng-data/phontab",
+]
+
 # Health is an unauthenticated liveness probe and returns no secrets (§23).
 [functions.health]
+verify_jwt = false
+
+[functions.service-watch]
 verify_jwt = false

@@ -7,12 +7,11 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/reminders/reminder.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/time/cairo_day.dart';
 import '../../../../core/time/document_date_label.dart';
 import '../../../../core/widgets/service_state_view.dart';
-import '../../../../core/widgets/top_bar_icon_button.dart';
+import '../../../../core/widgets/teal_top_bar.dart';
 import '../cubit/reminder_details_cubit.dart';
 import '../cubit/reminder_details_state.dart';
 import '../widgets/delete_reminder_sheet.dart';
@@ -20,10 +19,6 @@ import '../widgets/reminder_status_pill.dart';
 import '../widgets/snooze_sheet.dart';
 
 // From `Waraqti.dc.html` → `isReminderDetails`.
-const double _topBarTop = 56 - 52;
-const double _topBarBottom = 12;
-const double _topBarSide = AppSpacing.screenHorizontal;
-const double _topBarGap = 8;
 const double _pageSide = 18;
 const double _pageTop = 18;
 const double _pageBottom = 32;
@@ -37,7 +32,6 @@ const double _rowLabelWidth = 96;
 const double _cardRadius = AppRadii.lg;
 const double _cardPadding = 16;
 const double _sectionGapAbove = 22;
-const double _linkedDocGapAbove = 10;
 const double _actionsGapAbove = 26;
 const double _actionGap = 10;
 const double _actionHeight = 52;
@@ -50,15 +44,11 @@ const double _actionRadius = AppRadii.md;
 /// body driven entirely by the cubit's state, and every write followed by a
 /// snackbar rather than a silent success.
 class ReminderDetailsScreen extends StatelessWidget {
-  const ReminderDetailsScreen({this.onClose, this.onOpenDocument, super.key});
+  const ReminderDetailsScreen({this.onClose, super.key});
 
   /// Leaves the details screen. The router supplies it; optional so the
   /// screen can be pumped on its own in a widget test.
   final VoidCallback? onClose;
-
-  /// Opens the linked document's own details screen, given its id. `null`
-  /// leaves the linked-document row un-tappable.
-  final ValueChanged<String>? onOpenDocument;
 
   @override
   Widget build(BuildContext context) {
@@ -69,28 +59,16 @@ class ReminderDetailsScreen extends StatelessWidget {
       body: BlocBuilder<ReminderDetailsCubit, ReminderDetailsState>(
         builder: (context, state) => switch (state) {
           ReminderDetailsLoading() => const _Loading(),
-          ReminderDetailsAvailable(
-            :final reminder,
-            :final linkedDocumentTitle,
-          ) =>
-            _DetailsBody(
-              reminder: reminder,
-              linkedDocumentTitle: linkedDocumentTitle,
-              onClose: onClose,
-              onOpenDocument: onOpenDocument,
-            ),
+          ReminderDetailsAvailable(:final reminder) => _DetailsBody(
+            reminder: reminder,
+            onClose: onClose,
+          ),
           ReminderDetailsNotFound() => _StateBody(
-            glyph: StrokeGlyph.search,
-            tint: colors.surfaceAlt,
-            iconColor: colors.textMuted,
             title: context.strings.reminderDetailsNotFoundTitle,
             message: context.strings.reminderDetailsNotFoundMessage,
             onClose: onClose,
           ),
           ReminderDetailsUnavailable() => _StateBody(
-            glyph: StrokeGlyph.warningTriangle,
-            tint: colors.warningTint,
-            iconColor: colors.warning,
             title: context.strings.reminderDetailsErrorTitle,
             message: context.strings.reminderDetailsErrorMessage,
             onClose: onClose,
@@ -118,18 +96,8 @@ class _Loading extends StatelessWidget {
 /// The reminder is gone, or could not be read — one layout, two sets of
 /// words, the same shape `DocumentDetailsScreen`'s own pair uses.
 class _StateBody extends StatelessWidget {
-  const _StateBody({
-    required this.glyph,
-    required this.tint,
-    required this.iconColor,
-    required this.title,
-    required this.message,
-    this.onClose,
-  });
+  const _StateBody({required this.title, required this.message, this.onClose});
 
-  final StrokeGlyph glyph;
-  final Color tint;
-  final Color iconColor;
   final String title;
   final String message;
   final VoidCallback? onClose;
@@ -139,9 +107,6 @@ class _StateBody extends StatelessWidget {
     final strings = context.strings;
 
     return ServiceStateView(
-      glyph: glyph,
-      tint: tint,
-      iconColor: iconColor,
       title: title,
       message: message,
       primary: ServiceStateAction(
@@ -154,23 +119,20 @@ class _StateBody extends StatelessWidget {
 }
 
 class _DetailsBody extends StatelessWidget {
-  const _DetailsBody({
-    required this.reminder,
-    required this.linkedDocumentTitle,
-    this.onClose,
-    this.onOpenDocument,
-  });
+  const _DetailsBody({required this.reminder, this.onClose});
 
   final Reminder reminder;
-  final String? linkedDocumentTitle;
   final VoidCallback? onClose;
-  final ValueChanged<String>? onOpenDocument;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _TopBar(onClose: onClose),
+        TealTopBar(
+          title: context.strings.reminderDetailsTitle,
+          backTooltip: context.strings.analysisResultBackLabel,
+          onBack: onClose,
+        ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
@@ -187,14 +149,6 @@ class _DetailsBody extends StatelessWidget {
                 _InfoCard(reminder: reminder),
                 if (reminder.description case final note? when note.isNotEmpty)
                   _DescriptionCard(note: note),
-                if (reminder.documentId case final documentId?) ...[
-                  const SizedBox(height: _linkedDocGapAbove),
-                  _LinkedDocumentButton(
-                    documentId: documentId,
-                    title: linkedDocumentTitle,
-                    onTap: onOpenDocument,
-                  ),
-                ],
                 const SizedBox(height: _actionsGapAbove),
                 _Actions(reminder: reminder, onDeleted: onClose),
               ],
@@ -202,73 +156,6 @@ class _DetailsBody extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({this.onClose});
-
-  final VoidCallback? onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final strings = context.strings;
-    // The design's arrow points towards the start of an Arabic line; in an
-    // English layout that is the other way round.
-    final mirror = Directionality.of(context) == TextDirection.ltr;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border(bottom: BorderSide(color: colors.borderSoft)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            _topBarSide,
-            _topBarTop,
-            _topBarSide,
-            _topBarBottom,
-          ),
-          child: Row(
-            children: [
-              TopBarIconButton(
-                onPressed: onClose,
-                tooltip: strings.analysisResultBackLabel,
-                icon: Transform.flip(
-                  flipX: mirror,
-                  child: StrokeIcon(
-                    StrokeGlyph.arrowBack,
-                    color: colors.ink,
-                    strokeWidth: 2,
-                  ),
-                ),
-              ),
-              const SizedBox(width: _topBarGap),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    strings.reminderDetailsTitle,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.labelCard.copyWith(
-                      fontWeight: AppTypography.extraBold,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-              ),
-              // Balances the back button so the title stays centred, the
-              // same trick `DocumentDetailsScreen`'s overflow menu slot does
-              // — this screen just has nothing to put there.
-              const SizedBox(width: TopBarIconButton.dimension),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -446,74 +333,6 @@ class _DescriptionCard extends StatelessWidget {
               Text(
                 note,
                 style: AppTypography.bodySmall.copyWith(color: colors.textBody),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LinkedDocumentButton extends StatelessWidget {
-  const _LinkedDocumentButton({
-    required this.documentId,
-    required this.title,
-    this.onTap,
-  });
-
-  final String documentId;
-
-  /// `null` while the document read is in flight, or once the linked
-  /// document has been deleted — the button still shows, but with no title
-  /// to name, and stays tappable so a stale link still resolves to whatever
-  /// the document screen itself decides to show for it.
-  final String? title;
-  final ValueChanged<String>? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final strings = context.strings;
-    // The design's arrow points towards the start of an Arabic line; in an
-    // English layout that is the other way round.
-    final mirror = Directionality.of(context) == TextDirection.ltr;
-
-    return Material(
-      color: colors.surfaceTeal,
-      borderRadius: BorderRadius.circular(_cardRadius),
-      child: InkWell(
-        onTap: onTap == null ? null : () => onTap!(documentId),
-        borderRadius: BorderRadius.circular(_cardRadius),
-        child: Padding(
-          padding: const EdgeInsets.all(_cardPadding),
-          child: Row(
-            children: [
-              StrokeIcon(
-                StrokeGlyph.documentCheck,
-                color: colors.brandPrimary,
-                size: _rowIconSize,
-              ),
-              const SizedBox(width: _rowGapInner),
-              Expanded(
-                child: Text(
-                  title ?? strings.reminderDetailsLinkedDocumentLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: _rowFontSize,
-                    fontWeight: AppTypography.bold,
-                    color: colors.brandPrimary,
-                  ),
-                ),
-              ),
-              Transform.flip(
-                flipX: mirror,
-                child: StrokeIcon(
-                  StrokeGlyph.chevronForward,
-                  color: colors.brandPrimary,
-                  size: _rowIconSize,
-                ),
               ),
             ],
           ),

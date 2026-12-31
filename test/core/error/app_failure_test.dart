@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/audio/tts_error_code.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 
 /// Category-level exhaustive switch — compile-enforced over the three groups.
@@ -8,7 +9,7 @@ String _categoryOf(AppFailure failure) => switch (failure) {
   BusinessFailure() => 'business',
 };
 
-/// Leaf-level exhaustive switch over ALL 30 leaves with no `default`.
+/// Leaf-level exhaustive switch over ALL 33 leaves with no `default`.
 ///
 /// This is the exhaustiveness guard: adding a new [AppFailure] leaf without
 /// handling it here fails to compile, so the taxonomy can never silently grow.
@@ -16,11 +17,7 @@ String _describe(AppFailure failure) => switch (failure) {
   // Local
   CameraPermissionFailure() => 'camera-permission',
   GalleryAccessFailure() => 'gallery-access',
-  ImageQualityFailure() => 'image-quality',
   ImageProcessingFailure() => 'image-processing',
-  OcrInitializationFailure() => 'ocr-init',
-  OcrFailure() => 'ocr',
-  NoTextDetectedFailure() => 'no-text',
   LocalDatabaseFailure() => 'local-db',
   LaunchFailure() => 'launch',
   FileEncryptionFailure() => 'file-encryption',
@@ -28,7 +25,10 @@ String _describe(AppFailure failure) => switch (failure) {
   NotificationPermissionFailure() => 'notification-permission',
   NotificationSchedulingFailure() => 'notification-scheduling',
   TtsFailure() => 'tts',
-  AnalysisConsentDeclinedFailure() => 'consent-declined',
+  TtsEngineUnavailableFailure() => 'tts-engine-unavailable',
+  NoArabicVoiceFailure() => 'tts-no-arabic-voice',
+  ExternalLinkFailure() => 'external-link',
+  AudioPlaybackFailure() => 'audio-playback',
   // Network
   NoInternetFailure() => 'no-internet',
   RequestTimeoutFailure() => 'timeout',
@@ -41,6 +41,7 @@ String _describe(AppFailure failure) => switch (failure) {
   AnalysisServiceFailure() => 'analysis-service',
   InvalidAnalysisResponseFailure() => 'invalid-response',
   AiProviderRateLimitFailure() => 'ai-provider-rate-limit',
+  VoiceServiceFailure() => 'voice-service',
   // Business
   UnsupportedDocumentFailure() => 'unsupported-document',
   PartialAnalysisFailure() => 'partial-analysis',
@@ -52,11 +53,7 @@ void main() {
   final localLeaves = <AppFailure>[
     const CameraPermissionFailure(),
     const GalleryAccessFailure(),
-    const ImageQualityFailure(),
     const ImageProcessingFailure(),
-    const OcrInitializationFailure(),
-    const OcrFailure(),
-    const NoTextDetectedFailure(),
     const LocalDatabaseFailure(),
     const LaunchFailure(),
     const FileEncryptionFailure(),
@@ -64,7 +61,10 @@ void main() {
     const NotificationPermissionFailure(),
     const NotificationSchedulingFailure(),
     const TtsFailure(),
-    const AnalysisConsentDeclinedFailure(),
+    const TtsEngineUnavailableFailure(TtsErrorCode.service),
+    const NoArabicVoiceFailure(),
+    const ExternalLinkFailure(),
+    const AudioPlaybackFailure(),
   ];
   final networkLeaves = <AppFailure>[
     const NoInternetFailure(),
@@ -78,6 +78,7 @@ void main() {
     const AnalysisServiceFailure(),
     const InvalidAnalysisResponseFailure(),
     const AiProviderRateLimitFailure(),
+    const VoiceServiceFailure(),
   ];
   final businessLeaves = <AppFailure>[
     const UnsupportedDocumentFailure(),
@@ -87,9 +88,9 @@ void main() {
   ];
 
   group('taxonomy shape', () {
-    test('has 15 local + 11 network + 4 business leaves', () {
-      expect(localLeaves, hasLength(15));
-      expect(networkLeaves, hasLength(11));
+    test('has 14 local + 12 network + 4 business leaves', () {
+      expect(localLeaves, hasLength(14));
+      expect(networkLeaves, hasLength(12));
       expect(businessLeaves, hasLength(4));
     });
   });
@@ -124,12 +125,18 @@ void main() {
 
   group('equality', () {
     test('marker leaves are equal by type', () {
-      expect(const OcrFailure(), const OcrFailure());
-      expect(const OcrFailure().hashCode, const OcrFailure().hashCode);
+      expect(const ImageProcessingFailure(), const ImageProcessingFailure());
+      expect(
+        const ImageProcessingFailure().hashCode,
+        const ImageProcessingFailure().hashCode,
+      );
     });
 
     test('different marker leaves are not equal', () {
-      expect(const OcrFailure(), isNot(equals(const NoInternetFailure())));
+      expect(
+        const ImageProcessingFailure(),
+        isNot(equals(const NoInternetFailure())),
+      );
     });
 
     test('DailyLimitReachedFailure compares resetAtCairo', () {

@@ -19,7 +19,8 @@ import type { RuntimeConfig } from "../config/runtime-config.ts";
 import type { EndpointHandler } from "../http/endpoint.ts";
 import { jsonResponse } from "../http/response.ts";
 import { logEvent } from "../observability/log.ts";
-import { checkDailyLimit, type UsageReader } from "./usage-service.ts";
+import { cairoDayOf } from "../time/cairo-day.ts";
+import { evaluateDailyLimit, type UsageReader } from "./usage-service.ts";
 
 /**
  * The get-usage body. Field names mirror `DailyUsage` in
@@ -42,14 +43,34 @@ export interface UsageResponseBody {
   /** The kill switch, so the app can explain a disabled service before it tries. */
   readonly analysis_enabled: boolean;
   /**
-   * Whether the online Azure/Google image pipeline is live (F13). Read by
-   * the client's `DecideAnalysisRoute` before routing a capture online —
-   * connectivity alone is not a safe signal, since a client that ignored
-   * this would route every connected user into a request the server
-   * rejects outright while the flag is off (its default), with no fallback
-   * (F13 locked decision #2).
+   * Whether the online reading is live (F20-T14; was `azure_ocr_enabled`).
+   * Read by the app's `DecideAnalysisRoute` before routing a capture online:
+   * connectivity alone is not a safe signal, since the server turns every
+   * online read away while the flag is off (its default). An app built
+   * before F20-T17 looks for the old name, finds nothing, and reads `false`,
+   * so it stays on the on-device route.
    */
-  readonly azure_ocr_enabled: boolean;
+  readonly online_ocr_enabled: boolean;
+  /**
+   * Whether `explain-document` is live (F35-T04's key, put on the wire by
+   * F36-T05). Read by the app's capture gate (F39) off the usage sync Home
+   * already performs, so a disabled service shows the "our problem" screen
+   * instead of the dishonest "no internet" one (owner's Q14 decision).
+   *
+   * Opt-in in the same direction as {@link online_ocr_enabled}: absent,
+   * unreadable and "off" all parse to `false` in `parseRuntimeConfig`, so an
+   * unverified chain is never advertised as available merely because a deploy
+   * happened.
+   *
+   * Additive on the wire. The published 1.0.2 app builds `DailyUsageDto` from
+   * named keys and ignores anything it does not know, exactly as it ignored
+   * `online_ocr_enabled` before F20-T17 taught it the name — which is why this
+   * field can ship to production before any client reads it.
+   */
+  readonly explain_enabled: boolean;
+  readonly explain_daily_limit: number;
+  readonly explain_remaining_today: number;
+  readonly minimum_app_version: string;
 }
 
 export interface UsageDependencies {
@@ -73,12 +94,9 @@ export function createUsageHandler(
 
     // The user id comes from the verified token, never from the request — a
     // caller must not be able to read someone else's quota by asking.
-    const decision = await checkDailyLimit(
-      readUsage,
-      auth.user.id,
-      config.dailyLimit,
-      instant,
-    );
+    const usage = await readUsage(auth.user.id, cairoDayOf(instant));
+    const decision = evaluateDailyLimit(usage, config.dailyLimit, instant);
+    const explainDecision = evaluateDailyLimit(usage, config.explainDailyLimit, instant);
 
     const body: UsageResponseBody = {
       schema_version: config.schemaVersion,
@@ -88,7 +106,11 @@ export function createUsageHandler(
       remaining_today: decision.remainingToday,
       resets_at: decision.resetsAt,
       analysis_enabled: config.analysisEnabled,
-      azure_ocr_enabled: config.azureOcrEnabled,
+      online_ocr_enabled: config.onlineOcrEnabled,
+      explain_enabled: config.explainEnabled,
+      explain_daily_limit: explainDecision.dailyLimit,
+      explain_remaining_today: explainDecision.remainingToday,
+      minimum_app_version: config.minimumAppVersion,
     };
 
     logEvent("usage.read", {

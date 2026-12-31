@@ -23,7 +23,7 @@ container. `supabase start` fails immediately if the daemon is down.
 ## First run
 
 ```bash
-cp supabase/.env.example supabase/.env   # then fill in GROQ_API_KEY + salt
+cp supabase/.env.example supabase/.env   # then fill in GEMINI_*, GROQ_*, CLOUDFLARE_*, MISTRAL_* + salt
 supabase start
 supabase functions serve --env-file supabase/.env   # required — see below
 ```
@@ -32,7 +32,7 @@ supabase functions serve --env-file supabase/.env   # required — see below
 
 `supabase start` injects only the platform variables into `edge_runtime`
 (`SUPABASE_URL`, the two keys, `SUPABASE_DB_URL`). It does **not** read
-`supabase/.env`, so `GROQ_API_KEY` and `INSTALLATION_HASH_SALT` are absent and
+`supabase/.env`, so the provider keys and `INSTALLATION_HASH_SALT` are absent and
 `analyze-document` fails at startup with a bare `500` and no body:
 
 ```
@@ -92,14 +92,11 @@ flutter run --flavor dev -t lib/main_dev.dart
 ```
 
 The dev flavor needs no dart-defines: it resolves the local URL and the
-well-known local anon key itself. Two overrides exist:
+well-known local anon key itself. One override exists:
 
 ```bash
 # A physical device on the same LAN as the dev machine:
 --dart-define=SUPABASE_URL=http://192.168.1.5:54321
-
-# UI work with no Docker and no Groq key — serves the bundled fixtures:
---dart-define=USE_MOCK_ANALYSIS=true
 ```
 
 `prod` has no hosted project yet, so it takes `SUPABASE_URL` and
@@ -124,7 +121,7 @@ supabase stop                                     # stop (keeps data)
 supabase stop --no-backup                         # stop + wipe local data
 supabase db reset                                 # re-apply every migration
 supabase functions serve --env-file supabase/.env # hot-reload functions
-deno test --allow-env --allow-net supabase/tests  # backend tests
+deno test --allow-env --allow-net --allow-read supabase/tests  # backend tests
 deno fmt supabase/functions supabase/tests        # format
 deno lint supabase/functions supabase/tests       # lint
 ```
@@ -150,9 +147,9 @@ without it. All three values come from `supabase status`; none is committed.
 The endpoint tests need `functions serve` running as well — see the gotcha
 above, or `analyze-document` answers 500 for everything.
 
-**No test calls Groq by default.** One integration test performs a real
-analysis and is gated behind an explicit opt-in, because a live call is billed,
-non-deterministic and reserved against the 8000-token minute:
+**No test calls an AI provider by default.** One integration test performs a
+real analysis and is gated behind an explicit opt-in, because a live call spends
+quota, is non-deterministic, and is reserved against the 8000-token minute:
 
 ```bash
 RUN_LIVE_ANALYSIS=1 SUPABASE_URL=... SUPABASE_ANON_KEY=... \
@@ -162,12 +159,15 @@ RUN_LIVE_ANALYSIS=1 SUPABASE_URL=... SUPABASE_ANON_KEY=... \
 It asserts shape only — field presence, enums, the quota moving by one. The
 model's wording is not a contract and must never be asserted.
 
-## The three endpoints
+## The endpoints
 
 | Endpoint | Method | Auth | Contract |
 |---|---|---|---|
 | `analyze-document` | POST | anon JWT | request §29, response §30, errors §31 |
+| `ocr-document` | POST | anon JWT | request §29 (image shape), errors §31 |
 | `get-usage` | GET | anon JWT | §32 |
+| `speech-tokens` | POST | anon JWT | §35; on staging only (F42) |
+| `report-error` | POST | anon JWT | F27-T12; answers 202, no body |
 | `health` | GET | none | §32 |
 
 Everything an endpoint does regardless of what it does — preflight, method
@@ -179,7 +179,8 @@ fakes, offline.
 
 ### Why the response is rebuilt, not forwarded
 
-`analyze-response.ts` is not defensive decoration. Groq's schema subset cannot
+`analyze-response.ts` is not defensive decoration. The strict `json_schema`
+subset the analysis providers accept (Mistral's and Groq's alike) cannot
 express `format: date`, `minLength` or the `HH:mm` pattern, and the Flutter
 mapper **throws** on a date it cannot parse or a role it does not know — for the
 *whole* body. So one date the model wrote as "next Tuesday" would destroy an
@@ -276,6 +277,7 @@ Three tables, all service-role only (F06-T02):
 | `analysis_usage_daily` | per-user daily counters, keyed by an **Africa/Cairo** `usage_date` the function supplies |
 | `analysis_attempts` | reservation ledger keyed by `request_id`; makes the quota race-safe and retries idempotent |
 | `app_runtime_config` | backend-tunable knobs (daily limit, kill switch, min app version) |
+| `error_reports` | F27-T12 production monitoring: a closed error code plus envelope, written only through `record_error_report` |
 
 Each has RLS **enabled with zero policies** and client grants revoked, so `anon`
 and `authenticated` are denied at both layers. `service_role` gets an explicit
@@ -283,6 +285,13 @@ grant — read/write on the two usage tables, **read-only** on the config table.
 
 `analysis_attempts` stores no document content: only `request_id`, `user_id`, a
 salted `installation_hash`, status and timing.
+
+`error_reports` stores no document content either, and by construction rather
+than by filtering: every column is a closed code, a uuid, a bounded integer or a
+dotted version, so there is no column a message or a stack trace would fit in.
+It is also append-only — `service_role` is granted select, insert and delete,
+deliberately **not** update. Writes go through `record_error_report`, which
+applies a per-user daily ceiling in the same statement that inserts.
 
 Re-check the lockdown after any schema change:
 
@@ -308,11 +317,88 @@ through the signup path, so setting it to `false` makes anonymous sign-in fail
 with `signup_disabled`. Email/SMS signup is closed separately under
 `[auth.email]` / `[auth.sms]`, which is what actually keeps registration shut.
 
-## Groq model — must support `json_schema`
+## Providers (F20) — online reading, then analysis
 
-`GROQ_MODEL` is **not** free choice. Structured output (F06-T11) requires
-`response_format: json_schema`, and most models answer HTTP 400 for it.
-Verified against this account on 2026-07-26:
+Three Edge Functions, and the app never learns which provider served
+either one. Full design: `docs/features/F20-ocr-analysis-provider-refactor.md`.
+
+| Function | Provider | Receives | Config |
+|---|---|---|---|
+| `ocr-document` | **Gemini** `gemini-3.5-flash-lite`, native `generateContent` | the **photo** | `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| `analyze-document` | **Mistral** `ministral-14b-latest`, then **Groq** `openai/gpt-oss-120b` as fallback | OCR **text** + candidates only | `MISTRAL_*`, `GROQ_*` |
+
+`explain-document` (F36) additionally reads `GEMINI_OCR_MODELS`, a comma-separated
+list of one to three Gemini ids tried in order. It is separate from
+`GEMINI_MODEL` on purpose: `ocr-document` is frozen on the single id.
+
+It explains with **Gemini**, then **Groq**, then **Cloudflare** (F48), and needs all
+of `GEMINI_API_KEY`, `GEMINI_EXPLAIN_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`,
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_EXPLAIN_MODEL`. It
+does not use Mistral. `docs/features/F48-explain-providers.md` has the reasons and
+the measurements.
+
+All keys and models are required, trimmed and never defaulted in code: a
+missing one is a `500 INTERNAL_ERROR` before any quota slot is reserved.
+Azure and Google Document AI were removed in F20-T16.
+
+### Online reading (`ocr-document`)
+
+One Gemini attempt with the whole `AI_TIMEOUT_SECONDS`, then the on-server
+digit fold and extractors (`_shared/analyze/image-ocr-pipeline.ts`). It never
+consumes a quota slot. Failures map to the §31 envelope by kind:
+rate limit → `429 AI_RATE_LIMITED`, timeout → `408 TIMEOUT`, outage / network /
+unusable or blocked answer / `online_ocr_enabled` off → `502 OCR_UNAVAILABLE`,
+bad key or model → `500 INTERNAL_ERROR`. The app reads the page on the device
+for exactly the first three plus its own "no internet", and shows a warning;
+a `500` is a deploy fault and is shown as an error (F20 §1).
+
+### Analysis chain (`analyze-document`)
+
+`ai/fallback-provider.ts` runs Mistral, then Groq, under **one** deadline
+(`AI_TIMEOUT_SECONDS`) with a per-attempt cap (`AI_ATTEMPT_TIMEOUT_SECONDS`,
+default 18 s) and a floor for starting the fallback (`MIN_FALLBACK_MS`, default
+5000). Both legs share one OpenAI-compatible transport
+(`ai/openai-compatible-client.ts`); Mistral sends no `reasoning_effort`, Groq
+sends `low`. The chain decides from the failure's `kind` alone:
+
+- **Falls back to Groq:** `rate_limited`, `upstream_unavailable`, `timeout`
+  (if enough time remains), `network`, and `invalid_output` — which since F20
+  includes a well-formed answer that fails semantic validation (§3 of the F20
+  doc).
+- **Does not:** `auth`, `bad_request` (config faults a second provider would not
+  fix) and anything that is not a `ProviderFailure`.
+
+An analysis takes exactly one quota slot however many providers it tries, and
+the slot is released when both fail. Watch `analyze.provider` in the logs to see
+which leg served and why the fallback fired.
+
+### Capacity: free tiers only
+
+Every provider runs on its free tier, by the owner's decision — capacity is
+whatever those tiers allow. Measured facts: Mistral's free plan serves only the
+Ministral family (`mistral-small-*`, `mistral-medium-*`, `magistral-*` answer
+0 requests/min); `ministral-14b-latest` allows 30 RPM. For Groq's
+`openai/gpt-oss-120b` the free tier is 30 RPM / 1,000 RPD / 8K TPM / **200K
+TPD** (do not re-derive the 14,400 figure — it belongs to other Groq models);
+at roughly 3,000 tokens per analysis that is about 66 analyses/day on the
+fallback leg alone.
+
+### Data handling
+
+- **The photo** goes to Gemini's free tier, whose terms let Google keep API
+  input and have human reviewers read it. The app's privacy page says so
+  (F20-T24): it never claims nobody sees the image.
+- **The text** goes to Mistral (training on it unless the console opt-out is
+  set — decision D2) and, on fallback, to Groq. No user-facing string claims
+  nobody reads the text (F18-T02).
+- Our own functions never store or log the photo or the text (`CLAUDE.md` §7).
+
+### Every analysis model must support `json_schema`
+
+`MISTRAL_MODEL` and `GROQ_MODEL` are **not** free choice — a model that cannot
+serve `json_schema` fails *every* analysis with a 400 the user only ever sees
+as ANALYSIS_FAILED. `ministral-14b-latest` was proven under strict mode in
+F20-T09. For Groq, verified against this account on 2026-07-26:
 
 | Model | `json_schema` |
 |---|---|
@@ -333,6 +419,18 @@ The tier allows **8000 tokens/minute** (`x-ratelimit-limit-tokens`), and
 back-to-back calls were rate-limited. It is now 2000 — about 4x the 468 tokens
 a real electricity bill produced. Raising it directly reduces how many users
 can be served per minute.
+
+This ceiling is easy to hit in testing, not just in production: running the live
+Groq analysis tests back-to-back rate-limits after about four calls in a minute.
+That is the environment, not a defect — pace them.
+
+One trap worth knowing, since it cost a debugging session (F18-T08):
+`openai/gpt-oss-*` charges its internal reasoning trace against `max_tokens`
+*before* writing any answer. A call with `max_tokens: 10` returns an EMPTY
+completion (`finish_reason: "length"`), and under `json_object` mode an empty
+generation comes back as an outright HTTP 400 `json_validate_failed`. Always
+pair a small budget with `reasoning_effort: "low"`, as the analysis provider
+does.
 
 ## Error contract — §31 wins over §48
 
@@ -361,7 +459,8 @@ Error codes are a machine contract: renaming one breaks shipped clients.
 - **Secrets never leave `supabase/.env`** (git-ignored) or Supabase Project
   Secrets. Not in `config.toml`, not in Flutter, not in dart-defines (§24).
 - **No client policies** on `analysis_usage_daily`, `analysis_attempts`,
-  `app_runtime_config`. RLS on, service-role access from functions only (§26).
+  `app_runtime_config`, `error_reports`. RLS on, service-role access from
+  functions only (§26).
 - **No document content in logs** — envelope fields (`session_id`,
   `installation_id`, `request_id`) and status codes only.
 
@@ -373,9 +472,12 @@ supabase/
 ├── .env.example         # secret template — copy to .env
 ├── functions/
 │   ├── deno.json        # Deno fmt/lint/tasks for the functions workspace
-│   ├── _shared/         # auth, http, errors, groq, prompts, usage, validators
+│   ├── _shared/         # ai, auth, http, errors, prompts, usage, validators
 │   ├── analyze-document/
+│   ├── ocr-document/
 │   ├── get-usage/
+│   ├── speech-tokens/
+│   ├── report-error/
 │   └── health/
 ├── migrations/          # F06-T02
 └── tests/               # unit / integration / fixtures

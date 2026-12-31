@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/documents/usecases/watch_recent_documents.dart';
 import 'package:war2aty/core/error/app_failure.dart';
-import 'package:war2aty/core/reminders/usecases/watch_upcoming_reminder.dart';
+import 'package:war2aty/core/papers/usecases/watch_papers.dart';
 import 'package:war2aty/core/usage/usecases/watch_daily_usage.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_cubit.dart';
 import 'package:war2aty/features/home/presentation/cubit/home_state.dart';
@@ -10,218 +9,122 @@ import '../../support/fakes.dart';
 
 void main() {
   late FakeUsageRepository usage;
-  late FakeRecentDocumentsRepository documents;
-  late FakeUpcomingReminderRepository reminders;
+  late FakePapersRepository papers;
+  late HomeCubit cubit;
+  late DateTime now;
 
   setUp(() {
     usage = FakeUsageRepository();
-    documents = FakeRecentDocumentsRepository();
-    reminders = FakeUpcomingReminderRepository();
+    papers = FakePapersRepository();
+    now = DateTime.utc(2026, 12, 27, 10);
+    cubit = HomeCubit(
+      watchDailyUsage: WatchDailyUsage(usage),
+      watchPapers: WatchPapers(papers),
+      clock: () => now,
+    );
   });
   tearDown(() async {
+    await cubit.close();
     await usage.dispose();
-    await documents.dispose();
-    await reminders.dispose();
+    await papers.dispose();
   });
 
-  HomeCubit buildCubit() => HomeCubit(
-    watchDailyUsage: WatchDailyUsage(usage),
-    watchRecentDocuments: WatchRecentDocuments(documents),
-    watchUpcomingReminder: WatchUpcomingReminder(reminders),
-  );
+  Future<void> start() async {
+    cubit.start();
+    await pumpEventQueue();
+  }
 
-  group('HomeCubit', () {
-    test('starts with nothing loaded', () {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
+  test('has nothing loaded before the quota and the papers answer', () {
+    expect(cubit.state.hasLoaded, isFalse);
+  });
 
-      expect(cubit.state.usage, const UsageLoading());
-    });
+  test('is loaded once the quota and the papers have answered', () async {
+    await start();
 
-    test('publishes the quota once the database answers', () async {
-      final quota = usageWith(limit: 3, remaining: 2);
-      usage.emit(quota);
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
+    expect(cubit.state.hasLoaded, isTrue);
+  });
 
-      cubit.start();
-      await pumpEventQueue();
+  test('is not whole with the quota alone', () {
+    const state = HomeState(usage: UsageAvailable(null));
 
-      expect(cubit.state.usage, UsageAvailable(quota));
-    });
+    expect(state.hasLoaded, isFalse);
+  });
 
-    test('an empty cache is an answer, not a failure', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
+  test('is not whole with the papers alone', () {
+    const state = HomeState(lastPaper: NoPapersYet());
 
-      cubit.start();
-      await pumpEventQueue();
+    expect(state.hasLoaded, isFalse);
+  });
 
-      expect(cubit.state.usage, const UsageAvailable(null));
-    });
+  test('a failed read of the quota still loads Home', () async {
+    usage.emitFailure();
+    await start();
 
-    test('follows later changes to the quota', () async {
-      usage.emit(usageWith(limit: 3, remaining: 3));
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-      cubit.start();
-      await pumpEventQueue();
+    expect(cubit.state.hasLoaded, isTrue);
+  });
 
-      usage.emit(usageWith(limit: 3, remaining: 1));
-      await pumpEventQueue();
+  test('a failed read of the papers still loads Home', () async {
+    papers.emitFailure();
+    await start();
 
-      expect(
-        cubit.state.usage,
-        UsageAvailable(usageWith(limit: 3, remaining: 1)),
-      );
-    });
-
-    test('surfaces a read failure instead of swallowing it', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-      cubit.start();
-      await pumpEventQueue();
-
-      usage.emitFailure();
-      await pumpEventQueue();
-
-      expect(cubit.state.usage, const UsageUnavailable(LocalDatabaseFailure()));
-    });
-
-    test(
-      'start is idempotent — a second call adds no second listener',
-      () async {
-        final cubit = buildCubit();
-        addTearDown(cubit.close);
-
-        cubit.start();
-        cubit.start();
-        await pumpEventQueue();
-
-        // One listener per section, however often start() is called — a
-        // second subscription would double every later emission and leak.
-        expect(usage.listenCount, 1);
-        expect(documents.listenCount, 1);
-      },
+    expect(cubit.state.hasLoaded, isTrue);
+    expect(
+      cubit.state.lastPaper,
+      const LastPaperUnavailable(LocalDatabaseFailure()),
     );
-
-    test('publishes saved documents once they arrive', () async {
-      final saved = [documentWith(id: 'a'), documentWith(id: 'b')];
-      documents.emit(saved);
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      await pumpEventQueue();
-
-      expect(cubit.state.documents, DocumentsAvailable(saved));
-    });
-
-    test('an empty library is an answer, not a failure', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      await pumpEventQueue();
-
-      expect(cubit.state.documents, const DocumentsAvailable([]));
-    });
-
-    test('asks for only as many documents as Home shows', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      await pumpEventQueue();
-
-      // Home is a hub — the full list lives behind "see all".
-      expect(documents.requestedLimit, WatchRecentDocuments.homeLimit);
-    });
-
-    test('a documents failure leaves the usage section alone', () async {
-      usage.emit(usageWith(limit: 3, remaining: 2));
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-      cubit.start();
-      await pumpEventQueue();
-
-      documents.emitFailure();
-      await pumpEventQueue();
-
-      // One section failing must not blank the rest of the screen.
-      expect(cubit.state.documents, isA<DocumentsUnavailable>());
-      expect(
-        cubit.state.usage,
-        UsageAvailable(usageWith(limit: 3, remaining: 2)),
-      );
-    });
-
-    test('publishes the next reminder once it arrives', () async {
-      final reminder = reminderWith();
-      reminders.emit(reminder);
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      await pumpEventQueue();
-
-      expect(cubit.state.reminder, ReminderAvailable(reminder));
-    });
-
-    test('nothing scheduled is an answer, not a failure', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      await pumpEventQueue();
-
-      expect(cubit.state.reminder, const ReminderAvailable(null));
-    });
-
-    test('every section is watched exactly once', () async {
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-
-      cubit.start();
-      cubit.start();
-      await pumpEventQueue();
-
-      expect(usage.listenCount, 1);
-      expect(documents.listenCount, 1);
-      expect(reminders.listenCount, 1);
-    });
-
-    test('one section failing leaves the other two intact', () async {
-      usage.emit(usageWith(limit: 3, remaining: 2));
-      final saved = [documentWith()];
-      documents.emit(saved);
-      final cubit = buildCubit();
-      addTearDown(cubit.close);
-      cubit.start();
-      await pumpEventQueue();
-
-      reminders.emitFailure();
-      await pumpEventQueue();
-
-      expect(cubit.state.reminder, isA<ReminderUnavailable>());
-      expect(cubit.state.documents, DocumentsAvailable(saved));
-      expect(
-        cubit.state.usage,
-        UsageAvailable(usageWith(limit: 3, remaining: 2)),
-      );
-    });
-
-    test('emits nothing after close', () async {
-      final cubit = buildCubit();
-      cubit.start();
-      await pumpEventQueue();
-      await cubit.close();
-
-      // Would throw if the subscription outlived the cubit.
-      usage.emit(usageWith(limit: 3, remaining: 1));
-      await pumpEventQueue();
-
-      expect(cubit.isClosed, isTrue);
-    });
   });
+
+  test('a failed read of the papers keeps the quota warning', () async {
+    usage.emit(usageWith(limit: 5, remaining: 2));
+    papers.emitFailure();
+    await start();
+
+    expect(cubit.state.lastPapersLeft, 2);
+  });
+
+  test('says when no paper was ever saved', () async {
+    await start();
+
+    expect(cubit.state.lastPaper, const NoPapersYet());
+  });
+
+  test('gives the newest saved paper', () async {
+    final newest = savedPaperWith(id: 'p2');
+    papers.emit([newest, savedPaperWith()]);
+    await start();
+
+    expect(cubit.state.lastPaper, LastPaperReady(paper: newest, now: now));
+  });
+
+  test('follows the papers as they change', () async {
+    papers.emit([savedPaperWith()]);
+    await start();
+
+    papers.emit([]);
+    await pumpEventQueue();
+
+    expect(cubit.state.lastPaper, const NoPapersYet());
+  });
+
+  test('coming back on another day moves the clock of the paper', () async {
+    final paper = savedPaperWith();
+    papers.emit([paper]);
+    await start();
+
+    now = DateTime.utc(2026, 12, 28, 10);
+    cubit.shown();
+
+    expect(cubit.state.lastPaper, LastPaperReady(paper: paper, now: now));
+  });
+
+  const warningByRemaining = {5: null, 3: null, 2: 2, 1: 1, 0: null};
+  for (final MapEntry(key: remaining, value: warning)
+      in warningByRemaining.entries) {
+    test('with $remaining papers left it warns about $warning', () async {
+      usage.emit(usageWith(limit: 5, remaining: remaining));
+      await start();
+
+      expect(cubit.state.lastPapersLeft, warning);
+    });
+  }
 }

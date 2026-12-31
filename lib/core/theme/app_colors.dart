@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 /// Semantic color palette, sourced exactly from the Waraqti design
-/// (`Waraqti.dc.html`). Two variants are provided: [light] and
-/// [highContrast]. Never rely on color alone to convey state (CLAUDE.md) —
+/// (`Waraqti.dc.html`), all in [light]. Never rely on color alone to convey state (CLAUDE.md) —
 /// always pair with text/icon.
 final class AppColors {
   const AppColors({
@@ -15,6 +14,7 @@ final class AppColors {
     required this.textSecondary,
     required this.textMuted,
     required this.bgBase,
+    required this.photoDesk,
     required this.surface,
     required this.surfaceAlt,
     required this.card,
@@ -28,6 +28,7 @@ final class AppColors {
     required this.success,
     required this.successTint,
     required this.successInk,
+    required this.successBorder,
     required this.mint,
     required this.mintSoft,
     required this.warning,
@@ -43,7 +44,6 @@ final class AppColors {
     required this.accentBlueTint,
     required this.error,
     required this.errorTint,
-    required this.switchTrackOff,
   });
 
   final Color brandPrimary;
@@ -63,6 +63,7 @@ final class AppColors {
   final Color textMuted;
 
   final Color bgBase;
+  final Color photoDesk;
   final Color surface;
   final Color surfaceAlt;
 
@@ -107,11 +108,17 @@ final class AppColors {
   /// Text and icons on [successTint] — darker than [success], which is a fill
   /// colour and does not carry enough contrast as small type.
   final Color successInk;
+
+  /// Outline of a green block, the sibling of [warningBorder] — the empty
+  /// «الفائتة» badge (F29-T10). Same reason: a tinted shape needs an edge to
+  /// stay a shape against a warm surface.
+  final Color successBorder;
+
   final Color mint;
 
   /// The pale mint the design writes on top of a brand-teal surface — the
-  /// summary card's label and the audio bar's controls. [mint] itself is too
-  /// close to the teal behind it to read there.
+  /// audio bar's controls. [mint] itself is too close to the teal behind it
+  /// to read there. (The result hero's label is white instead: F21 #18.)
   final Color mintSoft;
 
   final Color warning;
@@ -131,10 +138,6 @@ final class AppColors {
   final Color error;
   final Color errorTint;
 
-  /// An off (inactive) toggle switch's track — every settings toggle in the
-  /// design (`الخصوصية`, `تباين عالي`, …) shares this one grey.
-  final Color switchTrackOff;
-
   /// Default light theme — the exact Waraqti hex values.
   static const AppColors light = AppColors(
     brandPrimary: Color(0xFF0E7C86),
@@ -146,6 +149,7 @@ final class AppColors {
     textSecondary: Color(0xFF5A686E),
     textMuted: Color(0xFF8A969B),
     bgBase: Color(0xFFE9E6DF),
+    photoDesk: Color(0xFFE9E6DF),
     surface: Color(0xFFF5F4EF),
     surfaceAlt: Color(0xFFF2EFE8),
     card: Color(0xFFFFFFFF),
@@ -164,6 +168,7 @@ final class AppColors {
     success: Color(0xFF2E9E63),
     successTint: Color(0xFFE1F2E9),
     successInk: Color(0xFF1E7A48),
+    successBorder: Color(0xFFC8E6D6),
     mint: Color(0xFF34D0B4),
     mintSoft: Color(0xFF8FE6D4),
     warning: Color(0xFFC77B12),
@@ -174,85 +179,7 @@ final class AppColors {
     accentBlueTint: Color(0xFFE6EEF9),
     error: Color(0xFFC4362A),
     errorTint: Color(0xFFFBECEA),
-    switchTrackOff: Color(0xFFD7D2C7),
   );
 
-  /// High-contrast variant — darker text, stronger borders, deeper brand and
-  /// semantic colors for readability (WCAG-AA). Derived from the palette; the
-  /// design does not ship a dedicated high-contrast comp.
-  static const AppColors highContrast = AppColors(
-    brandPrimary: Color(0xFF0A5C64),
-    brandDeep: Color(0xFF063E44),
-    onBrand: Color(0xFFFFFFFF),
-    ink: Color(0xFF0B1417),
-    textBody: Color(0xFF172226),
-    textBodySoft: Color(0xFF1F2C31),
-    textSecondary: Color(0xFF2E3A3F),
-    textMuted: Color(0xFF465257),
-    bgBase: Color(0xFFFFFFFF),
-    surface: Color(0xFFF5F4EF),
-    surfaceAlt: Color(0xFFECE9E1),
-    card: Color(0xFFFFFFFF),
-    surfaceNeutral: Color(0xFFE3EAE5),
-    surfaceTeal: Color(0xFFE4F1F2),
-    surfaceTealAlt: Color(0xFFD7E9EB),
-    borderSoft: Color(0xFFB6BFC3),
-    borderCool: Color(0xFFA9BCBF),
-    border: Color(0xFF8A969B),
-    borderStrong: Color(0xFF5A686E),
-    iconMuted: Color(0xFF465257),
-    iconSubtle: Color(0xFF3A474C),
-    iconInfo: Color(0xFF2E4A50),
-    textCaption: Color(0xFF2E3A3F),
-    // Kept as dark as [textMuted] here rather than one step lighter, unlike
-    // the light variant — high contrast has no room to spare on a color
-    // whose whole job is to be legible against white.
-    textPlaceholder: Color(0xFF465257),
-    success: Color(0xFF1E7A48),
-    successTint: Color(0xFFDCEEE4),
-    successInk: Color(0xFF13502F),
-    mint: Color(0xFF12A98C),
-    mintSoft: Color(0xFFC8F5EA),
-    warning: Color(0xFF8A5A0E),
-    warningInk: Color(0xFF5E3D08),
-    warningTint: Color(0xFFF8E6C6),
-    warningBorder: Color(0xFFB98A3C),
-    accentBlue: Color(0xFF1B4489),
-    accentBlueTint: Color(0xFFD8E3F5),
-    error: Color(0xFFA82217),
-    errorTint: Color(0xFFF8E1DE),
-    // Darker than the light variant's, matching [borderStrong] here — an off
-    // switch needs to read clearly against white under high contrast.
-    switchTrackOff: Color(0xFF5A686E),
-  );
-
-  /// The active palette for [context] — [light] normally, [highContrast]
-  /// once the user turns on «تباين عالي» (F11-T06).
-  ///
-  /// Screens call this instead of touching [light]/[highContrast] directly,
-  /// so every screen recolors together when [HighContrastCubit] flips —
-  /// exactly as [TextSize.scaler] recolors through [MediaQuery] rather than
-  /// each widget reading a global. Falls back to [light] outside of
-  /// [AppColorsScope] (e.g. a widget test built without the app root) rather
-  /// than throwing, since a missing scope is not a state the setting itself
-  /// can cause.
-  static AppColors of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppColorsScope>()?.colors ??
-      light;
-}
-
-/// Carries the active [AppColors] palette down the tree so [AppColors.of]
-/// can resolve it (F11-T06).
-///
-/// Installed once at the app root ([WaraqtiApp]), swapped by
-/// [HighContrastCubit]'s state — the same shape the root [MediaQuery] takes
-/// for [TextSize].
-class AppColorsScope extends InheritedWidget {
-  const AppColorsScope({required this.colors, required super.child, super.key});
-
-  final AppColors colors;
-
-  @override
-  bool updateShouldNotify(AppColorsScope oldWidget) =>
-      colors != oldWidget.colors;
+  static AppColors of(BuildContext context) => light;
 }

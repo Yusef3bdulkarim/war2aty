@@ -9,19 +9,21 @@ String errorCodeOf(AppFailure failure) => switch (failure) {
   // Local
   CameraPermissionFailure() => 'CAMERA_PERMISSION',
   GalleryAccessFailure() => 'GALLERY_ACCESS',
-  ImageQualityFailure() => 'IMAGE_QUALITY',
   ImageProcessingFailure() => 'IMAGE_PROCESSING',
-  OcrInitializationFailure() => 'OCR_INIT',
-  OcrFailure() => 'OCR',
-  NoTextDetectedFailure() => 'NO_TEXT_DETECTED',
   LocalDatabaseFailure() => 'LOCAL_DATABASE',
   LaunchFailure() => 'LAUNCH',
   FileEncryptionFailure() => 'FILE_ENCRYPTION',
   FileStorageFailure() => 'FILE_STORAGE',
   NotificationPermissionFailure() => 'NOTIFICATION_PERMISSION',
   NotificationSchedulingFailure() => 'NOTIFICATION_SCHEDULING',
-  TtsFailure() => 'TTS',
-  AnalysisConsentDeclinedFailure() => 'ANALYSIS_CONSENT_DECLINED',
+  // The engine's own reason when it gave one (F30-T08) — `TTS` is kept for
+  // the paths where nothing was reported, so the two stay distinguishable in
+  // production rather than collapsing into one unexplained code.
+  TtsFailure(:final code) => code?.logCode ?? 'TTS',
+  TtsEngineUnavailableFailure(:final code) => code.logCode,
+  NoArabicVoiceFailure() => 'TTS_NO_ARABIC_VOICE',
+  ExternalLinkFailure() => 'EXTERNAL_LINK',
+  AudioPlaybackFailure() => 'AUDIO_PLAYBACK',
   // Network
   NoInternetFailure() => 'NO_INTERNET',
   RequestTimeoutFailure() => 'REQUEST_TIMEOUT',
@@ -34,6 +36,7 @@ String errorCodeOf(AppFailure failure) => switch (failure) {
   AnalysisServiceFailure() => 'ANALYSIS_SERVICE',
   InvalidAnalysisResponseFailure() => 'INVALID_ANALYSIS_RESPONSE',
   AiProviderRateLimitFailure() => 'AI_PROVIDER_RATE_LIMIT',
+  VoiceServiceFailure() => 'VOICE_SERVICE',
   // Business
   UnsupportedDocumentFailure() => 'UNSUPPORTED_DOCUMENT',
   PartialAnalysisFailure() => 'PARTIAL_ANALYSIS',

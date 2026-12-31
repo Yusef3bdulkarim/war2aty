@@ -10,8 +10,7 @@ abstract interface class TextSizeStore {
   Future<void> writeSize(TextSize size);
 }
 
-/// [TextSizeStore] backed by the Drift `app_settings` table — the same
-/// key/value table [DriftProcessingModeStore] and [DriftLocaleStore] use.
+/// [TextSizeStore] backed by the Drift `app_settings` table.
 final class DriftTextSizeStore implements TextSizeStore {
   const DriftTextSizeStore(this._db);
 

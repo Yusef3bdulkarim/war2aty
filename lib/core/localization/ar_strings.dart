@@ -17,6 +17,16 @@ const List<String> _monthNames = [
   'ديسمبر',
 ];
 
+const List<String> _weekdayNames = [
+  'الإتنين',
+  'التلات',
+  'الأربع',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الحد',
+];
+
 /// Arabic (Egyptian) strings. Simple, everyday dialect (CLAUDE.md).
 final class ArStrings implements AppStrings {
   const ArStrings();
@@ -25,14 +35,11 @@ final class ArStrings implements AppStrings {
   String get appName => 'ورقتي بتقول إيه؟';
 
   @override
-  String get appTagline => 'صوّر الورقة واعرف المهم فيها.';
-
-  @override
   String get bootstrapErrorTitle => 'مقدرناش نبدأ';
 
   @override
   String get bootstrapErrorMessage =>
-      'حصلت مشكلة وإحنا بنجهّز التطبيق. جرّب تاني.';
+      'حصلت مشكلة وإحنا بنجهز التطبيق. جرب تاني.';
 
   @override
   String get bootstrapStageSession => 'بنجهّز التطبيق';
@@ -56,113 +63,62 @@ final class ArStrings implements AppStrings {
   String get actionCancel => 'إلغاء';
 
   @override
-  String get actionOk => 'تمام';
-
-  @override
   String get actionBack => 'رجوع';
-
-  @override
-  String get actionSave => 'حفظ';
-
-  @override
-  String get actionShare => 'مشاركة';
-
-  @override
-  String get actionDelete => 'حذف';
 
   @override
   String get stateLoading => 'لحظة...';
 
   @override
-  String get stateEmpty => 'مفيش حاجة هنا لسه';
-
-  @override
-  String get stateErrorGeneric => 'حصل خطأ، حاول تاني';
-
-  @override
-  String get onboardingTitle => 'افهم ورقتك في خطوات بسيطة';
-
-  @override
-  String get onboardingSubtitle =>
-      'صوّر أوراقك اليومية المطبوعة زي موعد أو فاتورة أو ورقة حكومية أو '
-      'تعليمية، وإحنا هنساعدك تفهم أهم ما فيها.';
-
-  @override
-  String get onboardingKindAppointment => 'موعد أو حجز';
-
-  @override
-  String get onboardingKindInvoice => 'فاتورة';
-
-  @override
-  String get onboardingKindGovernment => 'ورقة حكومية';
-
-  @override
-  String get onboardingKindEducation => 'ورقة تعليمية';
-
-  @override
-  String get onboardingStart => 'ابدأ الآن';
-
-  @override
   String get privacyTitle => 'خصوصيتك مهمة';
 
   @override
-  String get privacyPointExtractText => 'بنستخرج النص من الصورة علشان نحلله.';
+  String get privacyPointSentOut =>
+      'علشان نشرح ورقتك، بنبعت صورتها ونصها لخدمات خارجية. إحنا مابنحفظهمش '
+      'عندنا، بس الخدمات دي ممكن تحتفظ بيهم فترة ويراجعهم موظفين عندها.';
 
   @override
-  String get privacyPointTextOnly =>
-      'بنقرا الكلام اللي في ورقتك بمعالجة آمنة، لكن مانحفظش صورتها أبدًا — ومحدش بيشوفها.';
+  String get privacyPointKeptOnPhone =>
+      'الشرح والصورة بيتحفظوا على موبايلك، وتقدر تمسحهم في أي وقت.';
 
   @override
-  String get privacyPointImageOptIn => 'الصورة مش هتتحفظ إلا بعد موافقتك.';
+  String get homeTitle => 'ورقتي';
 
   @override
-  String get privacyPointDeleteAnytime => 'تقدر تحذف بياناتك في أي وقت.';
+  String get homeScanTitle => 'صور ورقتك';
 
   @override
-  String get privacyAgree => 'موافق، ابدأ';
-
-  @override
-  String get homeGreetingTitle => 'أهلًا، عندك ورقة محتاج تفهمها؟';
-
-  @override
-  String get homeGreetingSubtitle =>
-      'صوّرها أو اختارها من الموبايل، وإحنا هنوضح لك أهم المعلومات.';
-
-  @override
-  String get homeScanTitle => 'صوّر ورقتك';
-
-  @override
-  String get homeScanSubtitle => 'اضغط علشان تبدأ التصوير';
+  String get homeScanSubtitle => 'وأنا أقراهالك وأشرحها بصوتي';
 
   @override
   String get homePickImage => 'اختار صورة من الموبايل';
-
   @override
-  String get homeImagePrivacyNote => 'صورتك مش هتتحفظ إلا بعد موافقتك.';
-
+  String get homeHowToTitle => 'شوف إزاي';
   @override
-  String homeUsageRemaining(int remaining) => switch (remaining) {
-    // Arabic counts in three numbers: one, two (المثنى), then many. Above ten
-    // the noun returns to the singular accusative («11 تحليلًا»), which the
-    // backend can reach by raising the daily limit.
-    <= 0 => 'استخدمت تحليلات النهارده.',
-    1 => 'متبقي لك تحليل واحد النهارده.',
-    2 => 'متبقي لك تحليلان النهارده.',
-    <= 10 => 'متبقي لك $remaining تحليلات النهارده.',
-    _ => 'متبقي لك $remaining تحليلًا النهارده.',
-  };
+  String get homeHowToSubtitle => 'فيديو صغير بيوريك تعمل إيه';
+  @override
+  String get videoPause => 'وقّف الفيديو';
+  @override
+  String get videoResume => 'كمّل الفيديو';
+  @override
+  String get videoClose => 'اقفل الفيديو';
+  @override
+  String homeLastPapersLeft(int papers) =>
+      papers == 1 ? 'فاضلك ورقة واحدة النهارده' : 'فاضلك ورقتين النهارده';
+  @override
+  String homePaperDue(int days) =>
+      days < 2 ? paperDaysLeft(days) : 'بعد ${paperDaysLeft(days)}';
 
   @override
   String get cameraPermissionTitle => 'اسمح باستخدام الكاميرا';
 
   @override
   String get cameraPermissionMessage =>
-      'محتاجين الكاميرا علشان تقدر تصوّر الورقة وتفهم محتواها.';
+      'محتاجين الكاميرا علشان تقدر تصور الورقة وتفهم محتواها.';
 
   @override
   String get cameraPermissionBlockedMessage =>
       'الكاميرا مقفولة من إعدادات الموبايل. افتح الإعدادات واسمح بالكاميرا '
-      'علشان تصوّر ورقتك.';
+      'علشان تصور ورقتك.';
 
   @override
   String get cameraPermissionAllow => 'السماح بالكاميرا';
@@ -171,26 +127,32 @@ final class ArStrings implements AppStrings {
   String get cameraPermissionOpenSettings => 'افتح الإعدادات';
 
   @override
-  String get cameraPermissionPickInstead => 'اختار صورة بدلًا من ذلك';
-
-  @override
   String get cameraOpening => 'بنفتح الكاميرا…';
 
   @override
-  String get cameraViewfinderHint => 'خلي الورقة كاملة داخل الإطار.';
+  String get cameraFlashOff => 'الفلاش: مطفي';
+
+  @override
+  String get cameraFlashAuto => 'الفلاش: تلقائي';
+
+  @override
+  String get cameraFlashOn => 'الفلاش: شغال';
+
+  @override
+  String get cameraFocusHint => 'المس الورقة علشان تبقى واضحة';
+
+  @override
+  String get cameraPickFromPhone => 'اختار صورة من الموبايل';
 
   @override
   String get cameraShutterLabel => 'التقاط الصورة';
-
-  @override
-  String get cameraCloseLabel => 'إغلاق';
 
   @override
   String get cameraCaptureErrorTitle => 'مقدرناش نفتح الكاميرا';
 
   @override
   String get cameraCaptureErrorMessage =>
-      'حصلت مشكلة في الكاميرا. جرّب تاني، أو ارجع واختار صورة من الموبايل.';
+      'حصلت مشكلة في الكاميرا. جرب تاني، أو ارجع واختار صورة من الموبايل.';
 
   @override
   String get galleryOpening => 'بنفتح الصور…';
@@ -200,71 +162,43 @@ final class ArStrings implements AppStrings {
 
   @override
   String get galleryErrorMessage =>
-      'حصلت مشكلة وإحنا بنفتح صور الموبايل. جرّب تاني.';
-
-  @override
-  String get previewTitle => 'قص الصورة';
-
-  @override
-  String get previewHint => 'اتأكد إن كل الكلام ظاهر قبل ما تكمل.';
-
-  @override
-  String get previewUseImage => 'استخدم الصورة';
-
-  @override
-  String get previewRetake => 'إعادة التصوير';
+      'حصلت مشكلة وإحنا بنفتح صور الموبايل. جرب تاني.';
 
   @override
   String get previewRotateLabel => 'تدوير الصورة';
 
   @override
-  String get previewProcessing => 'بنجهّز الصورة…';
+  String get cropContinue => 'كمل';
 
   @override
-  String get previewErrorMessage => 'مقدرناش نجهّز الصورة. جرّب تاني.';
+  String get cropVoiceHint => 'اضغط كمل';
 
   @override
-  String get qualityAlertTitle => 'الصورة ممكن تكون أوضح';
+  String get previewCropHandleTop => 'مقبض القص أعلى';
 
   @override
-  String get qualityAlertMessage =>
-      'صورة أوضح بتساعدنا نقرا الكلام صح. جرّب تصوّر تاني في إضاءة '
-      'أحسن، أو كمّل لو الكلام باين.';
+  String get previewCropHandleBottom => 'مقبض القص أسفل';
 
   @override
-  String get qualityAlertRetake => 'أعيد التصوير';
+  String get previewCropHandleLeft => 'مقبض القص يسار';
 
   @override
-  String get qualityAlertContinue => 'كمّل كده';
+  String get previewCropHandleRight => 'مقبض القص يمين';
 
   @override
-  String get homeEmptyTitle => 'ابدأ بتصوير أول ورقة.';
+  String get previewProcessing => 'بنجهز الصورة…';
 
   @override
-  String get homeUpcomingReminderTitle => 'تذكير قادم';
+  String get previewErrorMessage => 'مقدرناش نجهز الصورة. جرب تاني.';
 
   @override
-  String get homeRecentDocumentsTitle => 'آخر المستندات';
+  String get timeAm => 'صباحا';
 
   @override
-  String get timeAm => 'صباحًا';
-
-  @override
-  String get timePm => 'مساءً';
+  String get timePm => 'مساء';
 
   @override
   String monthName(int month) => _monthNames[month - 1];
-
-  @override
-  String currencyName(String code) => switch (code.toUpperCase()) {
-    'EGP' => 'جنيه',
-    'USD' => 'دولار',
-    'EUR' => 'يورو',
-    'SAR' => 'ريال سعودي',
-    'AED' => 'درهم إماراتي',
-    'KWD' => 'دينار كويتي',
-    _ => code,
-  };
 
   @override
   String reminderDueToday(String time) => 'النهارده، الساعة $time';
@@ -276,181 +210,17 @@ final class ArStrings implements AppStrings {
   String reminderDueOn(String date, String time) => 'يوم $date، الساعة $time';
 
   @override
-  String get actionView => 'عرض';
+  @override
+  String get documentsEmptyTitle => 'لسه مفيش ورق محفوظ';
 
   @override
-  String get homeSeeAll => 'عرض الكل';
+  String get documentsEmptySubtitle => 'صور ورقة وهتلاقيها هنا بعد كده.';
 
   @override
-  String get documentCategoryAppointment => 'موعد';
-
-  @override
-  String get documentCategoryInvoice => 'فاتورة';
-
-  @override
-  String get documentCategoryGovernment => 'حكومي';
-
-  @override
-  String get documentCategoryEducation => 'تعليمي';
-
-  @override
-  String get documentCategoryOther => 'أخرى';
-
-  @override
-  String get documentStoredResultOnly => 'النتيجة فقط';
-
-  @override
-  String get documentStoredWithImage => 'النتيجة وصورة الورقة';
-
-  @override
-  String get documentSaved => 'تم حفظ النتيجة في مستنداتي — من غير صورة الورقة';
-
-  @override
-  String get documentSavedWithImage =>
-      'تم حفظ النتيجة وصورة الورقة في مستنداتي';
-
-  @override
-  String get documentSaveFailed => 'مقدرناش نحفظ الورقة. جرّب تاني.';
-
-  @override
-  String get saveModeSectionLabel => 'إيه اللي تحفظه؟';
-
-  @override
-  String get saveModeResultOnlyTitle => 'النتيجة فقط';
-
-  @override
-  String get saveModeResultOnlySubtitle =>
-      'بنحفظ الملخص والتفاصيل، من غير صورة الورقة.';
-
-  @override
-  String get saveModeWithImageTitle => 'النتيجة وصورة الورقة';
-
-  @override
-  String get saveModeWithImageSubtitle =>
-      'بنحفظ الملخص والتفاصيل وصورة الورقة مشفّرة على جهازك.';
-
-  @override
-  @override
-  String get documentsEmptyTitle => 'لسه ماحفظتش أي مستند';
-
-  @override
-  String get documentsEmptySubtitle => 'لما تحفظ نتيجة أي ورقة هتظهر هنا.';
-
-  @override
-  String get documentsEmptyCta => 'صوّر أول ورقة';
+  String get documentsEmptyCta => 'صور ورقة';
 
   @override
   String get documentsListErrorTitle => 'مقدرناش نجيب مستنداتك دلوقتي.';
-
-  @override
-  String get documentsSearchHint => 'ابحث باسم المستند';
-
-  @override
-  String get documentsSearchNoResultsTitle => 'مفيش نتايج لبحثك';
-
-  @override
-  String get documentsSearchNoResultsSubtitle =>
-      'جرّب اسم تاني أو راجع الإملاء.';
-
-  @override
-  String get documentsFilterAll => 'الكل';
-
-  @override
-  String get documentsFilterAppointment => 'المواعيد';
-
-  @override
-  String get documentsFilterInvoice => 'الفواتير';
-
-  @override
-  String get documentsFilterGovernment => 'الحكومية';
-
-  @override
-  String get documentsFilterEducation => 'التعليمية';
-
-  @override
-  String get documentsFilterOther => 'أخرى';
-
-  @override
-  String get documentDetailsTitle => 'تفاصيل المستند';
-
-  @override
-  String get documentDetailsNotFoundTitle => 'المستند ده مش موجود';
-
-  @override
-  String get documentDetailsNotFoundMessage =>
-      'يمكن يكون اتمسح أو مبقاش موجود.';
-
-  @override
-  String get documentDetailsErrorTitle => 'مقدرناش نفتح المستند';
-
-  @override
-  String get documentDetailsErrorMessage =>
-      'حصلت مشكلة وإحنا بنجيب بيانات المستند. جرّب تاني.';
-
-  @override
-  String get documentDetailsBackToList => 'رجوع للمستندات';
-
-  @override
-  String get documentImageLabel => 'صورة المستند';
-
-  // Document notes (F08-T09)
-  @override
-  String get documentNoteHeading => 'ملاحظتي';
-  @override
-  String get documentNoteEmpty => 'مافيش ملاحظة مضافة.';
-  @override
-  String get documentNoteAdd => 'إضافة ملاحظة';
-  @override
-  String get documentNoteEdit => 'تعديل';
-  @override
-  String get documentNoteDelete => 'حذف الملاحظة';
-  @override
-  String get documentNoteHint => 'ضيف ملاحظة تساعدك تفتكر الورقة.';
-  @override
-  String get documentNoteSave => 'حفظ الملاحظة';
-  @override
-  String get documentNoteDeleteConfirmTitle => 'حذف الملاحظة؟';
-  @override
-  String get documentNoteDeleteConfirmMessage =>
-      'لو حذفت الملاحظة مش هتقدر ترجعها تاني.';
-  @override
-  String get documentNoteSaved => 'تم حفظ الملاحظة.';
-  @override
-  String get documentNoteDeleted => 'تم حذف الملاحظة.';
-  @override
-  String get documentNoteError => 'مقدرناش نحفظ الملاحظة. جرّب تاني.';
-
-  @override
-  String get documentEditTitle => 'تعديل العنوان';
-  @override
-  String get documentEditCategory => 'تعديل التصنيف';
-  @override
-  String get documentEditTitleHeading => 'تعديل العنوان';
-  @override
-  String get documentEditTitleHint => 'اكتب عنوان جديد للمستند.';
-  @override
-  String get documentEditTitleSave => 'حفظ العنوان';
-  @override
-  String get documentEditCategoryHeading => 'تعديل التصنيف';
-  @override
-  String get documentTitleUpdated => 'تم تعديل العنوان.';
-  @override
-  String get documentCategoryUpdated => 'تم تعديل التصنيف.';
-  @override
-  String get documentUpdateError => 'مقدرناش نعدّل المستند. جرّب تاني.';
-
-  // Document delete (F08-T11)
-  @override
-  String get documentDeleteAction => 'حذف المستند';
-  @override
-  String get documentDeleteConfirmTitle => 'حذف المستند؟';
-  @override
-  String get documentDeleteConfirmMessage =>
-      'لو حذفت المستند مش هتقدر ترجعه تاني.';
-  @override
-  String get documentDeleted => 'تم حذف المستند.';
-  @override
-  String get documentDeleteError => 'مقدرناش نحذف المستند. جرّب تاني.';
 
   @override
   String get navHome => 'الرئيسية';
@@ -464,44 +234,9 @@ final class ArStrings implements AppStrings {
   @override
   String get navSettings => 'الإعدادات';
 
-  @override
-  String get settingsGeneralSection => 'عام';
-
-  @override
-  String get settingsLanguageLabel => 'لغة التطبيق';
-
-  @override
-  String get languageArabic => 'العربية';
-
-  @override
-  String get languageEnglish => 'الإنجليزية';
-
-  @override
-  String get settingsPrivacySection => 'الخصوصية';
-
-  @override
-  String get settingsAnalysisConsentLabel => 'السماح بإرسال النص للتحليل';
-
-  @override
-  String get settingsProcessingModeLabel => 'طريقة معالجة الأوراق';
-
-  @override
-  String get settingsProcessingModeSmartAnalysis => 'تحليل ذكي';
-
-  @override
-  String get settingsProcessingModeTextOnly => 'استخراج النص فقط';
-
-  @override
-  String get settingsProcessingModeSmartAnalysisDescription =>
-      'الورقة تتقرأ وتتحلل عشان تفهم المهم فيها';
-
-  @override
-  String get settingsProcessingModeTextOnlyDescription =>
-      'بس يطلع النص من الورقة من غير تحليل — كل حاجة تفضل على الموبايل';
-
   // Display / Accessibility (F11-T05)
   @override
-  String get settingsDisplaySection => 'العرض';
+  String get settingsDisplaySection => 'الشكل';
 
   @override
   String get settingsTextSizeLabel => 'حجم الخط';
@@ -513,7 +248,7 @@ final class ArStrings implements AppStrings {
   String get settingsTextSizeLarge => 'كبير';
 
   @override
-  String get settingsTextSizeVeryLarge => 'كبير جدًا';
+  String get settingsTextSizeVeryLarge => 'كبير جدا';
 
   @override
   String get settingsTextSizeNormalDescription => 'الحجم الأصلي للتطبيق';
@@ -523,117 +258,65 @@ final class ArStrings implements AppStrings {
 
   @override
   String get settingsTextSizeVeryLargeDescription =>
-      'أكبر حجم — مناسب لو محتاج خط واضح جدًا';
-
-  // Accessibility (F11-T06)
-  @override
-  String get settingsAccessibilitySection => 'إمكانية الوصول';
-
-  @override
-  String get settingsHighContrastLabel => 'تباين عالي';
+      'أكبر حجم — مناسب لو محتاج خط واضح جدا';
 
   // Audio & reading defaults (F11-T07)
   @override
   String get settingsAudioSection => 'الصوت والقراءة';
 
   @override
-  String get settingsAudioSpeedLabel => 'سرعة القراءة الافتراضية';
+  String get settingsVoiceFemale => 'صوت ست';
 
   @override
-  String get settingsAudioVoiceLabel => 'صوت القراءة';
+  String get settingsVoiceMale => 'صوت راجل';
 
   @override
-  String get settingsAudioVoiceDescription =>
-      'الأصوات المتاحة حسب إعدادات الموبايل.';
+  String get settingsVoiceListen => 'اسمع';
 
   @override
-  String get settingsAudioVoiceDefault => 'الصوت الافتراضي';
-
-  @override
-  String get settingsAudioPreviewLabel => 'تجربة الصوت';
-
-  @override
-  String get settingsAudioPreviewSample =>
-      'أهلًا بيك في تطبيق ورقتي بتقول إيه.';
+  String get settingsVoiceStop => 'وقف';
 
   @override
   String get settingsAudioPreviewFailedFeedback =>
-      'تعذّر تشغيل عينة الصوت الآن.';
+      'تعذر تشغيل عينة الصوت الآن.';
 
   @override
-  String get settingsAudioResumeLabel => 'استكمال القراءة من آخر مكان';
-
-  // Permissions (F11-T08)
-  @override
-  String get settingsPermissionsSection => 'الأذونات والتنبيهات';
-  @override
-  String get settingsCameraPermissionLabel => 'إذن الكاميرا';
-  @override
-  String get settingsPermissionGranted => 'مسموح';
-  @override
-  String get settingsPermissionDenied => 'غير مسموح';
-  @override
-  String get settingsPermissionBlocked => 'ممنوع';
-  @override
-  String get settingsOpenCameraSettingsLabel => 'فتح إعدادات الكاميرا';
-
-  // Permissions (F11-T09)
-  @override
-  String get settingsNotificationPermissionLabel => 'إذن الإشعارات';
-  @override
-  String get settingsOpenNotificationSettingsLabel => 'فتح إعدادات الإشعارات';
-
-  // Notification privacy (F11-T10)
-  @override
-  String get settingsNotificationPrivacyLabel =>
-      'إخفاء التفاصيل الحساسة من شاشة القفل';
-  @override
-  String get settingsNotificationPrivacyDescription =>
-      'مش هنظهر المبالغ أو الأرقام المهمة داخل الإشعار.';
+  String get settingsAudioSpeedLabel => 'سرعة القراءة';
 
   @override
-  String get settingsDeleteAllDocumentsLabel => 'حذف كل المستندات';
+  String get settingsSpeedSlower => 'على مهلك';
+
+  @override
+  String get settingsSpeedNormal => 'عادي';
+
+  @override
+  String get settingsSpeedFaster => 'أسرع';
+
+  @override
+  String get settingsSpeedFastest => 'سريع';
+
+  @override
+  String get settingsNotificationsOffTitle => 'التنبيهات مقفولة';
+  @override
+  String get settingsNotificationsOffMessage =>
+      'التذكيرات مش هتوصلك. دوس هنا وافتحها.';
+
   @override
   String get settingsDeleteAllAppDataLabel => 'حذف كل بيانات التطبيق';
   @override
-  String get settingsDeleteAllRemindersLabel => 'حذف كل التذكيرات';
-
-  @override
   String get settingsDeleteAllConfirmAction => 'حذف الكل';
-
-  @override
-  String get settingsDeleteAllDocumentsConfirmTitle => 'حذف كل المستندات؟';
-  @override
-  String get settingsDeleteAllDocumentsConfirmMessage =>
-      'هيتم حذف كل المستندات المحفوظة وصورها نهائيًا، ومش هتقدر ترجعها تاني.';
-  @override
-  String get settingsDeleteAllDocumentsSuccess => 'تم حذف كل المستندات.';
-  @override
-  String get settingsDeleteAllDocumentsError =>
-      'مقدرناش نحذف المستندات. جرّب تاني.';
 
   @override
   String get settingsDeleteAllAppDataConfirmTitle => 'حذف كل بيانات التطبيق؟';
   @override
   String get settingsDeleteAllAppDataConfirmMessage =>
-      'هيتم حذف كل المستندات والتذكيرات نهائيًا، وإعادة كل إعدادات '
+      'هيتم حذف كل المستندات والتذكيرات نهائيا، وإعادة كل إعدادات '
       'التطبيق لوضعها الافتراضي.';
   @override
   String get settingsDeleteAllAppDataSuccess => 'تم حذف كل بيانات التطبيق.';
   @override
   String get settingsDeleteAllAppDataError =>
-      'مقدرناش نحذف بيانات التطبيق. جرّب تاني.';
-
-  @override
-  String get settingsDeleteAllRemindersConfirmTitle => 'حذف كل التذكيرات؟';
-  @override
-  String get settingsDeleteAllRemindersConfirmMessage =>
-      'هيتم حذف التذكيرات القادمة والفائتة والمكتملة نهائيًا.';
-  @override
-  String get settingsDeleteAllRemindersSuccess => 'تم حذف كل التذكيرات.';
-  @override
-  String get settingsDeleteAllRemindersError =>
-      'مقدرناش نحذف التذكيرات. جرّب تاني.';
+      'مقدرناش نحذف بيانات التطبيق. جرب تاني.';
 
   @override
   String get settingsAboutSection => 'عن التطبيق';
@@ -642,227 +325,238 @@ final class ArStrings implements AppStrings {
   String get settingsPrivacyPolicyLabel => 'سياسة الخصوصية';
 
   @override
-  String get settingsSupportedDocumentTypesLabel => 'أنواع الأوراق المدعومة';
+  String get settingsTermsOfUseLabel => 'شروط الاستخدام';
 
   @override
-  String get settingsUsageLimitLabel => 'حدود الاستخدام';
+  String get settingsSupportLabel => 'الدعم والتواصل';
 
   @override
-  String settingsUsageLimitValue(int used, int limit) => '$used / $limit';
+  String get privacyFullPolicyLabel => 'اقرا سياسة الخصوصية الكاملة';
 
   @override
-  String get settingsUsageLimitUnavailable => 'غير متاح دلوقتي';
+  String get legalPageOpenFailed =>
+      'مقدرناش نفتح الصفحة. اتأكد إن عندك متصفح وجرب تاني.';
+
+  @override
+  String legalSupportOpenFailed(String number) =>
+      'مقدرناش نفتح واتساب. ابعتلنا على $number';
+
+  @override
+  String supportWhatsAppMessage(String version) =>
+      'السلام عليكم، أنا بكلمك من تطبيق ورقتي (الإصدار $version).\nرسالتي: ';
+
+  @override
+  String get updateRequiredTitle => 'ورقتي محتاج تحديث';
+
+  @override
+  String get updateRequiredMessage =>
+      'النسخة اللي على موبايلك بقت قديمة ووقفت. دوس على الزرار، وبعدها '
+      'دوس «تحديث» في المتجر.\nورقك وتذكيراتك هيفضلوا زي ما هم.';
+
+  @override
+  String get updateRequiredAction => 'تحديث ورقتي';
+
+  @override
+  String get updateRequiredHearAgain => 'اسمع تاني';
+
+  @override
+  String get updateStoreOpenFailed =>
+      'مقدرناش نفتح المتجر. افتحه من موبايلك واكتب ورقتي.';
 
   @override
   String settingsVersionLabel(String version) => 'الإصدار $version';
 
-  // OCR processing
-  @override
-  String get ocrProcessing => 'بنقرأ الورقة...';
-  @override
-  String get ocrErrorTitle => 'حصل مشكلة';
-  @override
-  String get ocrErrorMessage =>
-      'مقدرناش نقرأ الورقة. جرّب تاني أو اختار صورة تانية.';
-  @override
-  String get ocrNoTextTitle => 'مالقيناش كلام واضح';
-  @override
-  String get ocrNoTextMessage =>
-      'الصورة مفيهاش كلام واضح. جرّب تصوّر الورقة تاني.';
-  @override
-  String get ocrRetake => 'صوّر تاني';
-  @override
-  String get ocrPickAnother => 'اختار صورة تانية';
-
-  // OCR extracted text
-  @override
-  String get ocrExtractedTextTitle => 'الكلام اللي لقيناه';
-  @override
-  String get ocrCopyText => 'نسخ الكلام';
-  @override
-  String get ocrTextCopied => 'تم النسخ';
-  @override
-  String get ocrContinue => 'متابعة';
-
-  // OCR candidate labels
-  @override
-  String get ocrDatesSection => 'تواريخ';
-  @override
-  String get ocrTimesSection => 'أوقات';
-  @override
-  String get ocrAmountsSection => 'مبالغ';
-  @override
-  String get ocrPhonesSection => 'أرقام تليفون';
-  @override
-  String get ocrReferencesSection => 'أرقام مرجعية';
-
-  // OCR field review
-  @override
-  String get ocrReviewTitle => 'راجع المعلومات';
-  @override
-  String get ocrReviewSubtitle => 'المعلومات دي محتاجة مراجعة — تأكد إنها صح.';
-  @override
-  String get ocrReviewDone => 'تمام';
-
-  @override
-  String get ocrOnlineReviewTitle => 'النص المقروء من الورقة';
-  @override
-  String get ocrOnlineReviewSubtitle =>
-      'راجع النص وعدّل لو فيه غلط قبل التحليل';
-  @override
-  String get ocrOnlineLoading => 'جاري قراءة الورقة...';
-  @override
-  String get ocrOnlineAnalyze => 'تحليل الورقة';
-  @override
-  String get ocrOnlinePoorQuality =>
-      'مقدرناش نقرا نص واضح من الورقة. حاول صوّرها تاني بإضاءة أحسن.';
-  @override
-  String get ocrOnlineShowImage => 'عرض الصورة الأصلية';
-  @override
-  String get ocrOnlineHideImage => 'إخفاء الصورة';
-  @override
-  String get ocrOnlineAmbiguityNotice => 'بعض المعلومات ممكن تحتاج مراجعة';
-
-  @override
-  String get ocrOfflineQualityWarning =>
-      'النتيجة ممكن تكون أقل دقة لأن القراءة تمت بدون إنترنت';
-  @override
-  String get ocrListenToText => 'الاستماع للنص';
-
-  // Analysis — while it runs
-  @override
-  String get analysisRunningTitle => 'بنجهز لك شرح بسيط للورقة';
-  @override
-  String get analysisRunningMessage =>
-      'ثواني وهنعرض لك أهم المعلومات والمطلوب منك.';
-  @override
-  String get analysisRunningStatus => 'بنقرأ الورقة دلوقتي';
-
   // Analysis result
-  @override
-  String get analysisResultTitle => 'نتيجة التحليل';
   @override
   String get analysisResultBackLabel => 'رجوع';
   @override
-  String get analysisFailedTitle => 'حصلت مشكلة أثناء التحليل';
+  String get analysisFailedTitle => 'حصلت مشكلة أثناء الشرح';
   @override
-  String get analysisFailedMessage =>
-      'مقدرناش نحلل الورقة دلوقتي. جرّب تاني بعد شوية.';
+  String get analysisFailedTipsTitle => 'لو المشكلة اتكررت';
   @override
-  String get analysisNoInternetTitle => 'محتاجين اتصال بالإنترنت';
+  String get analysisFailedTipWait => 'استنى دقيقة وحاول تاني';
   @override
-  String get analysisNoInternetMessage =>
-      'الإنترنت مطلوب علشان نقدر نشرح الورقة ونرتب معلوماتها.';
+  String get analysisFailedTipConnection => 'اتأكد إن النت شغال كويس';
   @override
-  String get analysisLimitReachedTitle => 'استخدمت تحليلات اليوم';
+  String get analysisNoInternetTitle => 'النت فاصل دلوقتي';
   @override
-  String get analysisLimitReachedMessage =>
-      'تقدر تحاول تاني بكرة، أو تعرض النص المستخرج وتسمعه دلوقتي.';
+  String get analysisNoInternetTipsTitle => 'جرب الحاجات دي';
+  @override
+  String get analysisNoInternetTipWifi => 'شغل الواي فاي أو بيانات الموبايل';
+  @override
+  String get analysisNoInternetTipAirplane => 'اتأكد إن وضع الطيران مقفول';
+  @override
+  String get analysisNoInternetTipSignal =>
+      'لو الشبكة ضعيفة، قرب من الراوتر أو جرب مكان تاني';
+  @override
+  String get analysisStepPhoto => 'الصورة';
+  @override
+  String get analysisStepReading => 'قراية الكلام';
+  @override
+  String get analysisStepExplanation => 'الشرح';
+  @override
+  String get analysisStepDone => 'تمام';
+  @override
+  String get analysisStepWaitingForInternet => 'مستني النت';
+  @override
+  String get analysisStepNotFinished => 'ماكملش';
+  @override
+  String analysisStepsSemantics(String explanation) =>
+      'الصورة تمام، وقراية الكلام تمام، والشرح $explanation';
+  @override
+  String get analysisLimitReachedTitle => 'خلصت تحليلات النهارده';
+  @override
+  String get analysisLimitResetsInLabel => 'تحليلاتك بتتجدد بعد';
+  @override
+  String analysisLimitResetsIn(int hours, int minutes) {
+    final parts = [
+      if (hours > 0)
+        switch (hours) {
+          1 => 'ساعة',
+          2 => 'ساعتين',
+          <= 10 => '$hours ساعات',
+          _ => '$hours ساعة',
+        },
+      if (minutes > 0)
+        switch (minutes) {
+          1 => 'دقيقة',
+          2 => 'دقيقتين',
+          <= 10 => '$minutes دقايق',
+          _ => '$minutes دقيقة',
+        },
+    ];
+    return parts.join(' و ');
+  }
+
+  @override
+  String get analysisLimitResetTime => 'الساعة 12 بالليل بتوقيت مصر';
+  @override
+  String get analysisLimitRenewed => 'تحليلاتك اتجددت خلاص';
+  @override
+  String analysisLimitUsedOf(int limit) => 'استخدمت $limit من $limit النهارده';
+  @override
+  String get analysisLimitTipsTitle => 'تقدر تعمل إيه دلوقتي؟';
+  @override
+  String get analysisLimitTipTomorrow =>
+      'خلي الورقة معاك، وصورها تاني بكرة أول ما التحليلات تتجدد';
   @override
   String get analysisBackToHome => 'العودة للرئيسية';
   @override
-  String get resultListen => 'استمع';
+  String get paperOfflineMessage => 'علشان نشرح الورقة محتاجين إنترنت.';
   @override
-  String get resultSavePaper => 'حفظ الورقة';
+  String get paperServiceFailedMessage => 'مقدرناش نكمل شرح الورقة دلوقتي.';
   @override
-  String get resultSummaryLabel => 'الخلاصة';
+  String get paperServiceUsedUpTitle => 'الخدمة خلصت شغل النهارده';
   @override
-  String get resultActionRequiredTitle => 'المطلوب منك';
+  String get paperServiceUsedUpMessage =>
+      'ناس كتير شرحت ورقها النهارده. خلي الورقة معاك وجرب بكرة.';
   @override
-  String get resultActionInferred => 'استنتاج من محتوى الورقة';
+  String get paperLimitReachedMessage => 'استخدمت كل تحليلات النهارده.';
   @override
-  String get resultWarningsTitle => 'تنبيه مهم';
+  String paperLimitReachedMessageWithLimit(int limit) => switch (limit) {
+    <= 1 => 'عندك تحليل ذكي واحد كل يوم، واستخدمته.',
+    2 => 'عندك تحليلين ذكيين كل يوم، واستخدمتهم الاتنين.',
+    <= 10 => 'عندك $limit تحليلات ذكية كل يوم، واستخدمتهم كلهم.',
+    _ => 'عندك $limit تحليل ذكي كل يوم، واستخدمتهم كلهم.',
+  };
   @override
-  String get resultKeyInformationTitle => 'أهم المعلومات';
+  String get paperWaitingSentence => 'استنى شوية، أنا بقرا الورقة.';
   @override
-  String resultCopyValueLabel(String label) => 'نسخ $label';
+  String get paperDateToday => 'النهارده';
   @override
-  String get resultDatesTitle => 'التواريخ والمواعيد';
+  String get paperDateYesterday => 'امبارح';
   @override
-  String get resultDateNoTime => 'الورقة مافيهاش وقت محدد.';
+  String paperDaysLeft(int days) => switch (days) {
+    0 => 'النهارده',
+    1 => 'بكرة',
+    2 => 'يومين',
+    _ when days % 100 >= 3 && days % 100 <= 10 => '$days أيام',
+    _ => '$days يوم',
+  };
   @override
-  String get resultCreateReminder => 'إنشاء تذكير';
+  String papersCount(int count) => switch (count) {
+    1 => 'مستند واحد',
+    2 => 'مستندين',
+    _ when count % 100 >= 3 && count % 100 <= 10 => '$count مستندات',
+    _ => '$count مستند',
+  };
   @override
-  String get resultPickDateTitle => 'اختار التاريخ اللي عايز تفتكره';
+  String get paperListenAction => 'اسمع';
   @override
-  String get resultPickDateMessage =>
-      'الورقة فيها أكتر من تاريخ. اختار التاريخ المناسب للتذكير.';
+  String get paperStopListeningAction => 'وقف';
   @override
-  String get resultDateReminderWorthy => 'مناسب للتذكير';
+  String get paperDetailsAction => 'التفاصيل';
   @override
-  String get resultDateDisplayOnly => 'للعرض فقط';
+  String get paperRowPlayLabel => 'اسمع الشرح';
   @override
-  String get resultAmountsTitle => 'المبالغ';
+  String get paperRowStopLabel => 'وقّف الشرح';
   @override
-  String get resultRequiredDocumentsTitle => 'المستندات المطلوبة';
+  String get paperDeleteLabel => 'امسح الورقة';
   @override
-  String get resultInstructionsTitle => 'الخطوات بالترتيب';
+  String get paperDeleteConfirmTitle => 'عايز تمسح الورقة دي؟';
   @override
-  String get resultShowExplanation => 'عرض شرح الورقة بالتفصيل';
+  String get paperDeleteConfirmMessage =>
+      'هتتمسح هي وصورتها من على موبايلك، ومش هترجع تاني.';
   @override
-  String get resultShowExtractedText => 'عرض النص المستخرج';
+  String get paperDeletedMessage => 'شيلنا الورقة من مستنداتك.';
   @override
-  String get resultExtractedTextWarning =>
-      'النص المستخرج ممكن يحتوي على أخطاء قراءة.';
+  String get paperDeleteFailedMessage => 'مقدرناش نمسح الورقة. جرب تاني.';
   @override
-  String get actionCopy => 'نسخ';
+  String weekdayName(int weekday) => 'يوم ${_weekdayNames[weekday - 1]}';
   @override
-  String get resultListenToText => 'استماع';
-  @override
-  String get resultPartialBanner =>
-      'قدرنا نفهم جزء من الورقة، لكن بعض المعلومات محتاجة مراجعتك.';
-  @override
-  String get analysisUnsupportedTitle => 'الورقة دي مش مدعومة بالكامل حاليًا';
-  @override
-  String get analysisUnsupportedMessage =>
-      'نقدر نعرض لك النص المستخرج ونقراه بصوت، لكن مانقدرش نقدم شرح موثوق '
-      'للنوع ده من المستندات.';
-  @override
-  String get analysisConsentDeclinedTitle => 'التحليل الذكي متوقف';
-  @override
-  String get analysisConsentDeclinedMessage =>
-      'إنت قافل «السماح بإرسال النص للتحليل» من الإعدادات، فمقدرناش نشرحلك '
-      'الورقة. النص اللي اتقرا منها لسه متاح تحت.';
-  @override
-  String get analysisConsentDeclinedOpenSettings => 'افتح الإعدادات';
-  @override
-  String get resultListenToExtractedText => 'الاستماع للنص';
-  @override
-  String get analysisCaptureAnother => 'تصوير ورقة تانية';
-  @override
-  String get extractedTextOnlyTitle => 'النص المستخرج';
-  @override
-  String get extractedTextOnlyNote =>
-      'النص المستخرج ممكن يحتوي على أخطاء قراءة. الشرح الذكي مش متاح في '
-      'الوضع ده.';
+  String paperAppointmentTime(int hour, int minute) {
+    final displayHour = hour % 12 == 0 ? 12 : hour % 12;
+    final partOfDay = switch (hour) {
+      >= 5 && < 12 => 'الصبح',
+      >= 12 && < 15 => 'الضهر',
+      >= 15 && < 18 => 'العصر',
+      _ => 'بالليل',
+    };
+    return minute == 0
+        ? 'الساعة $displayHour $partOfDay'
+        : 'الساعة $displayHour:${minute.toString().padLeft(2, '0')} $partOfDay';
+  }
 
-  // Document kinds
   @override
-  String get documentKindInvoice => 'فاتورة';
+  String get paperScreenNotFoundTitle => 'الورقة دي مش موجودة';
   @override
-  String get documentKindReceipt => 'إيصال';
+  String get paperScreenNotFoundMessage => 'يمكن تكون اتمسحت أو مبقتش موجودة.';
   @override
-  String get documentKindAppointment => 'موعد';
+  String get paperScreenErrorTitle => 'مقدرناش نفتح الورقة';
   @override
-  String get documentKindGovernment => 'حكومي';
-  @override
-  String get documentKindExam => 'نتيجة امتحان';
-  @override
-  String get documentKindMedical => 'تقرير طبي';
-  @override
-  String get documentKindLegal => 'ورقة قانونية';
-  @override
-  String get documentKindFinancial => 'ورقة مالية';
-  @override
-  String get documentKindEducational => 'تعليمي';
-  @override
-  String get documentKindOther => 'أخرى';
+  String get paperScreenErrorMessage =>
+      'حصلت مشكلة وإحنا بنجيب بيانات الورقة. جرب تاني.';
 
-  // Confidence
   @override
-  String get confidenceReview => 'راجع المعلومة';
+  String get paperExplainCardTitle => 'شرح الورقة';
   @override
-  String get confidenceUncertain => 'قراءة غير مؤكدة';
+  String get paperTodoCardTitle => 'أعمل إيه؟';
+  @override
+  String get paperCautionCardTitle => 'خلي بالك';
+  @override
+  String get paperCardSpeakingLabel => 'بيتقال دلوقتي';
+  @override
+  String get paperDateCardTitle => 'ميعاد';
+  @override
+  String get paperDateCardBellLabel => 'فكّرني بالميعاد';
+  @override
+  String get paperContactCardTitle => 'تكلم مين';
+  @override
+  String paperContactCardCallLabel(String name) => 'اتصل بـ$name';
+  @override
+  String get paperContactCardCallFailedMessage => 'معرفنا نفتح برنامج الاتصال.';
+  @override
+  String get paperPlaceCardTitle => 'تروح فين';
+  @override
+  String get paperPlaceCardEnlargeLabel => 'كبر العنوان للسواق';
+  @override
+  String get paperPlayerPreparingLabel => 'بجهّز القراءة';
+  @override
+  String get paperPlayerReplayLabel => 'اسمعها تاني';
+  @override
+  String get paperPlayerWaveformLabel => 'مكان الصوت';
+  @override
+  String get paperPlayerSpeedLabel => 'سرعة الصوت';
 
   // Reminder form (F09-T02)
   @override
@@ -886,10 +580,6 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderNoteHint => 'ضيف أي تفاصيل محتاج تفتكرها.';
   @override
-  String get reminderLinkedDocumentSectionLabel => 'ربط بمستند محفوظ';
-  @override
-  String get reminderLinkedDocumentValueLabel => 'مرتبط بـ';
-  @override
   String get reminderSaveAction => 'حفظ التذكير';
   @override
   String get reminderAlertOffsetThreeDays => 'قبل الموعد بـ3 أيام';
@@ -908,9 +598,7 @@ final class ArStrings implements AppStrings {
       'الورقة مافيهاش وقت محدد. اختار الوقت المناسب للتنبيه.';
   @override
   String reminderSuggestedAlertTime(String time) =>
-      'اقتراح: نبّهني الساعة $time';
-  @override
-  String get reminderCreateScreenTitle => 'إنشاء تذكير';
+      'اقتراح: نبهني الساعة $time';
   @override
   String get reminderAddAction => 'إضافة تذكير';
   @override
@@ -937,9 +625,41 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderNotifPermSaveWithout => 'حفظ بدون تنبيه';
   @override
-  String get reminderNotificationChannelName => 'التذكيرات';
+  String reminderNotificationDays(int days) => switch (days) {
+    1 => 'يوم',
+    2 => 'يومين',
+    <= 10 => '$days أيام',
+    _ => '$days يوم',
+  };
   @override
-  String get reminderNotificationGenericTitle => 'عندك تذكير بموعد قريب';
+  String reminderNotificationHours(int hours) => switch (hours) {
+    1 => 'ساعة',
+    2 => 'ساعتين',
+    <= 10 => '$hours ساعات',
+    _ => '$hours ساعة',
+  };
+  @override
+  String reminderNotificationMinutes(int minutes) => switch (minutes) {
+    1 => 'دقيقة',
+    2 => 'دقيقتين',
+    <= 10 => '$minutes دقايق',
+    _ => '$minutes دقيقة',
+  };
+  @override
+  String reminderNotificationTitleDaysLeft(String days, String title) =>
+      'فاضل $days: $title';
+  @override
+  String reminderNotificationTitleTomorrow(String title) =>
+      'بكرة آخر ميعاد: $title';
+  @override
+  String reminderNotificationTitleIn(String span, String title) =>
+      'بعد $span: $title';
+  @override
+  String reminderNotificationTitleToday(String title) => 'النهارده: $title';
+  @override
+  String reminderNotificationTitleNow(String title) => 'دلوقتي: $title';
+  @override
+  String reminderNotificationHiddenTitleOf(String title) => 'عندك تذكير $title';
   @override
   String get reminderListTitle => 'التذكيرات';
   @override
@@ -952,13 +672,32 @@ final class ArStrings implements AppStrings {
   String get reminderEmptyTitle => 'مافيش تذكيرات لسه';
   @override
   String get reminderEmptySubtitle =>
-      'اعمل تذكير يدوي، أو أنشئ تذكير من تاريخ موجود في ورقة.';
+      'اختار ميعاد جاهز وابدأ على طول — تعدله زي ما تحب بعد كده.';
   @override
-  String get reminderEmptyScanCta => 'صوّر ورقة';
+  String get reminderQuickCreateKicker => 'تذكير سريع';
   @override
-  String get reminderEmptyMissedTitle => 'مافيش تذكيرات فائتة.';
+  String get reminderQuickTomorrow => 'بكرة';
   @override
-  String get reminderEmptyCompletedTitle => 'التذكيرات اللي تنفذها هتظهر هنا.';
+  String get reminderQuickNextWeek => 'بعد أسبوع';
+  @override
+  String get reminderQuickEndOfMonth => 'آخر الشهر';
+  @override
+  String get reminderEmptyScanCta => 'صور ورقة';
+  @override
+  String get reminderEmptyScanHint =>
+      'أو اضغط «إضافة تذكير» فوق وحدد كل حاجة بنفسك.';
+  @override
+  String get reminderEmptyMissedTitle => 'مفيش حاجة فاتتك';
+  @override
+  String get reminderEmptyMissedSubtitle =>
+      'كل تذكيراتك لسه في وقتها. لو فات ميعاد، هتلاقيه هنا.';
+  @override
+  String get reminderEmptyCompletedTitle => 'لسه مخلصت ولا تذكير';
+  @override
+  String get reminderEmptyCompletedSubtitle =>
+      'أول ما تضغط «تم التنفيذ» على أي تذكير، هيتحرك هنا.';
+  @override
+  String get reminderEmptyBackToUpcoming => 'شوف التذكيرات القادمة';
   @override
   String get reminderStatusUpcoming => 'قادم';
   @override
@@ -984,8 +723,6 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderDetailsDescriptionLabel => 'ملاحظة';
   @override
-  String get reminderDetailsLinkedDocumentLabel => 'عرض المستند المرتبط';
-  @override
   String get reminderDetailsNotFoundTitle => 'التذكير مش موجود';
   @override
   String get reminderDetailsNotFoundMessage =>
@@ -994,15 +731,13 @@ final class ArStrings implements AppStrings {
   String get reminderDetailsErrorTitle => 'حصلت مشكلة';
   @override
   String get reminderDetailsErrorMessage =>
-      'مقدرناش نعرض تفاصيل التذكير دلوقتي. جرّب تاني.';
+      'مقدرناش نعرض تفاصيل التذكير دلوقتي. جرب تاني.';
   @override
   String get reminderDetailsBackToList => 'الرجوع للتذكيرات';
   @override
   String get reminderDetailsCompleteAction => 'تم التنفيذ';
   @override
   String get reminderDetailsSnoozeAction => 'تأجيل';
-  @override
-  String get reminderDetailsEditAction => 'تعديل';
   @override
   String get reminderDetailsDeleteAction => 'حذف';
 
@@ -1011,7 +746,7 @@ final class ArStrings implements AppStrings {
   String get reminderSnoozeSheetTitle => 'تأجيل التذكير';
   @override
   String get reminderSnoozeSheetSubtitle =>
-      'التأجيل بيغيّر موعد التنبيه بس، مش التاريخ الأصلي للحدث.';
+      'التأجيل بيغير موعد التنبيه بس، مش التاريخ الأصلي للحدث.';
   @override
   String get reminderSnoozeOptionOneHour => 'بعد ساعة';
   @override
@@ -1038,36 +773,23 @@ final class ArStrings implements AppStrings {
   @override
   String get reminderDeletedFeedback => 'تم حذف التذكير.';
   @override
-  String get reminderActionFailedFeedback => 'حصلت مشكلة. جرّب تاني.';
+  String get reminderActionFailedFeedback => 'حصلت مشكلة. جرب تاني.';
 
-  // Audio reader mini-player (F10-T03)
-  @override
-  String get audioReaderSheetTitle => 'الاستماع للورقة';
-  @override
-  String get audioReaderModeSummary => 'الخلاصة فقط';
-  @override
-  String get audioReaderModeSummaryAndKeyInformation =>
-      'الخلاصة وأهم المعلومات';
-  @override
-  String get audioReaderModeFull => 'الشرح كامل';
-  @override
-  String get audioReaderModeReadAll => 'قراءة كل الشاشة';
-  @override
-  String get audioReaderModeExtractedText => 'النص المستخرج';
-  @override
-  String get audioReaderOptions => 'خيارات';
-  @override
-  String audioReaderNowReading(String mode) => 'بيقرأ: $mode';
-  @override
-  String get audioReaderStartLabel => 'ابدأ الاستماع';
   @override
   String get audioReaderPauseLabel => 'إيقاف مؤقت';
   @override
   String get audioReaderResumeLabel => 'استكمال القراءة';
+
+  // No Arabic reading voice on the device (F30-T07) — approved by the owner
+  // on 2026-10-17.
   @override
-  String get audioReaderStopLabel => 'إيقاف القراءة';
+  String get audioReaderNoArabicVoiceTitle => 'الموبايل مفيهوش صوت عربي';
   @override
-  String get audioReaderFailedFeedback => 'حصلت مشكلة. جرّب تاني.';
+  String get audioReaderNoArabicVoiceMessage =>
+      'علشان نقدر نقرأ لك الورقة بصوت، لازم يكون في صوت عربي مثبت على '
+      'الموبايل. تقدر تضيفه من إعدادات الموبايل، وبعدين ترجع تجرب تاني.';
   @override
-  String get audioReaderSpeedLabel => 'سرعة القراءة';
+  String get audioReaderNoArabicVoiceAction => 'افتح إعدادات الموبايل';
+  @override
+  String get audioReaderNoArabicVoiceDismiss => 'مش دلوقتي';
 }

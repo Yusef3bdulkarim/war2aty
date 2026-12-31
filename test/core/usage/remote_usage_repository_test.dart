@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/core/app_update/minimum_app_version_store.dart';
 import 'package:war2aty/core/database/app_database.dart';
 import 'package:war2aty/core/error/app_failure.dart';
 import 'package:war2aty/core/result/result.dart';
@@ -35,7 +36,7 @@ final class _FakeRemote implements UsageRemoteDataSource {
     ),
   );
 
-  final Future<UsageApiResponse> Function() respond;
+  Future<UsageApiResponse> Function() respond;
   int calls = 0;
 
   @override
@@ -52,7 +53,12 @@ void main() {
   tearDown(() => db.close());
 
   RemoteUsageRepository repository(UsageRemoteDataSource remote) =>
-      RemoteUsageRepository(remote, db, clock: () => _now);
+      RemoteUsageRepository(
+        remote,
+        db,
+        DriftMinimumAppVersionStore(db),
+        clock: () => _now,
+      );
 
   group('syncUsage', () {
     test('returns the backend numbers and caches them', () async {
@@ -71,6 +77,27 @@ void main() {
       final cached = await repo.cachedUsage();
       expect(cached.valueOrNull!.usedCount, 1);
     });
+
+    test('the oldest version still served is remembered', () async {
+      await repository(
+        _FakeRemote.ok({..._body, 'minimum_app_version': '1.2.0'}),
+      ).syncUsage();
+
+      final saved = await DriftMinimumAppVersionStore(db).read();
+      expect(saved.valueOrNull, '1.2.0');
+    });
+
+    test(
+      'a server that does not name a version leaves the saved one',
+      () async {
+        final store = DriftMinimumAppVersionStore(db);
+        await store.write('1.2.0');
+
+        await repository(_FakeRemote.ok()).syncUsage();
+
+        expect((await store.read()).valueOrNull, '1.2.0');
+      },
+    );
 
     test('the Cairo day is stored as a UTC-midnight date', () async {
       // `DateTime.parse` on a bare date yields *local* midnight, which lands on
@@ -94,6 +121,19 @@ void main() {
       expect(result, isA<Ok<DailyUsage, AppFailure>>());
       expect(result.valueOrNull!.remainingCount, 2);
     });
+
+    test(
+      'offline fallback carries unknown explain_enabled, not the last known value',
+      () async {
+        await repository(
+          _FakeRemote.ok({..._body, 'explain_enabled': true}),
+        ).syncUsage();
+
+        final result = await repository(_FakeRemote.offline()).syncUsage();
+
+        expect(result.valueOrNull!.explainEnabled, isNull);
+      },
+    );
 
     test('offline with nothing cached surfaces the network failure', () async {
       final result = await repository(_FakeRemote.offline()).syncUsage();
@@ -145,6 +185,57 @@ void main() {
         isA<InvalidAnalysisResponseFailure>(),
       );
     });
+
+    test("the explain flow's own limit wins over the older app's", () async {
+      final repo = repository(
+        _FakeRemote.ok({
+          ..._body,
+          'explain_daily_limit': 5,
+          'explain_remaining_today': 4,
+        }),
+      );
+
+      final usage = (await repo.syncUsage()).valueOrNull!;
+
+      expect(usage.dailyLimit, 5);
+      expect(usage.remainingCount, 4);
+    });
+
+    test('explain_enabled true is read from the wire', () async {
+      final repo = repository(
+        _FakeRemote.ok({..._body, 'explain_enabled': true}),
+      );
+
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isTrue);
+    });
+
+    test('explain_enabled false is read from the wire', () async {
+      final repo = repository(
+        _FakeRemote.ok({..._body, 'explain_enabled': false}),
+      );
+
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isFalse);
+    });
+
+    test('an absent explain_enabled reads as unknown, not false', () async {
+      final repo = repository(_FakeRemote.ok());
+
+      expect((await repo.syncUsage()).valueOrNull!.explainEnabled, isNull);
+    });
+
+    test(
+      'a wrong-typed explain_enabled reads as unknown and keeps the quota',
+      () async {
+        final repo = repository(
+          _FakeRemote.ok({..._body, 'explain_enabled': 'yes'}),
+        );
+
+        final usage = (await repo.syncUsage()).valueOrNull!;
+
+        expect(usage.explainEnabled, isNull);
+        expect(usage.dailyLimit, 3);
+      },
+    );
   });
 
   group('cachedUsage', () {
@@ -156,12 +247,109 @@ void main() {
       expect(result.valueOrNull, isNull);
     });
 
+    test(
+      'a cached reading carries unknown explain_enabled, never false',
+      () async {
+        final repo = repository(
+          _FakeRemote.ok({..._body, 'explain_enabled': true}),
+        );
+        await repo.syncUsage();
+
+        final cached = (await repo.cachedUsage()).valueOrNull!;
+
+        expect(cached.explainEnabled, isNull);
+      },
+    );
+
     test('never hits the network', () async {
       final remote = _FakeRemote.ok();
 
       await repository(remote).cachedUsage();
 
       expect(remote.calls, 0);
+    });
+  });
+
+  group('lastKnownExplainEnabled', () {
+    test('starts at null on a fresh repository', () {
+      expect(repository(_FakeRemote.ok()).lastKnownExplainEnabled, isNull);
+    });
+
+    test('a fresh sync with a known value updates it', () async {
+      final repo = repository(
+        _FakeRemote.ok({..._body, 'explain_enabled': true}),
+      );
+
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isTrue);
+    });
+
+    test('a later fresh sync overwrites an earlier known value', () async {
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = repository(remote);
+      await repo.syncUsage();
+
+      remote.respond = () async => const UsageApiResponse(
+        statusCode: 200,
+        body: {..._body, 'explain_enabled': false},
+      );
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isFalse);
+    });
+
+    test('a fresh sync with an unknown value resets it to unknown', () async {
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = repository(remote);
+      await repo.syncUsage();
+
+      remote.respond = () async =>
+          const UsageApiResponse(statusCode: 200, body: _body);
+      await repo.syncUsage();
+
+      expect(repo.lastKnownExplainEnabled, isNull);
+    });
+
+    test(
+      'a failed sync falling back to the cache leaves a known value as it was',
+      () async {
+        final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+        final repo = repository(remote);
+        await repo.syncUsage();
+
+        remote.respond = () async => throw DioException(
+          requestOptions: RequestOptions(path: '/get-usage'),
+          type: DioExceptionType.connectionError,
+        );
+        await repo.syncUsage();
+
+        expect(repo.lastKnownExplainEnabled, isTrue);
+      },
+    );
+
+    test('a failed sync with nothing cached for the day leaves a known value '
+        'as it was', () async {
+      var now = _now;
+      final remote = _FakeRemote.ok({..._body, 'explain_enabled': true});
+      final repo = RemoteUsageRepository(
+        remote,
+        db,
+        DriftMinimumAppVersionStore(db),
+        clock: () => now,
+      );
+      await repo.syncUsage();
+      expect(repo.lastKnownExplainEnabled, isTrue);
+
+      now = _now.add(const Duration(days: 1));
+      remote.respond = () async => throw DioException(
+        requestOptions: RequestOptions(path: '/get-usage'),
+        type: DioExceptionType.connectionError,
+      );
+      final result = await repo.syncUsage();
+
+      expect(result, isA<Err<DailyUsage, AppFailure>>());
+      expect(repo.lastKnownExplainEnabled, isTrue);
     });
   });
 

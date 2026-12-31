@@ -39,7 +39,7 @@ void main() {
           ocrCharacterCount: 900,
           ocrConfidenceBand: OcrConfidenceBand.high,
           resultStatus: LogResultStatus.success,
-          failure: OcrFailure(),
+          failure: ImageProcessingFailure(),
           appVersion: '1.0.0',
           schemaVersion: 'v1',
         ),
@@ -105,15 +105,46 @@ void main() {
     });
   });
 
+  group('uncaught errors (F27-T12)', () {
+    test('a crash kind is logged as an allowlisted error code', () {
+      // Routed through the real logger, so the §51 assertion in
+      // `StructuredAppLogger.event` is what passes or fails here.
+      logger.event(const LogEvent(crash: LogCrashKind.flutterFramework));
+
+      expect(sink.last, {'errorCode': 'UNCAUGHT_FLUTTER_ERROR'});
+    });
+
+    test('each kind has its own code', () {
+      for (final kind in LogCrashKind.values) {
+        logger.event(LogEvent(crash: kind));
+      }
+
+      expect(
+        sink.writes.map((w) => w['errorCode']).toSet(),
+        hasLength(LogCrashKind.values.length),
+      );
+    });
+
+    test('a crash carries no exception, message or stack', () {
+      // The reason the enum exists rather than a string: an exception's
+      // `toString()` quotes the input it choked on, and here that input is
+      // someone's document.
+      logger.event(
+        const LogEvent(
+          crash: LogCrashKind.platformDispatcher,
+          stage: LogStage.ocr,
+        ),
+      );
+
+      expect(sink.last.keys, unorderedEquals(['errorCode', 'stage']));
+    });
+  });
+
   group('errorCodeOf', () {
     final all = <AppFailure>[
       const CameraPermissionFailure(),
       const GalleryAccessFailure(),
-      const ImageQualityFailure(),
       const ImageProcessingFailure(),
-      const OcrInitializationFailure(),
-      const OcrFailure(),
-      const NoTextDetectedFailure(),
       const LocalDatabaseFailure(),
       const FileEncryptionFailure(),
       const FileStorageFailure(),
@@ -137,10 +168,10 @@ void main() {
       const MissingReminderTimeFailure(),
     ];
 
-    test('maps all 28 failures to distinct non-empty codes', () {
+    test('maps these 24 failures to distinct non-empty codes', () {
       final codes = all.map(errorCodeOf).toList();
-      expect(codes, hasLength(28));
-      expect(codes.toSet(), hasLength(28));
+      expect(codes, hasLength(24));
+      expect(codes.toSet(), hasLength(24));
       expect(codes.every((c) => c.isNotEmpty), isTrue);
     });
   });

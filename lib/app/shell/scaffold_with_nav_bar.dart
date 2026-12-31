@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,15 +5,12 @@ import '../../core/icons/stroke_icon.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/usage/usage_hint_holder.dart';
-import '../di/service_locator.dart';
 
 /// Nav bar measurements, from `Waraqti.dc.html`.
 const double _barTopPadding = 8;
 const double _barSidePadding = 12;
 const double _barBottomPadding = 26;
 const double _destinationIcon = 25;
-const double _blurSigma = 6;
 
 /// Ceiling on how far the tiny nav labels scale up. See the note where it is
 /// applied — this is deliberately the only capped text in the app.
@@ -28,10 +23,6 @@ const double _maxLabelScale = 1.3;
 /// edge, stroke icons and small bold labels, none of which [NavigationBar]
 /// exposes. Order follows the ambient [Directionality], so tabs read correctly
 /// in both RTL (Arabic) and LTR (English).
-///
-/// Also consumes [UsageHintHolder]: when the user leaves the analysis result
-/// screen, the router stores the remaining-quota count in the holder, and this
-/// shell shows it as a SnackBar on the first frame after the hint arrives.
 class ScaffoldWithNavBar extends StatefulWidget {
   const ScaffoldWithNavBar({required this.navigationShell, super.key});
 
@@ -42,40 +33,6 @@ class ScaffoldWithNavBar extends StatefulWidget {
 }
 
 class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
-  late final UsageHintHolder _usageHint;
-
-  @override
-  void initState() {
-    super.initState();
-    _usageHint = getIt<UsageHintHolder>();
-    _usageHint.addListener(_showUsageSnackBar);
-    // Catch a hint set *before* initState (the router sets it synchronously
-    // before `context.go` triggers the shell rebuild).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showUsageSnackBar());
-  }
-
-  @override
-  void dispose() {
-    _usageHint.removeListener(_showUsageSnackBar);
-    super.dispose();
-  }
-
-  void _showUsageSnackBar() {
-    final remaining = _usageHint.consume();
-    if (remaining == null) return;
-    // Schedule after the current frame so the Scaffold is fully built and
-    // `ScaffoldMessenger.of` resolves to this shell's Scaffold.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final s = context.strings;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(s.homeUsageRemaining(remaining))),
-        );
-    });
-  }
-
   void _goBranch(int index) {
     widget.navigationShell.goBranch(
       index,
@@ -89,8 +46,11 @@ class _ScaffoldWithNavBarState extends State<ScaffoldWithNavBar> {
     final s = context.strings;
 
     return Scaffold(
-      // The bar is translucent, so content scrolls under it rather than
-      // stopping short of it.
+      // Content still extends under the bar, so a screen's own bottom
+      // padding — written for the bar's height — keeps working unchanged. The
+      // bar itself is opaque now (F27-T21, owner's decision): it used to be
+      // 94% opaque over a blur, and the cards scrolled beneath it showed
+      // through as faint grey smudges that read as dirt rather than glass.
       extendBody: true,
       body: widget.navigationShell,
       bottomNavigationBar: _NavBar(
@@ -123,39 +83,35 @@ class _NavBar extends StatelessWidget {
     final colors = AppColors.of(context);
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: _blurSigma, sigmaY: _blurSigma),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.card.withValues(alpha: 0.94),
-            border: Border(top: BorderSide(color: colors.borderSoft)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: _barTopPadding,
-              left: _barSidePadding,
-              right: _barSidePadding,
-              // The design's 26px bottom padding stands in for the home
-              // indicator; on hardware reporting a real inset, use that.
-              bottom: bottomInset > 0 ? bottomInset : _barBottomPadding,
-            ),
-            child: Row(
-              children: [
-                for (final (index, (glyph, label)) in destinations.indexed)
-                  // Equal shares: four fixed-width destinations cannot fit a
-                  // scaled-up label, and would overflow the row.
-                  Expanded(
-                    child: _Destination(
-                      glyph: glyph,
-                      label: label,
-                      selected: index == currentIndex,
-                      onTap: () => onSelected(index),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        // Fully opaque — see `extendBody` above for why.
+        color: colors.card,
+        border: Border(top: BorderSide(color: colors.borderSoft)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: _barTopPadding,
+          left: _barSidePadding,
+          right: _barSidePadding,
+          // The design's 26px bottom padding stands in for the home
+          // indicator; on hardware reporting a real inset, use that.
+          bottom: bottomInset > 0 ? bottomInset : _barBottomPadding,
+        ),
+        child: Row(
+          children: [
+            for (final (index, (glyph, label)) in destinations.indexed)
+              // Equal shares: four fixed-width destinations cannot fit a
+              // scaled-up label, and would overflow the row.
+              Expanded(
+                child: _Destination(
+                  glyph: glyph,
+                  label: label,
+                  selected: index == currentIndex,
+                  onTap: () => onSelected(index),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -194,7 +150,7 @@ class _Destination extends StatelessWidget {
         onTap: onTap,
         radius: 40,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -205,23 +161,25 @@ class _Destination extends StatelessWidget {
                 strokeWidth: 1.9,
               ),
               const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                // Four tabs cannot hold a fully scaled label, so this one caps
-                // out early. It is safe to cap here and nowhere else: the icon
-                // carries the meaning, and the untruncated label still reaches
-                // screen readers through the Semantics node above.
-                textScaler: TextScaler.linear(
-                  MediaQuery.textScalerOf(
-                    context,
-                  ).scale(1).clamp(1, _maxLabelScale),
-                ),
-                style: AppTypography.micro.copyWith(
-                  color: color,
-                  fontWeight: AppTypography.bold,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  // Four tabs cannot hold a fully scaled label, so this one caps
+                  // out early. It is safe to cap here and nowhere else: the icon
+                  // carries the meaning, and the untruncated label still reaches
+                  // screen readers through the Semantics node above.
+                  textScaler: TextScaler.linear(
+                    MediaQuery.textScalerOf(
+                      context,
+                    ).scale(1).clamp(1, _maxLabelScale),
+                  ),
+                  style: AppTypography.micro.copyWith(
+                    color: color,
+                    fontWeight: AppTypography.bold,
+                  ),
                 ),
               ),
             ],

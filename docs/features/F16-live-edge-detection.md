@@ -1,5 +1,11 @@
 # F16 · Live Document Edge Detection
 
+> **Superseded by [F24 · Camera Redesign](F24-camera-redesign.md)
+> (2026-10-03).** The live edge detection, the guide that followed the paper,
+> and everything built for them (the detector, the frame stream, the perf
+> budget, the frame → preview mapping) were removed in F24 Phase 1. The camera
+> is a plain camera again. This document is kept as history.
+
 - **Branch:** `feature/live-edge-detection` (off `feature/document-crop`) · **Milestone:** post-M9
 - **Depends on:** F15 (the guide box and the guide-box crop it feeds), F03 (the capture screen), F13 (`PerspectiveCorrector`/`doclens`, which stays the source of geometric truth) · **Feeds:** nothing — this is a guidance layer on top of an already-working pipeline
 - **Progress:** 9 / 10 DONE
@@ -16,6 +22,13 @@ additive feature rather than a rewrite: **`doclens` already re-detects the
 real edges on the captured file and dewarps them (F15 locked decision #4).**
 The live detector therefore only has to be good enough to *aim the user*, not
 to be exact — nothing downstream trusts its numbers.
+
+> **Amended 2026-09-30:** `doclens` was removed entirely (F15 locked decision
+> #4, amended). It cropped blurry or sparse pages to an inner text block. The
+> camera keeps the whole frame (as since F16-T10) and the user's own crop on
+> the preview screen is the only crop. Everything below that calls `doclens`
+> the source of geometric truth is historical. The live detector is still
+> guidance only.
 
 ## Locked decisions
 

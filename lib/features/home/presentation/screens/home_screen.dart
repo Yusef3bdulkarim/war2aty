@@ -1,92 +1,143 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/papers/saved_paper.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
-import '../widgets/home_empty_state.dart';
-import '../widgets/home_greeting.dart';
-import '../widgets/recent_documents_strip.dart';
-import '../widgets/scan_actions.dart';
-import '../widgets/upcoming_reminder_card.dart';
+import '../widgets/gallery_row.dart';
+import '../widgets/how_to_button.dart';
+import '../widgets/how_to_card.dart';
+import '../widgets/photo_card.dart';
 
-// From `Waraqti.dc.html` → `home`. The 64px top padding is measured from the
-// physical screen top and already contains the 52px status bar, which
-// [SafeArea] applies for us; the 108px bottom clears the translucent nav bar.
-const double _pageTop = 64 - 52;
 const double _pageSide = 20;
-const double _pageBottom = 108;
+const double _pageTop = 6;
+const double _headerMinHeight = 44;
+const double _headerGapBelow = 14;
+const double _cardGap = 12;
+const double _navBarClearance = 108;
 
-/// The Home hub.
-///
-/// Each section below owns its own visibility, spacing and loading placeholder,
-/// so this column stays a plain list: the screen never has to reason about
-/// which of them is currently showing.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({this.onScan, this.onPickImage, super.key});
+  const HomeScreen({
+    required this.onScan,
+    required this.onPickImage,
+    required this.onHowTo,
+    required this.lastPaperBuilder,
+    this.onContentLoaded,
+    this.cameraTileKey,
+    super.key,
+  });
 
-  /// Where the two scan actions lead — the router supplies both.
-  ///
-  /// Optional so the screen can be pumped on its own in a widget test without
-  /// a router; in the app they are always wired to the capture route.
-  final VoidCallback? onScan;
-  final VoidCallback? onPickImage;
+  final VoidCallback onScan;
+  final VoidCallback onPickImage;
+  final VoidCallback onHowTo;
+  final Widget Function(BuildContext context, SavedPaper paper, DateTime now)
+  lastPaperBuilder;
+  final VoidCallback? onContentLoaded;
+  final Key? cameraTileKey;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-
-    return Scaffold(
-      backgroundColor: colors.surface,
-      // No AppBar: the design's Home leads with its own greeting instead.
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            _pageSide,
-            _pageTop,
-            _pageSide,
-            _pageBottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const HomeGreeting(),
-              const SizedBox(height: AppSpacing.xl),
-              ScanActions(
-                onScan: onScan ?? () {},
-                onPickImage: onPickImage ?? () {},
-              ),
-              // Order follows the design: the thing with a deadline comes
-              // before the archive of things already dealt with.
-              BlocSelector<HomeCubit, HomeState, ReminderSection>(
-                selector: (state) => state.reminder,
-                builder: (context, reminder) =>
-                    UpcomingReminderCard(section: reminder),
-              ),
-              BlocSelector<HomeCubit, HomeState, DocumentsSection>(
-                selector: (state) => state.documents,
-                builder: (context, documents) =>
-                    RecentDocumentsStrip(section: documents),
-              ),
-              // Depends on two sections at once, so it selects the pair —
-              // records compare by value, so this still rebuilds only when
-              // one of them actually changes.
-              BlocSelector<
-                HomeCubit,
-                HomeState,
-                (ReminderSection, DocumentsSection)
-              >(
-                selector: (state) => (state.reminder, state.documents),
-                builder: (context, sections) => HomeEmptyState(
-                  reminder: sections.$1,
-                  documents: sections.$2,
+    return BlocListener<HomeCubit, HomeState>(
+      listenWhen: (previous, current) =>
+          !previous.hasLoaded && current.hasLoaded,
+      listener: (_, _) => onContentLoaded?.call(),
+      child: Scaffold(
+        backgroundColor: AppColors.of(context).surface,
+        body: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              _pageSide,
+              _pageTop,
+              _pageSide,
+              _navBarClearance,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(onHowTo: onHowTo),
+                const SizedBox(height: _headerGapBelow),
+                BlocSelector<HomeCubit, HomeState, int?>(
+                  selector: (state) => state.lastPapersLeft,
+                  builder: (context, left) => PhotoCard(
+                    onPressed: onScan,
+                    lastPapersLeft: left,
+                    cameraTileKey: cameraTileKey,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: _cardGap),
+                GalleryRow(onPressed: onPickImage),
+                BlocSelector<HomeCubit, HomeState, LastPaperSection>(
+                  selector: (state) => state.lastPaper,
+                  builder: (context, lastPaper) => switch (lastPaper) {
+                    NoPapersYet() => _BelowGallery(
+                      HowToCard(onPressed: onHowTo),
+                    ),
+                    LastPaperReady(:final paper, :final now) => _BelowGallery(
+                      lastPaperBuilder(context, paper, now),
+                    ),
+                    LastPaperLoading() ||
+                    LastPaperUnavailable() => const SizedBox.shrink(),
+                  },
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BelowGallery extends StatelessWidget {
+  const _BelowGallery(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: _cardGap),
+    child: child,
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onHowTo});
+
+  final VoidCallback onHowTo;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _headerMinHeight),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runAlignment: WrapAlignment.center,
+        runSpacing: 6,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              context.strings.homeTitle,
+              style: AppTypography.headlineLarge.copyWith(
+                color: AppColors.of(context).ink,
+              ),
+            ),
+          ),
+          BlocSelector<HomeCubit, HomeState, bool>(
+            selector: (state) => switch (state.lastPaper) {
+              LastPaperReady() || LastPaperUnavailable() => true,
+              LastPaperLoading() || NoPapersYet() => false,
+            },
+            builder: (context, isShown) => isShown
+                ? HowToButton(onPressed: onHowTo)
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

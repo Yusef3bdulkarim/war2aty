@@ -16,7 +16,7 @@ void main() {
 
   group('formatClockTime', () {
     test('reads a morning time on a 12-hour clock', () {
-      expect(formatClockTime(ar, DateTime.utc(2026, 1, 22, 8)), '10:00 صباحًا');
+      expect(formatClockTime(ar, DateTime.utc(2026, 1, 22, 8)), '10:00 صباحا');
       expect(formatClockTime(en, DateTime.utc(2026, 1, 22, 8)), '10:00 AM');
     });
 
@@ -25,7 +25,7 @@ void main() {
       expect(formatClockTime(en, DateTime.utc(2026, 1, 22, 15, 30)), '5:30 PM');
       expect(
         formatClockTime(ar, DateTime.utc(2026, 1, 22, 15, 30)),
-        '5:30 مساءً',
+        '5:30 مساء',
       );
     });
 
@@ -50,7 +50,7 @@ void main() {
         expect(formatClockTime(en, DateTime.utc(2026, 7, 22, 8)), '11:00 AM');
         expect(
           formatClockTime(ar, DateTime.utc(2026, 7, 22, 8)),
-          '11:00 صباحًا',
+          '11:00 صباحا',
         );
       });
     });
@@ -60,17 +60,14 @@ void main() {
     test('says "today" for later the same Cairo day', () {
       final due = DateTime.utc(2026, 1, 22, 16);
 
-      expect(
-        reminderDueLabel(ar, due, now: now),
-        'النهارده، الساعة 6:00 مساءً',
-      );
+      expect(reminderDueLabel(ar, due, now: now), 'النهارده، الساعة 6:00 مساء');
       expect(reminderDueLabel(en, due, now: now), 'Today at 6:00 PM');
     });
 
     test('says "tomorrow" for the next Cairo day', () {
       final due = DateTime.utc(2026, 1, 23, 8);
 
-      expect(reminderDueLabel(ar, due, now: now), 'بكرة، الساعة 10:00 صباحًا');
+      expect(reminderDueLabel(ar, due, now: now), 'بكرة، الساعة 10:00 صباحا');
       expect(reminderDueLabel(en, due, now: now), 'Tomorrow at 10:00 AM');
     });
 
@@ -79,7 +76,7 @@ void main() {
 
       expect(
         reminderDueLabel(ar, due, now: now),
-        'يوم 25/1، الساعة 10:00 صباحًا',
+        'يوم 25/1، الساعة 10:00 صباحا',
       );
       expect(reminderDueLabel(en, due, now: now), 'On 25/1 at 10:00 AM');
     });

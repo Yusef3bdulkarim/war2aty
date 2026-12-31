@@ -1,7 +1,9 @@
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/result/result.dart';
-import '../entities/camera_frame.dart';
+import '../entities/camera_capabilities.dart';
+import '../entities/camera_flash_mode.dart';
 import '../entities/captured_photo.dart';
+import '../entities/focus_point.dart';
 
 /// The camera, as the capture flow needs it — a stateful device session.
 ///
@@ -11,36 +13,25 @@ import '../entities/captured_photo.dart';
 /// carries only the fallible actions, each returning a typed [AppFailure]
 /// rather than throwing, so use cases and the cubit never see an exception.
 abstract interface class CameraService {
-  /// Opens the back camera in portrait and gets the preview running.
+  /// Opens the back camera in portrait and gets the preview running, and
+  /// reports what it can do.
+  ///
+  /// Every open starts with the flash off, whatever the last session left it
+  /// on (F24: a retake starts dark).
   ///
   /// Safe to call again after a failure or after the OS reclaimed the camera
   /// while the app was backgrounded.
-  Future<Result<void, AppFailure>> initialize();
+  Future<Result<CameraCapabilities, AppFailure>> initialize();
 
   /// Takes one photo and returns the file it was written to.
-  ///
-  /// Stops any running frame stream first — on several Android devices a live
-  /// image stream and `takePicture` contend for the same hardware, and the
-  /// shutter is the one that must never lose (F16-T04).
   Future<Result<CapturedPhoto, AppFailure>> capturePhoto();
 
-  /// Starts delivering preview frames to [onFrame], for the live edge
-  /// detection that aims the viewfinder's guide (F16).
-  ///
-  /// Frames are **dropped, never queued**: a frame that arrives while the
-  /// previous [onFrame] future is still pending, or sooner than the
-  /// implementation's minimum interval, is discarded. The consumer therefore
-  /// never falls behind the camera, and memory never grows with a backlog.
-  ///
-  /// Failing to start is not a user-facing error (F16 locked decision #4) —
-  /// the caller simply carries on with no guide drawn.
-  Future<Result<void, AppFailure>> startFrameStream(
-    Future<void> Function(CameraFrame frame) onFrame,
-  );
+  /// Sets the flash for the next shot. Fails on a camera without a flash.
+  Future<Result<void, AppFailure>> setFlashMode(CameraFlashMode mode);
 
-  /// Stops the frame stream. Idempotent, and safe to call when none is
-  /// running.
-  Future<void> stopFrameStream();
+  /// Focuses (and meters, where the lens supports it) on [point] of the
+  /// preview. Fails on a lens that cannot focus on a chosen point.
+  Future<Result<void, AppFailure>> focusAt(FocusPoint point);
 
   /// Releases the camera. Idempotent — calling it twice is harmless.
   Future<void> dispose();

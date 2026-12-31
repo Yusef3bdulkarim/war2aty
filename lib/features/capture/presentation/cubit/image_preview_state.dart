@@ -1,6 +1,4 @@
-import '../../../../core/storage/analysis_session.dart';
 import '../../domain/entities/captured_photo.dart';
-import '../../domain/entities/image_quality_result.dart';
 import '../../domain/entities/unit_rect.dart';
 
 /// Where the crop/rotate preview stands.
@@ -50,15 +48,6 @@ final class ImagePreviewReady extends ImagePreviewState {
   /// (visually rotated) image. Updated by [ImagePreviewCubit.updateCrop].
   @override
   final UnitRect cropRect;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ImagePreviewReady &&
-      other.quarterTurns == quarterTurns &&
-      other.cropRect == cropRect;
-
-  @override
-  int get hashCode => Object.hash(runtimeType, quarterTurns, cropRect);
 }
 
 /// Baking the rotation into a file after confirm. Controls are disabled so the
@@ -79,26 +68,27 @@ final class ImagePreviewProcessing extends ImagePreviewState {
   final UnitRect cropRect;
 }
 
-/// The upright image is ready; the screen hands [photo] and [quality] to the
-/// next stage. The router decides whether to proceed or show a quality warning
-/// based on [quality.overall].
+/// The upright image is ready; the screen hands [photo] straight to the next
+/// stage. A quality verdict used to ride along here and decide whether to
+/// proceed or warn first (F35-T14 removed it) — confirming is now the whole
+/// decision.
 final class ImagePreviewConfirmed extends ImagePreviewState {
   const ImagePreviewConfirmed(
-    this.photo,
-    this.quality, {
+    this.photo, {
     this.quarterTurns = 0,
     this.cropRect = UnitRect.full,
+    this.tempPaths = const [],
   });
 
   final CapturedPhoto photo;
-  final ImageQualityResult quality;
+  final List<String> tempPaths;
 
   /// The rotation and crop the user settled on.
   ///
   /// The screen never swaps to [photo] — it keeps showing the *source* image
-  /// with these applied live — and it stays visible behind the quality sheet.
-  /// Dropping them here would flip the preview back to the raw photo at
-  /// exactly the moment the user is being asked to judge it.
+  /// with these applied live. Dropping them here would flip the preview back
+  /// to the raw photo for the frame between confirming and the session being
+  /// created.
   @override
   final int quarterTurns;
 
@@ -107,15 +97,13 @@ final class ImagePreviewConfirmed extends ImagePreviewState {
 
   // Equality stays on the result itself: [photo] already determines what the
   // rotation and crop produced, and every existing expectation compares
-  // against a plain `ImagePreviewConfirmed(photo, quality)`.
+  // against a plain `ImagePreviewConfirmed(photo)`.
   @override
   bool operator ==(Object other) =>
-      other is ImagePreviewConfirmed &&
-      other.photo == photo &&
-      other.quality == quality;
+      other is ImagePreviewConfirmed && other.photo == photo;
 
   @override
-  int get hashCode => Object.hash(photo, quality);
+  int get hashCode => photo.hashCode;
 }
 
 /// Baking the rotation failed. The screen surfaces a message and drops back to
@@ -129,77 +117,4 @@ final class ImagePreviewFailed extends ImagePreviewState {
 
   @override
   final UnitRect cropRect;
-}
-
-/// Creating the session directory and copying the processed image into it.
-/// The processing veil stays up until this completes.
-///
-/// Carries the rotation and crop for the same reason [ImagePreviewConfirmed]
-/// does — the preview is still on screen underneath the veil.
-final class ImagePreviewCreatingSession extends ImagePreviewState {
-  const ImagePreviewCreatingSession({
-    this.quarterTurns = 0,
-    this.cropRect = UnitRect.full,
-  });
-
-  @override
-  final int quarterTurns;
-
-  @override
-  final UnitRect cropRect;
-}
-
-/// Terminal, offline route: the session is ready for F04 (OCR + analysis).
-final class ImagePreviewSessionCreated extends ImagePreviewState {
-  const ImagePreviewSessionCreated(
-    this.session, {
-    this.quarterTurns = 0,
-    this.cropRect = UnitRect.full,
-  });
-
-  final AnalysisSession session;
-
-  /// Still carried: the router replaces this screen in response to this
-  /// state, but the builder runs for it first — without these the preview
-  /// flashes back to the raw photo for that frame.
-  @override
-  final int quarterTurns;
-
-  @override
-  final UnitRect cropRect;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ImagePreviewSessionCreated && other.session == session;
-
-  @override
-  int get hashCode => session.hashCode;
-}
-
-/// Terminal, online route (F13): the image is perspective-corrected and
-/// handed to the analysis feature — OCR is skipped entirely. The corrected
-/// photo itself does not travel in this state; it is already in the
-/// `ImageAnalysisSessionHolder` the result route reads from.
-final class ImagePreviewOnlineReady extends ImagePreviewState {
-  const ImagePreviewOnlineReady(
-    this.session, {
-    this.quarterTurns = 0,
-    this.cropRect = UnitRect.full,
-  });
-
-  final AnalysisSession session;
-
-  /// Carried for the same one-frame reason as [ImagePreviewSessionCreated].
-  @override
-  final int quarterTurns;
-
-  @override
-  final UnitRect cropRect;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ImagePreviewOnlineReady && other.session == session;
-
-  @override
-  int get hashCode => session.hashCode;
 }

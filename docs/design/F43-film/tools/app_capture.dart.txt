@@ -1,0 +1,291 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:war2aty/app/di/service_locator.dart';
+import 'package:war2aty/core/localization/ar_strings.dart';
+import 'package:war2aty/core/papers/paper_explanation.dart';
+import 'package:war2aty/core/papers/paper_status.dart';
+import 'package:war2aty/core/papers/paper_todo.dart';
+import 'package:war2aty/core/papers/usecases/save_paper.dart';
+
+import 'package:war2aty/core/voice/voice_playback_state.dart';
+import 'package:war2aty/features/capture/domain/usecases/capture_photo.dart';
+import 'package:war2aty/features/capture/domain/usecases/dispose_camera.dart';
+import 'package:war2aty/features/capture/domain/usecases/focus_camera.dart';
+import 'package:war2aty/features/capture/domain/usecases/initialize_camera.dart';
+import 'package:war2aty/features/capture/domain/usecases/set_camera_flash.dart';
+import 'package:war2aty/features/capture/presentation/camera_preview_port.dart';
+import 'package:war2aty/features/capture/presentation/cubit/camera_capture_cubit.dart';
+import 'package:war2aty/features/voice/domain/entities/spoken_card_span.dart';
+
+import 'package:war2aty/features/home/presentation/widgets/how_to_button.dart';
+import 'package:war2aty/features/paper/presentation/widgets/caution_card.dart';
+import 'package:war2aty/features/paper/presentation/widgets/contact_card.dart';
+import 'package:war2aty/features/paper/presentation/widgets/date_card.dart';
+import 'package:war2aty/features/paper/presentation/widgets/explain_card.dart';
+import 'package:war2aty/features/paper/presentation/widgets/place_card.dart';
+import 'package:war2aty/features/paper/presentation/widgets/todo_card.dart';
+
+import 'support/app_harness.dart';
+import 'support/pump_app.dart';
+
+final _sway = ValueNotifier<double>(1);
+
+final _feed = ValueNotifier<Color>(const Color(0xFF000000));
+final _feedKey = GlobalKey();
+
+class _PaperPreview implements CameraPreviewPort {
+  const _PaperPreview();
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+    key: _feedKey,
+    child: ValueListenableBuilder<Color>(
+      valueListenable: _feed,
+      builder: (_, color, _) => ColoredBox(color: color),
+    ),
+  );
+}
+
+const _ar = ArStrings();
+const _out = String.fromEnvironment('OUT');
+const _s = 'C:/Users/Darwish/AppData/Local/Temp/claude/s/654772531788/scratchpad';
+
+Future<void> _settle(WidgetTester t, [int n = 14, int ms = 60]) async {
+  for (var i = 0; i < n; i++) {
+    await t.pump(Duration(milliseconds: ms));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+  }
+}
+
+Future<void> _shot(WidgetTester t, String name) async {
+  final view = RendererBinding.instance.renderViews.first;
+  final layer = view.debugLayer! as OffsetLayer;
+  await t.runAsync(() async {
+    final image = await layer.toImage(Offset.zero & t.view.physicalSize);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_out/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+
+void _where(WidgetTester t, String name, Finder f) {
+  final r = t.getRect(f.first);
+  final s = t.view.physicalSize / t.view.devicePixelRatio;
+  // ignore: avoid_print
+  print('TAP $name ${(r.center.dx / s.width * 100).toStringAsFixed(1)} '
+      '${(r.center.dy / s.height * 100).toStringAsFixed(1)}');
+}
+
+double _height = 800;
+
+Future<AppHarness> _boot(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    final bytes = await File(
+      'C:/src/flutter/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+    ).readAsBytes();
+    await (FontLoader('MaterialIcons')
+          ..addFont(Future.value(bytes.buffer.asByteData())))
+        .load();
+  });
+  tester.view.physicalSize = Size(1080, 3 * _height);
+  tester.view.devicePixelRatio = 3;
+  tester.view.padding = const FakeViewPadding(top: 84);
+  tester.view.viewPadding = const FakeViewPadding(top: 84);
+  addTearDown(tester.view.reset);
+  debugDisableShadows = false;
+  final h = await bootApp(tester);
+  final letter = File('$_s/work/letter_photo.jpg').readAsBytesSync();
+  File(h.photoPath).writeAsBytesSync(letter);
+  h.paperImages.loadResult = letter;
+  h.backend.explainBody = {
+    'explain_schema_version': '1.0',
+    'session_id': '0f1d7d1e-3b2a-4c8e-9a55-1c2f3d4e5a60',
+    'status': 'success',
+    'paper': {'title': 'خطاب موعد كشف'},
+    'explain': ['ده خطاب من مركز شمس الوادي الطبي، بيقولك إن ليك كشف في عيادة العيون.'],
+    'todo': {'required': true, 'text': 'خد معاك البطاقة والأشعة القديمة، وروح قبل الميعاد بنص ساعة.'},
+    'date': {'date': '2027-01-20', 'time': '10:00', 'text': 'الكشف يوم الأربع 20 يناير، الساعة 10 الصبح.'},
+    'caution': {'text': 'لو ماروحتش في الميعاد، الحجز هيتلغي.'},
+    'contact': {'name': 'مركز شمس الوادي الطبي', 'phone': '0200001234'},
+    'place': {'text': '12 شارع النخيل، حي الزهور، الدور الثاني'},
+  };
+  getIt.registerFactory<CameraCaptureCubit>(
+    () => CameraCaptureCubit(
+      preview: const _PaperPreview(),
+      initializeCamera: InitializeCamera(h.camera),
+      capturePhoto: CapturePhoto(h.camera),
+      setCameraFlash: SetCameraFlash(h.camera),
+      focusCamera: FocusCamera(h.camera),
+      disposeCamera: DisposeCamera(h.camera),
+      cleanupFiles: getIt(),
+    ),
+  );
+  await _settle(tester);
+  return h;
+}
+
+Future<void> _save(AppHarness h, String title, String line, DateTime at, String id) async {
+  await h.tester.runAsync(
+    () => getIt<SavePaper>()(
+      outcome: (
+        explanation: PaperExplanation(
+          title: title,
+          status: PaperStatus.success,
+          paragraphs: [line],
+          todo: const PaperTodo(required: false, text: ''),
+        ),
+        sessionId: id,
+        explainSchemaVersion: '1.0',
+      ),
+      imagePath: h.photoPath,
+      photographedAt: at,
+    ),
+  );
+  await _settle(h.tester);
+}
+
+
+void _rect(WidgetTester t, String name, Finder f) {
+  final r = t.getRect(f.first);
+  // ignore: avoid_print
+  print('RECT $name ${r.left} ${r.top} ${r.width} ${r.height}');
+}
+
+
+const _bill = {
+  'paper': {'title': 'فاتورة كهرباء'},
+  'explain': ['دي فاتورة كهرباء، والمطلوب منك 240 جنيه.'],
+  'todo': {'required': true, 'text': 'ادفع الفاتورة في أقرب فرع أو منفذ تحصيل.'},
+  'date': null,
+  'caution': null,
+  'contact': null,
+  'place': {'text': 'شركة النور للكهرباء، فرع حي الزهور'},
+};
+
+Future<void> _useBill(AppHarness h) async {
+  final bill = File('$_s/work/bill_photo.jpg').readAsBytesSync();
+  File(h.photoPath).writeAsBytesSync(bill);
+  h.paperImages.loadResult = bill;
+  imageCache..clear()..clearLiveImages();
+  h.backend.explainBody = {...h.backend.explainBody, ..._bill};
+}
+
+Future<void> _toCrop(WidgetTester t) async {
+  await t.tap(find.text(_ar.homeScanTitle));
+  await _settle(t);
+  await t.tap(find.bySemanticsLabel(_ar.cameraShutterLabel));
+  await _settle(t);
+}
+
+Future<void> _toResult(WidgetTester t, AppHarness h) async {
+  await t.tap(find.text(_ar.cropContinue));
+  await t.pump();
+  await h.settleExplainRun();
+  await _settle(t);
+}
+
+const _cards = <String, Type>{
+  'explain': ExplainCard,
+  'todo': TodoCard,
+  'date': DateCard,
+  'caution': CautionCard,
+  'contact': ContactCard,
+  'place': PlaceCard,
+};
+
+Future<void> _cardStates(WidgetTester t, AppHarness h, String prefix, List<String> ids) async {
+  const length = Duration(seconds: 15);
+  void show({String? id, Duration at = Duration.zero, bool isPaused = false}) => h.voice.cubit.emit(
+    VoicePlaybackFile(duration: length, position: at, segmentId: id, isPaused: isPaused, spans: const []),
+  );
+  show();
+  await _settle(t, 4);
+  await _shot(t, '${prefix}_plain');
+  for (final id in ids) {
+    _rect(t, '${prefix}_$id', find.byType(_cards[id]!));
+    show(id: id);
+    await _settle(t, 10);
+    await _shot(t, '${prefix}_$id');
+  }
+  show(at: length, isPaused: true);
+  await _settle(t, 4);
+  await _shot(t, '${prefix}_done');
+  _rect(t, 'button', find.byKey(const ValueKey('paper-player-button')));
+  _rect(t, 'wave', find.byKey(const ValueKey('paper-player-waveform')));
+  _rect(t, 'bar0', find.byKey(const ValueKey('paper-player-bar-0')));
+  _rect(t, 'bar1', find.byKey(const ValueKey('paper-player-bar-1')));
+  _rect(t, 'bar29', find.byKey(const ValueKey('paper-player-bar-29')));
+  _rect(t, 'clock', find.byKey(const ValueKey('paper-player-clock')));
+  for (final id in ids) {
+    _rect(t, 'seg_$id', find.byKey(ValueKey('paper-status-segment-$id')));
+  }
+}
+
+void main() {
+  setUp(getIt.reset);
+  tearDown(getIt.reset);
+
+  testWidgets('pages', (t) async {
+    _height = 800;
+    final h = await _boot(t);
+    await _shot(t, 'home_before');
+    await t.tap(find.text(_ar.homeScanTitle));
+    await _settle(t);
+    final feed = t.getRect(find.byKey(_feedKey));
+    // ignore: avoid_print
+    print('RECT feed ${feed.left} ${feed.top} ${feed.width} ${feed.height}');
+    await _shot(t, 'camera_black');
+    _feed.value = const Color(0xFFFFFFFF);
+    await _settle(t, 2);
+    await _shot(t, 'camera_white');
+    await t.tap(find.bySemanticsLabel(_ar.cameraShutterLabel));
+    await _settle(t);
+    await _shot(t, 'crop_letter');
+    t.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await t.tap(find.text(_ar.cropContinue));
+    await t.pump();
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 180));
+      await _shot(t, 'wait_$i');
+    }
+    for (final n in ['_WaitingPaper', '_WaitingDots']) {
+      _rect(t, n, find.byWidgetPredicate((w) => w.runtimeType.toString() == n));
+    }
+    await h.settleExplainRun();
+    await _settle(t);
+    debugDisableShadows = true;
+    await h.dispose();
+  }, semanticsEnabled: true);
+
+  testWidgets('bill page', (t) async {
+    _height = 800;
+    final h = await _boot(t);
+    await _useBill(h);
+    await _toCrop(t);
+    await _shot(t, 'crop_bill');
+    await _toResult(t, h);
+    await _cardStates(t, h, 'bill', ['explain', 'todo', 'place']);
+    reduceMotion(t);
+    await t.tap(find.byTooltip(_ar.analysisResultBackLabel));
+    await _settle(t, 20);
+    await _shot(t, 'home_after');
+    _rect(t, 'how', find.byType(HowToButton));
+    debugDisableShadows = true;
+    await h.dispose();
+  }, semanticsEnabled: true);
+
+  testWidgets('letter page', (t) async {
+    _height = 1400;
+    final h = await _boot(t);
+    await _toCrop(t);
+    await _toResult(t, h);
+    await _cardStates(t, h, 'letter', _cards.keys.toList());
+    debugDisableShadows = true;
+    await h.dispose();
+  }, semanticsEnabled: true);
+}

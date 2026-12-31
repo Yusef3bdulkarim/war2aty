@@ -7,15 +7,34 @@ Defines the JSON contract between the Flutter app and the Supabase Edge Function
 only and the image never left the device. From v2, a request's `input_type`
 picks one of two shapes: `"text"` (unchanged — OCR text + on-device
 candidates, image never leaves the device) or `"image"` (new — the photo
-itself is sent, gated behind the `azureOcrEnabled` operator flag, so it can be
-read by Azure/Google Document AI). Every request, either shape, still declares
+itself is sent, gated behind an operator flag, so it can be read online —
+historical: F13 read it with Azure/Google Document AI; F20 replaced both with
+Gemini, see below). Every request, either shape, still declares
 `schema_version: "2.0"`; a v1 body (no `input_type`) is rejected with
 `UNSUPPORTED_SCHEMA`. See `docs/features/F13-ocr-provider-migration.md`
 locked decisions #1 and #7.
 
-The image-intake shape is routed (F13-T11), gated behind `azureOcrEnabled`
-(dark by default — see `docs/features/F13-ocr-provider-migration.md`
-task T19 for when it is flipped on).
+**F20 update.** Since F20-T15 each endpoint takes one shape. `analyze-document`
+accepts the text shape only; an image-shaped body is `400 INVALID_REQUEST`.
+The image shape (§29b) is the request body of `ocr-document`, which reads the
+photo with Gemini and returns the text and candidates for review, behind the
+`online_ocr_enabled` operator flag (F20-T14; was `azure_ocr_enabled`). The text
+is analysed by Mistral, falling back to Groq inside the same request (one
+quota slot either way). When `ocr-document` fails with one of the four
+failures in §31 client rule 7, the app reads the page on the device instead
+and shows a warning; any other failure is shown as it is. See
+`docs/features/F20-ocr-analysis-provider-refactor.md`.
+
+**F36 addition — a second, independent contract.** §33 defines
+`explain-document`, the F34 pivot's one-call endpoint: photo in, explanation
+cards out. It is versioned on its **own** key (`explain_schema_version`,
+starting at `"1.0"`) and shares no request or response shape with v2. Everything
+above §33 describes the v2 endpoints, which are **frozen** while published 1.0.x
+builds depend on them. See `docs/features/F36-server-explain-document.md`.
+
+**F42 addition.** §35 defines `speech-tokens`: the text of the cards in, the
+input of the on-device voice model out. It is versioned on its own key too
+(`speech_schema_version`, starting at `"1.0"`). It replaced `live-token` (§34).
 
 ---
 
@@ -278,8 +297,8 @@ task T19 for when it is flipped on).
 
 - **No image data on this shape.** A text-shape request contains text only — no bytes,
   thumbnails, EXIF, or GPS. `additionalProperties: false` means an `image` key here is rejected
-  outright, never silently ignored (§29b is the only shape that may carry image bytes, and only
-  once `azureOcrEnabled` is on).
+  outright, never silently ignored (§29b is the only shape that may carry image bytes, sent
+  only to `ocr-document`, and only once `online_ocr_enabled` is on).
 - **No logging of content.** The Edge Function MUST NOT log `ocr_text`, candidate values, image
   bytes, or any derived analysis content. Only envelope fields (`session_id`, `installation_id`,
   `schema_version`, `input_type`) and status codes may be logged.
@@ -287,9 +306,10 @@ task T19 for when it is flipped on).
 
 ---
 
-## §29b · Analysis Request — Image-intake shape (JSON Schema v2, F13-T09/T11)
+## §29b · Image-intake shape (JSON Schema v2, F13-T09; `ocr-document` since F20)
 
-Routed behind `RuntimeConfig.azureOcrEnabled` (dark by default).
+The request body of `POST /functions/v1/ocr-document`, behind `RuntimeConfig.onlineOcrEnabled`
+(`online_ocr_enabled`, off by default). `analyze-document` no longer accepts it (F20-T15).
 
 ### Request body
 
@@ -304,7 +324,7 @@ Routed behind `RuntimeConfig.azureOcrEnabled` (dark by default).
 
   // ── the photo ───────────────────────────────────────────────────────
   "image": {
-    "data":      "<base64>",       // the perspective-corrected capture (F13-T12), never a thumbnail or the raw sensor frame
+    "data":      "<base64>",       // the capture as the user confirmed it (rotated/cropped), never a thumbnail
     "mime_type": "image/jpeg"      // "image/jpeg" | "image/png" only
   }
 }
@@ -357,17 +377,18 @@ Routed behind `RuntimeConfig.azureOcrEnabled` (dark by default).
 2. **App version** — same as §29 rule 2.
 3. **`image.mime_type`** — must be `image/jpeg` or `image/png`; anything else is `400 INVALID_REQUEST`.
 4. **`image.data`** — must be well-formed base64; a decoded size over `RuntimeConfig.maxImageBytes`
-   is `400 INVALID_REQUEST`, rejected before the bytes are ever handed to Azure.
-5. **Gate** — `RuntimeConfig.azureOcrEnabled`. Off (the default), a request carrying
-   `input_type: "image"` is refused `400 INVALID_REQUEST` before it is parsed at all —
-   indistinguishable from a shape this deployment does not accept.
+   is `400 INVALID_REQUEST`, rejected before the bytes are ever handed to the reader.
+5. **Gate** — `RuntimeConfig.onlineOcrEnabled`. Off (the default), `ocr-document` answers
+   `502 OCR_UNAVAILABLE` before the body is parsed, so the app reads the page on the device
+   instead (F20 matrix O10).
 
 ### Privacy guarantees
 
-- **The image now legitimately reaches this Edge Function** — this shape exists specifically to
-  send it. It is forwarded to Azure/Google, never logged, never persisted beyond the analysis
-  (Azure's own analyze result is explicitly deleted after being read — F13-T04). No person ever
-  views it; no thumbnail, EXIF, or GPS field exists on this shape to accidentally include.
+- **The image legitimately reaches `ocr-document`** — this shape exists specifically to send it.
+  It is forwarded to Gemini for reading, and never logged or persisted on our side. Gemini's free
+  tier may retain it and let people review it (F20 context §3, accepted by the owner); user-facing
+  copy says so without naming the provider (F20-T24). No thumbnail, EXIF, or GPS field exists on
+  this shape to accidentally include.
 - **No logging of the image or its derived text.** Same rule as §29.
 
 ---
@@ -431,9 +452,9 @@ Routed behind `RuntimeConfig.azureOcrEnabled` (dark by default).
   ],
 
   // ── phones & references (v2, F13-T09) ──────────────────────────────
-  // Populated only once cross-provider verification (F13-T08) ran over this
-  // analysis — the online path, once F13-T11 wires it. Empty on the
-  // offline/Tesseract path and on every caller before then; never a raw,
+  // Always empty since F20-T15: they were filled only by the cross-provider
+  // verification layer (F13-T08), which F20 deleted with the image-analysis
+  // path. Kept on the v2 wire so clients need no change; never a raw,
   // unconfirmed regex hit.
   "phones": [
     {
@@ -623,13 +644,13 @@ regardless of confidence.
       "type": "array",
       "items": { "$ref": "#/definitions/phone_item" },
       "default": [],
-      "description": "v2 (F13-T09). Empty unless cross-provider verification (F13-T08) ran over this analysis."
+      "description": "v2 (F13-T09). Always empty since F20-T15 deleted the cross-provider verification (F13-T08) that filled it."
     },
     "references": {
       "type": "array",
       "items": { "$ref": "#/definitions/reference_item" },
       "default": [],
-      "description": "v2 (F13-T09). Empty unless cross-provider verification (F13-T08) ran over this analysis."
+      "description": "v2 (F13-T09). Always empty since F20-T15 deleted the cross-provider verification (F13-T08) that filled it."
     }
   },
   "definitions": {
@@ -779,6 +800,7 @@ client maps to `AppFailure` subtypes and Arabic copy.
 | 429 | `GLOBAL_CAPACITY_REACHED` | `GlobalCapacityReachedFailure` | — | Service-wide daily call cap (`globalDailyCallCap`) exhausted across **all** users — not this caller's own quota (F13-T02) |
 | 500 | `ANALYSIS_FAILED` | `AnalysisServiceFailure` | — | AI returned unusable output or internal error |
 | 500 | `INTERNAL_ERROR` | `AnalysisServiceFailure` | — | Unexpected server error |
+| 502 | `OCR_UNAVAILABLE` | `OnlineOcrUnavailableFailure` (F20-T18) | — | `ocr-document` only (F20-T12). The online reader gave no usable reading: an upstream outage, a network failure, an unusable or blocked answer, or online reading switched off after the app chose the online route (F20 matrix O5, O10). A deploy fault (bad key or model) is `INTERNAL_ERROR` instead |
 | 503 | `ANALYSIS_DISABLED` | `AnalysisDisabledFailure` | — | `analysisEnabled == false` (maintenance) |
 
 ### Error JSON Schema (draft-07)
@@ -788,7 +810,7 @@ client maps to `AppFailure` subtypes and Arabic copy.
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://war2aty.app/schemas/analyze-error-v1.json",
   "title": "AnalyzeDocumentError",
-  "description": "Error response from the analyze-document Edge Function.",
+  "description": "Error response from the analyze-document and ocr-document Edge Functions.",
   "type": "object",
   "required": ["error"],
   "additionalProperties": false,
@@ -811,7 +833,8 @@ client maps to `AppFailure` subtypes and Arabic copy.
             "GLOBAL_CAPACITY_REACHED",
             "ANALYSIS_FAILED",
             "INTERNAL_ERROR",
-            "ANALYSIS_DISABLED"
+            "ANALYSIS_DISABLED",
+            "OCR_UNAVAILABLE"
           ]
         },
         "message": {
@@ -850,6 +873,11 @@ client maps to `AppFailure` subtypes and Arabic copy.
 6. **`status: "unsupported"`** in a 200 response — this is NOT an error. Map to
    `UnsupportedDocumentFailure` in the domain layer; the result screen shows the
    OCR-only fallback (F07-T12/T13). This analysis is **not counted** against the daily limit.
+7. **`OCR_UNAVAILABLE`** (from `ocr-document`) — the online reading failed for a reason the
+   device can work around. The app reads the page on the device instead and shows a warning
+   that the result may be less accurate (F20-T22/T23). It is one of the four failures that
+   fall back this way, with `AI_RATE_LIMITED`, `TIMEOUT` and a network failure; any other
+   code does not. An app released before F20-T18 treats it as an unknown code (rule 3).
 
 ---
 
@@ -870,7 +898,12 @@ token**, never from a parameter — a caller cannot read another install's quota
   "used_today":      1,                          // analyses actually consumed
   "remaining_today": 2,                          // how many may be STARTED now
   "resets_at":       "2026-07-27T00:00:00+03:00",// real Cairo offset, not fixed +02
-  "analysis_enabled": true                       // the backend kill switch
+  "analysis_enabled": true,                      // the backend kill switch
+  "online_ocr_enabled": false,                   // online reading live? (F20-T14)
+  "explain_enabled":    false,                   // explain-document live? (F36-T05)
+  "explain_daily_limit":     4,                  // the limit of explain-document (F41-T16)
+  "explain_remaining_today": 3,                  // the same day, against that limit
+  "minimum_app_version":     "1.0.0"             // the oldest version still served (F52)
 }
 ```
 
@@ -881,6 +914,10 @@ token**, never from a parameter — a caller cannot read another install's quota
 | `used_today` | `usedCount` |
 | `remaining_today` | `remainingCount` |
 | `resets_at` | `resetsAt` |
+| `online_ocr_enabled` | `onlineOcrEnabled` (F20-T17; was `azure_ocr_enabled` / `azureOcrEnabled`). Absent reads as `false`, so an older app stays on the on-device route |
+| `explain_enabled` | `explainEnabled` (F36-T05). The capture gate for F34's one-call flow, a `bool?` (F39+F40 T02, D4): `false` shows the "our problem" screen before the camera rather than claiming the phone is offline; absent or unreadable reads as `null` (unknown), and so does any reading rebuilt from the local cache, never `false`. On unknown the gate runs one fresh sync and, if that also fails, lets the capture proceed so the server's 503 decides. **Additive** — the published 1.0.2 app reads named keys only and ignores it |
+| `explain_daily_limit`, `explain_remaining_today` | `dailyLimit`, `remainingCount` when present (F41-T16). `daily_limit` and `remaining_today` describe `analyze-document`, which only 1.0.x calls; this app falls back to them when a server does not send the new pair. **Additive** |
+| `minimum_app_version` | Not part of `DailyUsage`. Saved on the phone, and compared with the installed version when the app opens (F52): below it, the update page replaces the app. Absent leaves the saved value alone. **Additive** |
 
 `remaining_today` also subtracts **in-flight reservations**, so for the few
 seconds an analysis is running it can be lower than `daily_limit - used_today`.
@@ -904,7 +941,8 @@ not liveness.
 
 ### Shared behaviour
 
-All three endpoints:
+Every endpoint (`analyze-document`, `ocr-document`, `get-usage`, `report-error`,
+`health`):
 
 - accept `x-request-id` (a uuid) and **echo it** on every response, success or
   error. The same id keys `analysis_attempts`, so reusing one on a retry cannot
@@ -913,3 +951,628 @@ All three endpoints:
   do not serve (§31 is a closed enum with no method code).
 - send `Cache-Control: no-store` — an analysis body describes someone's bill and
   must never sit in a proxy or a disk cache.
+
+---
+
+## §33 · `explain-document` — one call, photo in, cards out (v1.0)
+
+**APPROVED by the owner 2026-11-09 (F36-T01).** Nothing implements it yet —
+the endpoint is built across F36's Phases C–E. Four points were raised with the
+draft and all four were decided: grounding by **omission** (§33.4) rather than
+a confidence field; **`date.text` is drawn on the ميعاد card**, not voice-only,
+which adds one line to that card in F40; `status: "unsupported"` shows the
+ordinary result screen with one honest card and a **free** slot; and the length
+caps hold at a ~75-second read (≤ 24-character title, 1–4 paragraphs of ≤ 220
+characters, **≤ 850 characters for the whole page** — measured, not estimated:
+see §33.3).
+
+`POST /functions/v1/explain-document` replaces the two-call flow for the F34
+non-reader pivot: the phone sends the photo **once**, the server reads it and
+explains it, and the response is the cards the result screen draws and the voice
+speaks. `ocr-document` and `analyze-document` are untouched and keep serving
+published 1.0.x builds.
+
+**Versioned on its own key.** The envelope field is `explain_schema_version`,
+compared against `RuntimeConfig.explainSchemaVersion` (the
+`explain_schema_version` row, `"1.0"`). It is deliberately **not**
+`schema_version`: that row is exact-matched by every published build, so moving
+it would stop them dead. The two version numbers move independently, forever.
+
+**Gated twice.** `analysis_enabled` (the service-wide kill switch) and
+`explain_enabled` (this endpoint's opt-in flag) must both be on. Either one off
+answers `503 ANALYSIS_DISABLED`, which the app shows as the "our problem"
+screen. `explain_enabled` is also reported by `get-usage` (§32) so the app can
+say so before the user photographs anything.
+
+### Request body
+
+```jsonc
+{
+  "explain_schema_version": "1.0",
+  "session_id":      "uuid-v4",   // a fresh id per attempt; echoed back
+  "installation_id": "uuid-v4",   // hashed server-side, never stored raw
+  "app_version":     "1.1.0",     // refused below RuntimeConfig.minimumAppVersion
+  "image": {
+    "data":      "<base64>",      // the capture as the user cropped it; never a thumbnail
+    "mime_type": "image/jpeg"     // "image/jpeg" | "image/png"
+  }
+}
+```
+
+There is **no `input_type` discriminant**: this endpoint serves exactly one
+shape. `additionalProperties: false`, so an `analyze-document` body (which always
+carries `input_type`) is refused `400 INVALID_REQUEST`.
+
+Decoded `image.data` above `RuntimeConfig.maxImageBytes` → `400 INVALID_REQUEST`.
+
+### Success response (`200 OK`)
+
+```jsonc
+{
+  // -- envelope ------------------------------------------------------
+  "explain_schema_version": "1.0",
+  "session_id": "uuid-v4",            // echoed from the request
+  "status":     "success",            // "success" | "partial" | "unsupported"
+
+  // -- the header ----------------------------------------------------
+  "paper": {
+    "title": "جواب من مدرسة النور"    // <= 24 characters -- see §33.1
+  },
+
+  // -- the cards, in the order the screen draws and the voice speaks --
+  // Every card below `explain` may be null; a null card is not drawn and
+  // not spoken. `explain` and `todo` are never null.
+
+  "explain": [                        // 1-4 paragraphs, each <= 220 chars; page <= 850
+    "دي ورقة من مدرسة النور لولي أمر الطالب أحمد محمود في الصف الرابع. المدرسة بتعزمك على اجتماع أولياء الأمور عشان يكلموك عن مستوى أحمد في نص السنة.",
+    "الاجتماع هيبقى مع مدرّس الفصل، وهيوريك درجات أحمد في الامتحانات اللي فاتت."
+  ],
+
+  "todo": {
+    "required": true,                 // false -> the paper asks nothing of the user
+    "text": "روح الاجتماع بنفسك، وخد معاك بطاقتك الشخصية وكراسة الواجب بتاعة أحمد."
+  },
+
+  "date": {                           // null when the paper carries no date worth a card
+    "date": "2026-11-20",             // ISO-8601 date, always present when `date` is not null
+    "time": "10:00",                  // "HH:mm" or null when no time is printed
+    "text": "اجتماع أولياء الأمور"     // the date's MEANING; drawn AND spoken -- §33.3
+  },
+
+  "caution": {                        // null unless the paper carries a real warning
+    "text": "لو مش هتقدر تروح، لازم تبلّغ المدرسة قبل الميعاد."
+  },
+
+  "contact": {                        // null unless a phone number is printed on the paper
+    "name":  "مدرسة النور",
+    "phone": "0453312244"             // digits only, as printed; the app formats it
+  },
+
+  "place": {                          // null unless an address is printed on the paper
+    "text": "مدرسة النور، شارع الجمهورية، دمنهور"
+  }
+}
+```
+
+### §33.1 · `paper.title` — the header line
+
+- **≤ 24 characters**, Egyptian Arabic, no trailing punctuation.
+- **Word count is free.** F34 said "two words"; the approved design's own header
+  reads «جواب من مدرسة النور» — four words, 19 characters. The real constraint
+  is the one line it has to fit: at 17 px Cairo 800 in a 390 px header beside a
+  back arrow, a 46 px thumbnail and a help button, ~24 characters is the
+  measured limit. مستنداتي's rows ellipsise at about the same width.
+- It names the paper the way its owner would («فاتورة الكهربا», «عقد إيجار
+  الشقة», «إيصال التأمينات»), not its category.
+
+### §33.2 · There is no `paper_type`, no `confidence`, and no `basis`
+
+All three were in F34's sketch. **The approved design renders none of them**, and
+each was checked against the artboards rather than assumed:
+
+- **`paper_type`** was to drive an icon. The Result header's circle is the
+  **photo thumbnail**, not a type icon; the six card icons are fixed per card;
+  and مستنداتي's row glyph is a generic sheet of paper whose accent colour
+  follows the row's **section and playing state**, not the paper's kind. So no
+  consumer exists. A model-chosen enum nothing reads can only be wrong.
+- **`confidence`** and **`basis`** were rendered by the OLD result screen as
+  «قراءة غير مؤكدة» / «راجع المعلومة». The new design has **no uncertainty
+  affordance at all**, and the user cannot read a hedge in any case.
+
+Instead, truth is enforced by **omission**: see §33.4. Anything the server
+cannot ground in the page is left out, `status` becomes `"partial"`, and a fixed
+voice line (`explain_partial`, §33.4) tells the user something on the paper was
+not clear. This keeps
+CLAUDE.md §7's rule — never present an unconfirmed number as fact — with the
+screen the design actually specifies.
+
+### §33.3 · What each card is for, and who formats it
+
+| Field | Card | Drawn as | Notes |
+|---|---|---|---|
+| `explain` | شرح الورقة | one paragraph per element | always present; never restates another card (§33.5) |
+| `todo` | أعمل إيه؟ | **one** paragraph | always present. Money and required documents live *inside this text*, not in fields of their own |
+| `date` | ميعاد | month, day, weekday, time, bell | the app formats `date`/`time` into «نوفمبر / 20 / يوم الخميس / الساعة 10 الصبح». `text` says **what the date is for**, and is both drawn and spoken. The approved artboard has no slot for it, so F40 adds one line to this card (owner's decision, 2026-11-09) |
+| `caution` | خلي بالك | one paragraph | only a real warning. Not a reminder to keep the paper |
+| `contact` | تكلم مين | name, number, call button | `phone` is digits only; the app groups them LTR for display |
+| `place` | تروح فين | one line + "enlarge for the driver" | plain address text |
+
+The model writes **no card titles** — the app owns every title and icon.
+`todo.required: false` still produces text: it says what to do with the paper
+when the paper asks nothing (e.g. «الورقة دي للعلم بس، احفظها عندك.»).
+
+**The page total: ≤ 850 characters**, counting every string the voice reads —
+`paper.title`, every `explain` paragraph, `todo.text`, `date.text`,
+`caution.text`, `contact.name` and `place.text`. The per-card caps above still
+hold individually; this is the ceiling on their sum, and the server trims or
+re-asks rather than answering over it.
+
+The number is measured, not guessed. F36-T02's Live spike read a
+304-character page in ~26 s of 24 kHz 16-bit mono PCM — **11.3–12.1 characters
+a second** — so 850 characters is the ~75-second read the design was approved
+against, and the ~0.3 MB of stored audio F38 budgets per paper. The earlier
+~1,100-character figure was an estimate made before that measurement and would
+have read for ~95 s. Enforced server-side in F36-T11/T12; see
+`docs/features/F36-live-spike.md` for the run.
+
+### §33.4 · Grounding — omission, not hedging
+
+A phone number, an amount or a date may appear **only if it literally appears in
+the reading** of the page, after digit folding (Arabic-Indic digits → ASCII).
+Checked with the same `number-validator` / `date-validator` / `text-matching`
+the v2 pipeline uses.
+
+- Ungrounded value → **removed**, not downgraded.
+- Anything removed → `status: "partial"`.
+- A `partial` paper gets the fixed voice line `explain_partial`, played **once,
+  after its first reading ends** — never before the reading, never on a replay
+  (F39+F40 D11/D12, `PaperScreenCubit`). The reading always finishes first, so
+  the line never cuts it.
+- The reading itself is **never returned**. It exists only inside the request,
+  to ground these values. There is no `ocr_text` field, by design, and nothing
+  in the response may be derived verbatim from it beyond grounded values.
+- In `explain`, `todo.text`, `date.text` and `caution.text`, an hour that equals
+  the grounded `date.time` is said in the words the app draws on the ميعاد card:
+  الصبح, الضهر, العصر or بالليل. So «الساعة ٤ مساءً» leaves the server as
+  «الساعة ٤ العصر», and the voice and the card agree. The digits keep the script
+  they were written in. An hour with no part of the day beside it, and any other
+  hour (the end of a range), stays as written.
+
+### §33.5 · No repetition
+
+`explain` never restates `todo`, `date`, `caution`, `contact` or `place`. The
+server checks and strips duplicate sentences before responding — the page is
+read aloud top to bottom, and a repeated sentence is heard twice.
+
+### §33.6 · `status`
+
+| Value | Means | Quota |
+|---|---|---|
+| `success` | the paper was read and explained | **counts** |
+| `partial` | explained, but something was omitted for want of grounding (§33.4) | **counts** |
+| `unsupported` | the photo is not a paper this app can explain | **free** — the slot is released, exactly as §31 rule 6 does for `analyze-document` |
+
+### §33.7 · Errors
+
+The §31 envelope, unchanged. Both AI stages' failures collapse onto the closed
+`ERROR_CODES` list.
+
+The app has **three** failure screens (F39+F40, `PaperFailureKind`):
+«مفيش إنترنت» + `fail_offline` for `NoInternetFailure`, «خلّصت ورق النهارده» +
+`fail_limit` for `DailyLimitReachedFailure`, and «حصلت مشكلة» (the "our
+problem" screen) + `fail_service` for **every other failure**, including a local
+database or storage failure. There is no "unreadable" screen and no
+`fail_unsupported` line (D10): `ANALYSIS_FAILED` cannot tell a failed reading
+from a failed explanation, and `status: "unsupported"` is an ordinary saved
+result (§33.6).
+
+| Stage / cause | Code | HTTP | The app |
+|---|---|---|---|
+| Either gate off | `ANALYSIS_DISABLED` | 503 | "our problem" screen |
+| Bad body, oversized image | `INVALID_REQUEST` | 400 | "our problem" screen |
+| `explain_schema_version` mismatch | `UNSUPPORTED_SCHEMA` | 400 | "our problem" screen (a build older than the server) |
+| Below `minimum_app_version` | `UNSUPPORTED_APP_VERSION` | 400 | the update page (F52): the app asks `get-usage` for the minimum and closes itself. 1.0.x shows the "our problem" screen |
+| Missing or invalid token | `UNAUTHORIZED` | 401 | silent re-auth, then retry |
+| Caller's 5/day spent | `DAILY_LIMIT_REACHED` | 429 | "daily limit" screen + `fail_limit` |
+| Service-wide cap spent | `GLOBAL_CAPACITY_REACHED` | 429 | "used up for today" screen + `fail_service_day` |
+| Every leg of a stage spent its daily quota | `GLOBAL_CAPACITY_REACHED` | 429 | "used up for today" screen + `fail_service_day` |
+| Every leg refused, at least one of them only for the minute | `AI_RATE_LIMITED` | 429 | "our problem" screen |
+| Our budget ran out | `TIMEOUT` | 408 | "our problem" screen |
+| Every reading leg failed otherwise | `ANALYSIS_FAILED` | 500 | "our problem" screen |
+| Every explaining leg failed | `ANALYSIS_FAILED` | 500 | "our problem" screen |
+| Our bug, or a missing credential | `INTERNAL_ERROR` | 500 | "our problem" screen |
+
+**`OCR_UNAVAILABLE` is not reachable here.** That code exists to tell the app it
+may read the page on the device instead; after F39 there is no on-device reader,
+so emitting it would be an instruction the client cannot follow.
+
+#### Per-`ProviderFailureKind` mapping (T17)
+
+Both the reading stage and the explaining stage map every `ProviderFailureKind`
+onto the same `ERROR_CODE`, through `explainApiErrorFor`. The mapping is
+`analyze-document`'s with one difference, `daily_quota_spent`, and is pinned by
+`explain-error-mapping.test.ts`.
+
+| `ProviderFailureKind` | `ERROR_CODE` | HTTP | Failover | Why |
+|---|---|---|---|---|
+| `rate_limited` | `AI_RATE_LIMITED` | 429 | yes | the provider's bucket is spent; another may have room |
+| `daily_quota_spent` | `GLOBAL_CAPACITY_REACHED` | 429 | yes | every leg's day is spent; if any leg was only busy, `AI_RATE_LIMITED` instead. `analyze-document` always answers `AI_RATE_LIMITED` |
+| `timeout` | `TIMEOUT` | 408 | yes | our budget ran out; if enough remains, try a faster provider |
+| `upstream_unavailable` | `ANALYSIS_FAILED` | 500 | yes | the provider is down; the next one might not be |
+| `network` | `ANALYSIS_FAILED` | 500 | yes | DNS/TLS/connection failure — transient |
+| `invalid_output` | `ANALYSIS_FAILED` | 500 | yes | unusable answer; another model may do better |
+| `auth` | `INTERNAL_ERROR` | 500 | **no** | bad key — our deploy fault, must be seen, not hidden |
+| `bad_request` | `INTERNAL_ERROR` | 500 | **no** | bad model name or malformed request — our fault |
+
+`auth` and `bad_request` never fail over because they are deploy faults: asking
+a second provider the same broken question only hides the bug from the operator.
+None of the eight kinds maps to `OCR_UNAVAILABLE`, which is the closed claim
+trap #3 requires.
+
+### §33.8 · Time budget
+
+One request now does **two** AI calls where the v2 flow did one each. Measured
+p95s (F20-T09): reading 5.5 s, explaining 12.7 s (slowest 14.7 s), Groq 2.5-3.1 s.
+
+- `EXPLAIN_TIMEOUT_SECONDS` — the whole request's budget, env-sourced, **30 s**.
+- Split into a **read stage (10 s)** and an **explain stage (20 s)**, each with
+  its own deadline, per-attempt cap and "is there time for another leg?" rule.
+- `aiTimeoutSeconds` (25 s) is untouched, so `ocr-document` and
+  `analyze-document` keep the timing F20-T09 tuned them to.
+- The slot's TTL is the budget plus the 10 s reservation grace.
+- The client's own timeout must be **longer** than this, or the client stops
+  being second to give up and abandons a request that still holds a slot.
+
+A useful property of the deep chains: a rate limit returns **instantly**, so
+when a Gemini daily bucket is exhausted — the case leg 2 and leg 3 exist for —
+there is nearly the whole stage left for them. A slow primary, by contrast, eats
+the budget and the stage answers with its failure rather than starting a leg it
+cannot finish.
+
+### §33.9 · Provider chains (server-side only; never named to the user)
+
+| Stage | Legs |
+|---|---|
+| Reading | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.5-flash` |
+| Explaining | `gemini-3.5-flash-lite` → Groq `gpt-oss-120b` → Gemma 4 26B on Cloudflare Workers AI (F48) |
+
+Any provider failure moves to the next leg, including a retired model id
+(`bad_request`), so one model going away does not stop the service (F48). The one
+exception is a refused key while reading, since every reading leg shares that key.
+The log line keeps the first failure's kind.
+
+A reading may take 6 s. Explaining allows Gemini 6 s, Groq 4 s and Cloudflare 12 s,
+all inside the 20 s stage.
+
+All three reading legs are Gemini model ids over the same client and the same
+key, each with its own free-tier bucket (**15 RPM, 500 RPD** for the two
+Flash-Lite legs, read 2026-12-28; 20 RPD for `gemini-3.5-flash`). Mistral OCR was the planned third
+leg and is **out**: its free plan answers `/v1/ocr` with 429 at the first call,
+while chat on the same key answers 200, and the project takes no paid tier.
+Groq has no vision model to put there instead.
+
+The second leg doubles the day's readings. The third is a last resort. None of
+them helps in a provider-wide outage, because all three share one account.
+
+### §33.10 · Worked examples
+
+One per paper kind in the golden set. Only the fields that differ from the
+school-letter example above are shown; `explain_schema_version`, `session_id`
+and `status` are omitted for brevity.
+
+**Electricity bill** — money lives inside `todo`, not in a field of its own.
+
+```jsonc
+{
+  "paper":   { "title": "فاتورة الكهربا" },
+  "explain": ["دي فاتورة كهربا من شركة شمال القاهرة، عن شهر أكتوبر. القراءة الجديدة ٤٢٠ وحدة، والمبلغ اللي عليك ٢٨٥ جنيه."],
+  "todo":    { "required": true, "text": "ادفع ٢٨٥ جنيه قبل ٢٥ نوفمبر. تقدر تدفع من ماكينة الدفع أو من محفظة الموبايل." },
+  "date":    { "date": "2026-11-25", "time": null, "text": "آخر ميعاد للدفع" },
+  "caution": { "text": "لو اتأخرت عن الميعاد، بيتضاف رسم تأخير على الفاتورة اللي بعدها." },
+  "contact": { "name": "شركة شمال القاهرة", "phone": "121" },
+  "place":   null
+}
+```
+
+**Bank letter** — nothing is required of the user, so `todo.required` is `false`.
+
+```jsonc
+{
+  "paper":   { "title": "جواب من البنك" },
+  "explain": ["دي ورقة من البنك الأهلي بتقولك إن حسابك اتغير رقمه بعد ما البنك طوّر نظامه. الرقم الجديد مكتوب في الورقة."],
+  "todo":    { "required": false, "text": "مش مطلوب منك حاجة. احفظ الورقة دي عندك، وخد الرقم الجديد معاك أول مرة تروح البنك." },
+  "date":    null,
+  "caution": null,
+  "contact": { "name": "البنك الأهلي", "phone": "19623" },
+  "place":   null
+}
+```
+
+**Government form** — the required documents live inside `todo`.
+
+```jsonc
+{
+  "paper":   { "title": "استمارة الأحوال المدنية" },
+  "explain": ["دي استمارة من الأحوال المدنية لاستخراج بطاقة رقم قومي بدل تالفة."],
+  "todo":    { "required": true, "text": "املا الاستمارة وروح بيها السجل المدني. خد معاك البطاقة القديمة، وصورة شخصية حديثة، و٧٠ جنيه رسوم." },
+  "date":    null,
+  "caution": { "text": "الاستمارة لازم تتسلّم في خلال ٣٠ يوم من تاريخ ختمها." },
+  "contact": null,
+  "place":   { "text": "السجل المدني، شارع الجيش، طنطا" }
+}
+```
+
+**Appointment card**
+
+```jsonc
+{
+  "paper":   { "title": "ميعاد عند الدكتور" },
+  "explain": ["دي كارتة ميعاد من عيادة الدكتور محمد سالم، أخصائي العظام."],
+  "todo":    { "required": true, "text": "روح العيادة في الميعاد، وخد معاك الأشعة اللي عملتها قبل كده." },
+  "date":    { "date": "2026-11-14", "time": "18:30", "text": "ميعاد الكشف" },
+  "caution": null,
+  "contact": { "name": "عيادة الدكتور محمد سالم", "phone": "01012345678" },
+  "place":   { "text": "٢٢ شارع النصر، المنصورة، الدور التالت" }
+}
+```
+
+**Rent contract** — a long paper, explained in four paragraphs.
+
+```jsonc
+{
+  "paper":   { "title": "عقد إيجار الشقة" },
+  "explain": [
+    "ده عقد إيجار شقة بينك وبين المالك أحمد كامل. العقد مدته سنة، بيبدأ أول ديسمبر ٢٠٢٦.",
+    "الإيجار ٣٥٠٠ جنيه في الشهر، بيتدفع في أول كل شهر.",
+    "العقد بيقول إن الصيانة الصغيرة عليك، والكبيرة على المالك.",
+    "فيه تأمين ٧٠٠٠ جنيه بترجعلك آخر العقد لو الشقة مفيهاش تلفيات."
+  ],
+  "todo":    { "required": true, "text": "امضي على العقد ومعاك صورة بطاقتك، وادفع الإيجار أول كل شهر. خلي نسخة من العقد عندك." },
+  "date":    { "date": "2026-12-01", "time": null, "text": "بداية العقد" },
+  "caution": { "text": "لو عايز تسيب الشقة قبل آخر السنة، لازم تبلّغ المالك قبلها بشهرين، وإلا بتخسر التأمين." },
+  "contact": { "name": "أحمد كامل", "phone": "01122334455" },
+  "place":   null
+}
+```
+
+**Prescription — interim behaviour.** No drug names, no doses, no diagnosis.
+The app does not interpret medicine; it tells the user who can.
+
+```jsonc
+{
+  "paper":   { "title": "روشتة من الدكتور" },
+  "explain": ["دي روشتة من الدكتور سامي فؤاد، بتاريخ ٣ نوفمبر، وفيها ٤ أدوية."],
+  "todo":    { "required": true, "text": "خد الروشتة للصيدلي، وخليه هو اللي يقرالك الأدوية ومواعيدها. متاخدش أي دوا من نفسك." },
+  "date":    null,
+  "caution": null,
+  "contact": null,
+  "place":   null
+}
+```
+
+**Lab result — interim behaviour.** Numbers are never interpreted.
+
+```jsonc
+{
+  "paper":   { "title": "نتيجة تحاليل" },
+  "explain": ["دي نتيجة تحاليل من معمل البرج، بتاريخ ٥ نوفمبر."],
+  "todo":    { "required": true, "text": "وري النتيجة دي لدكتورك، هو اللي يعرف يشرحها لك. الأرقام اللي فيها محتاجة دكتور يقراها." },
+  "date":    null,
+  "caution": null,
+  "contact": { "name": "معمل البرج", "phone": "19911" },
+  "place":   null
+}
+```
+
+**Not a paper** — `status: "unsupported"`, and the slot is released.
+
+```jsonc
+{
+  "status":  "unsupported",
+  "paper":   { "title": "صورة مش ورقة" },
+  "explain": ["الصورة دي مفيهاش ورقة فيها كلام أقدر أشرحه. صوّر الورقة نفسها وهي كلها جوه الصورة."],
+  "todo":    { "required": false, "text": "صوّر الورقة تاني في نور أوضح." },
+  "date":    null,
+  "caution": null,
+  "contact": null,
+  "place":   null
+}
+```
+
+---
+
+## §34 · `live-token` — removed in F42
+
+`live-token` handed the phone a short-lived credential for the live voice of
+F37. F42 replaced it with the voice on the phone (§35), and F42-T29 removed the
+function. No published build ever called it. The old contract is in git, before
+that task. The number is kept so that §35 does not move.
+
+---
+
+## §35 · `speech-tokens` — what the voice on the phone reads (v1.0)
+
+**APPROVED by the owner 2026-12-17 (F42-T12).** The endpoint is written (F42-T13) and on staging only; the client is
+F42-T15 onward. See `docs/features/F42-on-device-egyptian-voice.md` (D3, D5, D7).
+
+`POST /functions/v1/speech-tokens` turns the text of the cards into the numbers
+the voice model on the phone takes as input. The app calls it after
+`explain-document` has answered, with the text it is about to read.
+`explain-document` is unchanged and does not carry any of this (D5).
+
+The answer is the same for both voices and for every reading speed: the phone
+gives those to the model itself. One answer therefore serves every replay of the
+paper, and the app saves it with the paper (D7).
+
+### Versioned on its own key
+
+`speech_schema_version` is `"1.0"`, exact-matched in both directions, and
+independent of `schema_version` and `explain_schema_version`.
+
+It names **two** things at once: the JSON shape below, and the **symbol table**
+the token ids point into (84 symbols, ids `0`–`83`; `SYMBOLS` in
+`supabase/functions/_shared/speech/tokens.ts`, model revision `608ae27`). An id
+means nothing without its table, so a model with another table is a new version
+even if the JSON does not move. A better pronunciation on the same table is not.
+
+The version lives **in the code, not in `app_runtime_config`**: the table is
+deployed with the function, and a row an operator can move would let the two
+disagree.
+
+### Request
+
+**Auth header:** `Authorization: Bearer <supabase-anon-jwt>` (required).
+
+```jsonc
+{
+  "speech_schema_version": "1.0",
+  "cards": [                              // 1-6, in the order the page is read
+    { "id": "explain", "text": "جواب من مدرسة النور. دي ورقة من مدرسة النور لولي أمر الطالب أحمد محمود في الصف الرابع. …" },
+    { "id": "todo",    "text": "روح الاجتماع بنفسك، وخد معاك بطاقتك الشخصية وكراسة الواجب بتاعة أحمد." },
+    { "id": "date",    "text": "اجتماع أولياء الأمور" },
+    { "id": "caution", "text": "لو مش هتقدر تروح، لازم تبلّغ المدرسة قبل الميعاد." },
+    { "id": "contact", "text": "مدرسة النور" },
+    { "id": "place",   "text": "مدرسة النور، شارع الجمهورية، دمنهور" }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `cards[].id` | one of `explain`, `todo`, `date`, `caution`, `contact`, `place` (the cards of §33), each **at most once** |
+| `cards[].text` | a string that is not blank. A card with nothing to say is left out of the request |
+| all `text` together | **≤ 2,000 characters** (UTF-16 units, as Dart and TypeScript both count them) |
+| anything else | `additionalProperties: false`, on the body and on each card |
+
+Breaking any of these is `400 INVALID_REQUEST`.
+
+**The app decides what a card says**, so `text` is the spoken string and not a
+field of §33: `explain` is the title and the paragraphs joined, `contact` is the
+name without the number. Digits may be Arabic-Indic or ASCII.
+
+**Why 2,000 and not §33.3's 850.** `explain-document` aims at 850 but still
+answers a page it could not trim that far (it logs `fits_page: false`), and the
+app adds a few characters when it joins the title and the paragraphs. A limit of
+850 here would refuse the voice to a paper the user already has on the screen.
+2,000 only bounds the work one request can ask for.
+
+There is no `session_id`, `installation_id` or `app_version`: nothing here is
+charged, stored, or tied to a paper.
+
+### Gated twice, charged never
+
+`analysis_enabled` (the service-wide kill switch) and `explain_enabled` (the
+explain flow's flag) must **both** be on, or the answer is
+`503 ANALYSIS_DISABLED`. **No usage slot is reserved and no daily limit is
+checked.** The text being read was already charged when `explain-document`
+produced it (§33): reading is free, explaining is what costs.
+
+The call keeps no state, so repeating it is safe.
+
+### Success response (`200 OK`)
+
+Real output, for the last two cards of the request above:
+
+```jsonc
+{
+  "speech_schema_version": "1.0",
+  "cards": [
+    // … one entry per card of the request, same ids, same order …
+    {
+      "id": "contact",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "sentences": [
+        {
+          "tokens": [1,31,44,14,34,44,22,46,13,3,46,32,32,49,34,5,24,45,34,50,29,3,46,33,16,48,31,30,48,34,46,36,36,44,5,14,44,31,44,32,30,49,34,6,2],
+          "stress": [0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0]
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `cards` | the cards of the request, all of them, in the same order |
+| `sentences` | in reading order. **May be empty**: the card has nothing this voice can pronounce (symbols only, another script) |
+| `tokens` | 3–500 whole numbers, each `0`–`83`; the first is `1` (start) and the last is `2` (end) |
+| `stress` | the **same length** as `tokens`; each `0` (none), `1` (primary) or `2` (secondary) |
+
+Each entry of `sentences` is **one call of the model**. It is usually a written
+sentence; one that needs more than 500 tokens is already cut into several.
+
+- **No text comes back**, and no phonemes as text. The app has the text.
+- **No pauses and no times.** The space a sentence ends on is inside its own
+  audio, and the times come from the model on the phone (F42-T16/T18).
+- **The addressee stops at the card.** A word that says the paper speaks to a
+  woman or a man sets the reading of the sentences around it in the same card
+  only.
+
+The page above is 424 characters, 9 sentences, 554 tokens and 3.1 KB. A page of
+1,945 characters is 13 KB.
+
+### §35.1 · All or nothing
+
+Either every card of the request is in the answer, or the request fails. If one
+card cannot be turned into tokens the answer is `500 INTERNAL_ERROR`, never a 200
+with that card missing or marked: the app would have to skip it silently or read
+one page in two voices, and D8 already says what happens instead (the device's
+own voice reads **the page**, with the announcement).
+
+Two errors can cause it, `WordTooLongError` (more than 500 tokens with no space
+to cut at) and `UnspeakablePhonesError`. Neither has come from a real sentence of
+the golden corpus, and neither message holds any of the text.
+
+### §35.2 · Error codes
+
+All errors follow §31's envelope. `speech-tokens` raises a subset:
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | a method other than POST, malformed JSON, or any rule of the request table |
+| 400 | `UNSUPPORTED_SCHEMA` | `speech_schema_version` is a string other than `"1.0"`. Checked before `cards` |
+| 401 | `UNAUTHORIZED` | missing, invalid or expired JWT |
+| 500 | `INTERNAL_ERROR` | a card could not be turned into tokens (§35.1), or our own fault |
+| 503 | `ANALYSIS_DISABLED` | `analysis_enabled` or `explain_enabled` is off |
+
+There is no `TIMEOUT` and no `AI_RATE_LIMITED`: no outside service is called. A
+request over the platform's own CPU or memory limit is stopped by the platform
+and answers **without** our envelope; §31 client rule 4 applies.
+
+### §35.3 · Privacy
+
+The text goes to **our own server only**. No provider sees it, and neither the
+text, the tokens nor the stress is stored or logged — tokens are the words, since
+the table is public. Logs may hold the request id, the result code, the time
+taken, and the number of cards, sentences and tokens. Not which cards: whether a
+paper carries a warning is already something about the paper.
+
+### §35.4 · Client rules
+
+1. **A voice failure is never a paper failure.** Everything maps to
+   `VoiceServiceFailure`, never to `AnalysisServiceFailure`, except connectivity
+   (`NoInternetFailure`, `RequestTimeoutFailure`), and the cards stay on the
+   screen.
+2. **Every failure here falls to the device's voice** with its announcement (D8),
+   never to a dead play button.
+3. **A malformed 200 is a failure**, whole: any rule of the response table
+   broken, another version, or cards that are not the ones asked for, in order.
+   Never hand the model a list that was not checked.
+4. **An empty `sentences` on one card is not a failure**: go to the next card. If
+   **every** card is empty there is nothing to read, and rule 2 applies.
+5. **Save the version beside the tokens.** A paper whose saved version is not the
+   one this build's model reads is asked for again from its saved text, never fed
+   to the model.
+6. **Never log** `text`, `tokens` or `stress`, and keep them out of error reports.
+7. **Wake the function when a paper starts being explained**, with a page of one word. A function that has been idle
+   needs about 3 s for its first answer and can answer in about 1.1 s after that (staging, 2026-12-26), though the
+   next request may still reach another idle machine. Its answer is thrown away and its failure ignored.

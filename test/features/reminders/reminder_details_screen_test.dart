@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:war2aty/core/documents/usecases/watch_document.dart';
 import 'package:war2aty/core/localization/app_localizations.dart';
 import 'package:war2aty/core/localization/ar_strings.dart';
 import 'package:war2aty/core/localization/en_strings.dart';
@@ -11,11 +10,13 @@ import 'package:war2aty/core/reminders/usecases/complete_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/delete_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/snooze_reminder.dart';
 import 'package:war2aty/core/reminders/usecases/watch_reminder.dart';
+import 'package:war2aty/core/widgets/teal_top_bar.dart';
 import 'package:war2aty/features/reminders/presentation/cubit/reminder_details_cubit.dart';
 import 'package:war2aty/features/reminders/presentation/screens/reminder_details_screen.dart';
 
 import '../../support/fakes.dart';
 import '../../support/pump_app.dart';
+import '../../support/ui_audit.dart';
 
 // F09-T12: «تفاصيل التذكير».
 void main() {
@@ -23,17 +24,14 @@ void main() {
   const en = EnStrings();
 
   late FakeRemindersRepository remindersRepository;
-  late FakeDocumentsRepository documentsRepository;
   late FakeReminderScheduler scheduler;
   late ReminderDetailsCubit cubit;
 
   setUp(() {
     remindersRepository = FakeRemindersRepository();
-    documentsRepository = FakeDocumentsRepository();
     scheduler = FakeReminderScheduler();
     cubit = ReminderDetailsCubit(
       WatchReminder(remindersRepository),
-      WatchDocument(documentsRepository),
       CompleteReminder(remindersRepository, scheduler),
       SnoozeReminder(remindersRepository, scheduler),
       DeleteReminder(remindersRepository, scheduler),
@@ -42,13 +40,11 @@ void main() {
   tearDown(() {
     cubit.close();
     remindersRepository.dispose();
-    documentsRepository.dispose();
   });
 
   Future<void> pumpScreen(
     WidgetTester tester, {
     VoidCallback? onClose,
-    ValueChanged<String>? onOpenDocument,
     Locale locale = AppLocalizations.arabic,
     TextScaler? textScaler,
     bool settle = true,
@@ -56,15 +52,24 @@ void main() {
     tester,
     BlocProvider<ReminderDetailsCubit>.value(
       value: cubit,
-      child: ReminderDetailsScreen(
-        onClose: onClose,
-        onOpenDocument: onOpenDocument,
-      ),
+      child: ReminderDetailsScreen(onClose: onClose),
     ),
     locale: locale,
     textScaler: textScaler,
     settle: settle,
   );
+
+  auditScreenLayout('ReminderDetailsScreen', (tester, locale, scaler) {
+    remindersRepository.emitReminder(
+      'r1',
+      fakeReminder(
+        description: 'ملاحظة تفصيلية عن الفاتورة وطريقة السداد',
+        alertTimes: [DateTime(2026, 8, 24, 10)],
+      ),
+    );
+    cubit.start('r1');
+    return pumpScreen(tester, locale: locale, textScaler: scaler);
+  });
 
   group('ReminderDetailsScreen', () {
     testWidgets('shows a spinner before the database answers', (tester) async {
@@ -84,6 +89,26 @@ void main() {
 
       expect(find.text(ar.reminderDetailsTitle), findsOneWidget);
       expect(find.text('فاتورة الكهرباء'), findsOneWidget);
+    });
+
+    testWidgets('titles the page on the teal top bar (F26-T02)', (
+      tester,
+    ) async {
+      var closed = 0;
+      remindersRepository.emitReminder('r1', fakeReminder());
+      cubit.start('r1');
+
+      await pumpScreen(tester, onClose: () => closed++);
+
+      expect(
+        find.descendant(
+          of: find.byType(TealTopBar),
+          matching: find.text(ar.reminderDetailsTitle),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip(ar.analysisResultBackLabel));
+      expect(closed, 1);
     });
 
     testWidgets('shows complete/snooze only while pending', (tester) async {
@@ -121,25 +146,6 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text('ملاحظة تفصيلية'), findsOneWidget);
-    });
-
-    testWidgets('shows a linked document button and fires onOpenDocument', (
-      tester,
-    ) async {
-      remindersRepository.emitReminder('r1', fakeReminder(documentId: 'doc-1'));
-      cubit.start('r1');
-      documentsRepository.emitDocument(
-        savedDocumentWith(title: 'فاتورة كهرباء'),
-      );
-      String? opened;
-
-      await pumpScreen(tester, onOpenDocument: (id) => opened = id);
-
-      expect(find.text('فاتورة كهرباء'), findsOneWidget);
-      await tester.tap(find.text('فاتورة كهرباء'));
-      await tester.pumpAndSettle();
-
-      expect(opened, 'doc-1');
     });
 
     testWidgets('completing shows feedback', (tester) async {
@@ -213,13 +219,9 @@ void main() {
         'r1',
         fakeReminder(
           title: 'فاتورة الكهرباء لشهر أغسطس لشقة الدور الخامس والعشرين',
-          documentId: 'doc-1',
         ),
       );
       cubit.start('r1');
-      documentsRepository.emitDocument(
-        savedDocumentWith(title: 'فاتورة كهرباء'),
-      );
 
       await pumpScreen(tester, textScaler: const TextScaler.linear(2));
 

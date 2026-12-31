@@ -18,17 +18,12 @@ import '../widgets/camera_permission_sheet.dart';
 class CameraPermissionGate extends StatefulWidget {
   const CameraPermissionGate({
     required this.granted,
-    required this.onPickInstead,
     required this.onDismiss,
     super.key,
   });
 
   /// The capture flow itself, built once the camera is available.
   final WidgetBuilder granted;
-
-  /// Leaves for the gallery route — the way to get a paper analysed without
-  /// ever granting the camera.
-  final VoidCallback onPickInstead;
 
   /// Backs out of the capture flow entirely.
   final VoidCallback onDismiss;
@@ -73,7 +68,6 @@ class _CameraPermissionGateState extends State<CameraPermissionGate> {
         CameraPermissionBlocked() => CameraPermissionSheet(
           isBlocked: state is CameraPermissionBlocked,
           onAllow: context.read<CameraPermissionCubit>().allow,
-          onPickInstead: widget.onPickInstead,
           onDismiss: widget.onDismiss,
         ),
       },

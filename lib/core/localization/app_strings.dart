@@ -7,9 +7,6 @@
 abstract interface class AppStrings {
   String get appName;
 
-  /// One-line promise shown under the app name on the splash screen.
-  String get appTagline;
-
   // Launch failure
   String get bootstrapErrorTitle;
   String get bootstrapErrorMessage;
@@ -26,51 +23,28 @@ abstract interface class AppStrings {
   // Actions
   String get actionRetry;
   String get actionCancel;
-  String get actionOk;
   String get actionBack;
-  String get actionSave;
-  String get actionShare;
-  String get actionDelete;
 
   // Generic states
   String get stateLoading;
-  String get stateEmpty;
-  String get stateErrorGeneric;
 
-  // Onboarding (first run)
-  String get onboardingTitle;
-  String get onboardingSubtitle;
-
-  /// The four document kinds shown as cards on the intro page.
-  String get onboardingKindAppointment;
-  String get onboardingKindInvoice;
-  String get onboardingKindGovernment;
-  String get onboardingKindEducation;
-
-  String get onboardingStart;
   String get privacyTitle;
 
-  /// The four promises listed on the privacy page, in display order.
-  String get privacyPointExtractText;
-  String get privacyPointTextOnly;
-  String get privacyPointImageOptIn;
-  String get privacyPointDeleteAnytime;
-
-  String get privacyAgree;
+  String get privacyPointSentOut;
+  String get privacyPointKeptOnPhone;
 
   // Home
-  String get homeGreetingTitle;
-  String get homeGreetingSubtitle;
+  String get homeTitle;
   String get homeScanTitle;
   String get homeScanSubtitle;
   String get homePickImage;
-  String get homeImagePrivacyNote;
-
-  /// "You have N analyses left today."
-  ///
-  /// A method, not a getter, because Arabic inflects the noun by count:
-  /// singular, dual, then plural. [remaining] is never negative.
-  String homeUsageRemaining(int remaining);
+  String get homeHowToTitle;
+  String get homeHowToSubtitle;
+  String get videoPause;
+  String get videoResume;
+  String get videoClose;
+  String homeLastPapersLeft(int papers);
+  String homePaperDue(int days);
 
   // Capture — camera permission
   String get cameraPermissionTitle;
@@ -85,21 +59,25 @@ abstract interface class AppStrings {
   String get cameraPermissionAllow;
   String get cameraPermissionOpenSettings;
 
-  /// The way forward without the camera: pick a photo that already exists.
-  String get cameraPermissionPickInstead;
-
   // Capture — viewfinder
   /// Announced while the camera is opening.
   String get cameraOpening;
 
-  /// The guidance under the frame: fit the whole paper inside it.
-  String get cameraViewfinderHint;
+  /// The flash button's state, spelled out after a tap and read to a screen
+  /// reader (F24).
+  String get cameraFlashOff;
+  String get cameraFlashAuto;
+  String get cameraFlashOn;
+
+  /// The focus hint, shown once per camera visit (F24).
+  String get cameraFocusHint;
+
+  /// The camera's shortcut to the phone's photos, and the same choice on the
+  /// camera error page (F24).
+  String get cameraPickFromPhone;
 
   /// Accessibility label for the shutter button.
   String get cameraShutterLabel;
-
-  /// Accessibility label for the close button.
-  String get cameraCloseLabel;
 
   /// Shown when the camera cannot be opened or a shot fails.
   String get cameraCaptureErrorTitle;
@@ -113,48 +91,25 @@ abstract interface class AppStrings {
   String get galleryErrorTitle;
   String get galleryErrorMessage;
 
-  // Capture — crop/rotate preview
-  String get previewTitle;
-
-  /// The reassurance line above the confirm button.
-  String get previewHint;
-
-  String get previewUseImage;
-  String get previewRetake;
-
   /// Accessibility label for the rotate button.
   String get previewRotateLabel;
+
+  String get cropContinue;
+  String get cropVoiceHint;
+
+  /// Accessibility labels for the four crop handles. The edges are physical
+  /// — the handle that moves the top of the crop box is "top" in either
+  /// direction — so these are not mirrored, only translated.
+  String get previewCropHandleTop;
+  String get previewCropHandleBottom;
+  String get previewCropHandleLeft;
+  String get previewCropHandleRight;
 
   /// Announced while the confirmed image is being prepared.
   String get previewProcessing;
 
   /// Shown when preparing the confirmed image fails.
   String get previewErrorMessage;
-
-  // Capture — quality alert
-  /// Heading when the quality assessment says the image is poor.
-  String get qualityAlertTitle;
-
-  /// Why a clearer photo matters, with a nudge to retake.
-  String get qualityAlertMessage;
-
-  /// The primary action: retake the photo.
-  String get qualityAlertRetake;
-
-  /// The fallback action: continue despite poor quality.
-  String get qualityAlertContinue;
-
-  String get homeEmptyTitle;
-  String get homeUpcomingReminderTitle;
-  String get homeRecentDocumentsTitle;
-  String get homeSeeAll;
-
-  /// Category names, also used by the documents list filters (F08).
-  String get documentCategoryAppointment;
-  String get documentCategoryInvoice;
-  String get documentCategoryGovernment;
-  String get documentCategoryEducation;
-  String get documentCategoryOther;
 
   /// Morning / afternoon marker on a clock time.
   String get timeAm;
@@ -165,42 +120,11 @@ abstract interface class AppStrings {
   /// puzzle to exactly the user this app is meant to spare one.
   String monthName(int month);
 
-  /// What to call the currency [code] the analysis reported, e.g. `EGP` →
-  /// «جنيه». An unrecognised code is returned unchanged rather than dropped.
-  String currencyName(String code);
-
   /// When a reminder is due. [time] is already formatted; [date] is a short
   /// numeric day for anything past tomorrow.
   String reminderDueToday(String time);
   String reminderDueTomorrow(String time);
   String reminderDueOn(String date, String time);
-
-  /// Opens the item the row is about.
-  String get actionView;
-
-  /// What was kept on the device for a saved document.
-  String get documentStoredResultOnly;
-  String get documentStoredWithImage;
-
-  /// Confirms a save, and says where the paper went and what was kept — the
-  /// user is told the picture stayed out of it rather than left to assume.
-  String get documentSaved;
-
-  /// Confirms a save that kept the picture too (F08-T04) — its own copy
-  /// rather than a shared one, so the user is told which happened.
-  String get documentSavedWithImage;
-
-  /// A save that did not go through. No detail: the user cannot act on a
-  /// database error, only try again.
-  String get documentSaveFailed;
-
-  // Save-mode sheet (F08-T04) — the explicit choice between keeping the
-  // result only and keeping the page picture too.
-  String get saveModeSectionLabel;
-  String get saveModeResultOnlyTitle;
-  String get saveModeResultOnlySubtitle;
-  String get saveModeWithImageTitle;
-  String get saveModeWithImageSubtitle;
 
   // Documents list (F08-T05) — «مستنداتي». The screen heading reuses
   // [navDocuments] itself: the design gives the tab and the page it opens
@@ -216,117 +140,6 @@ abstract interface class AppStrings {
   /// beyond trying again later, and the stream keeps listening on its own.
   String get documentsListErrorTitle;
 
-  // Documents search (F08-T06) — filters the list above by title.
-  /// Placeholder inside the empty search field.
-  String get documentsSearchHint;
-
-  /// Shown when a search matches nothing, in place of [documentsEmptyTitle].
-  String get documentsSearchNoResultsTitle;
-  String get documentsSearchNoResultsSubtitle;
-
-  // Documents category filters (F08-T07) — the chip row above the list.
-  // Plural, unlike the singular [documentCategoryInvoice] and its siblings
-  // above, which label one document's badge rather than a whole filter.
-  String get documentsFilterAll;
-  String get documentsFilterAppointment;
-  String get documentsFilterInvoice;
-  String get documentsFilterGovernment;
-  String get documentsFilterEducation;
-  String get documentsFilterOther;
-
-  // Document details (F08-T08) — the full record behind one list row.
-  String get documentDetailsTitle;
-
-  /// The document no longer resolves — deleted (F08-T11) since the list was
-  /// opened, or a stale id. Not the same wording as [documentsListErrorTitle]:
-  /// that one is a read failure, this one is "it isn't there any more".
-  String get documentDetailsNotFoundTitle;
-  String get documentDetailsNotFoundMessage;
-
-  String get documentDetailsErrorTitle;
-  String get documentDetailsErrorMessage;
-
-  /// The way out of both states above.
-  String get documentDetailsBackToList;
-
-  /// Label for the expandable panel showing the saved document image.
-  String get documentImageLabel;
-
-  // Document notes (F08-T09) — «ملاحظتي».
-  /// Section heading above the note card.
-  String get documentNoteHeading;
-
-  /// Shown when no note has been added yet.
-  String get documentNoteEmpty;
-
-  /// The action that opens the note editor to write one.
-  String get documentNoteAdd;
-
-  /// The action that opens the note editor to change an existing one.
-  String get documentNoteEdit;
-
-  /// The action that removes the note. Shown alongside [documentNoteEdit].
-  String get documentNoteDelete;
-
-  /// Hint inside the text field while the user is writing.
-  String get documentNoteHint;
-
-  /// Confirms the note in the editor.
-  String get documentNoteSave;
-
-  /// Confirmation dialog when deleting a note.
-  String get documentNoteDeleteConfirmTitle;
-  String get documentNoteDeleteConfirmMessage;
-
-  /// Snackbar feedback after a note action.
-  String get documentNoteSaved;
-  String get documentNoteDeleted;
-  String get documentNoteError;
-
-  // Document update (F08-T10) — title and category editing.
-  /// Overflow menu item that opens the title editor.
-  String get documentEditTitle;
-
-  /// Overflow menu item that opens the category picker.
-  String get documentEditCategory;
-
-  /// Title of the rename sheet.
-  String get documentEditTitleHeading;
-
-  /// Hint inside the title text field.
-  String get documentEditTitleHint;
-
-  /// Confirms the new title in the editor.
-  String get documentEditTitleSave;
-
-  /// Title of the category picker sheet.
-  String get documentEditCategoryHeading;
-
-  /// Snackbar feedback after a successful title update.
-  String get documentTitleUpdated;
-
-  /// Snackbar feedback after a successful category update.
-  String get documentCategoryUpdated;
-
-  /// Snackbar feedback when an update fails.
-  String get documentUpdateError;
-
-  // Document delete (F08-T11) — permanent removal from the device.
-  /// Overflow menu item that starts the delete flow.
-  String get documentDeleteAction;
-
-  /// Confirmation dialog title.
-  String get documentDeleteConfirmTitle;
-
-  /// Confirmation dialog body — warns the action is irreversible.
-  String get documentDeleteConfirmMessage;
-
-  /// Snackbar feedback after a successful delete.
-  String get documentDeleted;
-
-  /// Snackbar feedback when the delete fails.
-  String get documentDeleteError;
-
   // Bottom navigation
   String get navHome;
   String get navDocuments;
@@ -334,34 +147,7 @@ abstract interface class AppStrings {
   String get navSettings;
 
   // Settings
-  /// The settings screen's «عام» section (F11-T04).
-  String get settingsGeneralSection;
-
-  /// The language-switch row's label (F11-T04).
-  String get settingsLanguageLabel;
-
-  String get languageArabic;
-  String get languageEnglish;
-
-  /// The settings screen's «الخصوصية» section (F11-T02).
-  String get settingsPrivacySection;
-
-  /// The analysis consent toggle's row label (F11-T02).
-  String get settingsAnalysisConsentLabel;
-
-  /// The processing-mode row's label (F11-T03).
-  String get settingsProcessingModeLabel;
-
-  /// The two processing modes (F11-T03), shown in the picker sheet and as
-  /// the current value on the row itself.
-  String get settingsProcessingModeSmartAnalysis;
-  String get settingsProcessingModeTextOnly;
-
-  /// One-line descriptions under each mode in the picker sheet (F11-T03).
-  String get settingsProcessingModeSmartAnalysisDescription;
-  String get settingsProcessingModeTextOnlyDescription;
-
-  /// The settings screen's «العرض» section (F11-T05).
+  /// The settings screen's «الشكل» section (F11-T05).
   String get settingsDisplaySection;
 
   /// The text-size row's label (F11-T05).
@@ -378,83 +164,29 @@ abstract interface class AppStrings {
   String get settingsTextSizeLargeDescription;
   String get settingsTextSizeVeryLargeDescription;
 
-  /// The settings screen's «إمكانية الوصول» section (F11-T06).
-  String get settingsAccessibilitySection;
-
-  /// The high-contrast toggle's row label (F11-T06).
-  String get settingsHighContrastLabel;
-
   /// The settings screen's «الصوت والقراءة» section (F11-T07).
   String get settingsAudioSection;
 
-  /// The default reading speed row's label (F11-T07).
-  String get settingsAudioSpeedLabel;
-
-  /// The default reading voice row's label and supporting description
-  /// (F11-T07).
-  String get settingsAudioVoiceLabel;
-  String get settingsAudioVoiceDescription;
-
-  /// The value shown on the voice row — and the automatic-match option in
-  /// its picker sheet — when nothing overrides `SelectVoiceForReading`'s own
-  /// match (F11-T07).
-  String get settingsAudioVoiceDefault;
-
-  /// «تجربة الصوت» (F11-T07).
-  String get settingsAudioPreviewLabel;
-
-  /// The fixed phrase «تجربة الصوت» speaks (F11-T07).
-  String get settingsAudioPreviewSample;
-
-  /// Shown when «تجربة الصوت» fails to play (F11-T07).
+  String get settingsVoiceFemale;
+  String get settingsVoiceMale;
+  String get settingsVoiceListen;
+  String get settingsVoiceStop;
   String get settingsAudioPreviewFailedFeedback;
+  String get settingsAudioSpeedLabel;
+  String get settingsSpeedSlower;
+  String get settingsSpeedNormal;
+  String get settingsSpeedFaster;
+  String get settingsSpeedFastest;
 
-  /// The resume-reading toggle's row label (F11-T07).
-  String get settingsAudioResumeLabel;
+  String get settingsNotificationsOffTitle;
+  String get settingsNotificationsOffMessage;
 
-  /// The settings screen's «الأذونات والتنبيهات» section (F11-T08 onward).
-  String get settingsPermissionsSection;
-
-  /// The camera permission row's label (F11-T08).
-  String get settingsCameraPermissionLabel;
-
-  /// Status pill labels shared by every permission row (F11-T08 onward) —
-  /// generic, not camera-specific, so F11-T09's notification row reuses them.
-  String get settingsPermissionGranted;
-  String get settingsPermissionDenied;
-  String get settingsPermissionBlocked;
-
-  /// «فتح إعدادات الكاميرا» (F11-T08).
-  String get settingsOpenCameraSettingsLabel;
-
-  /// The notification permission row's label (F11-T09).
-  String get settingsNotificationPermissionLabel;
-
-  /// «فتح إعدادات الإشعارات» (F11-T09).
-  String get settingsOpenNotificationSettingsLabel;
-
-  /// The notification-privacy toggle's row label (F11-T10) — persists the
-  /// same setting `FlutterLocalNotificationsReminderScheduler` already reads
-  /// (`GetHideSensitiveNotificationDetails`, F09-T14); this is its first UI.
-  String get settingsNotificationPrivacyLabel;
-
-  /// The explanatory line under [settingsNotificationPrivacyLabel] (F11-T10).
-  String get settingsNotificationPrivacyDescription;
-
-  /// The delete-all rows' labels (F11-T11).
-  String get settingsDeleteAllDocumentsLabel;
+  /// The delete row's label (F11-T11).
   String get settingsDeleteAllAppDataLabel;
-  String get settingsDeleteAllRemindersLabel;
 
-  /// The confirm button shared by every delete-all sheet (F11-T11); cancel
-  /// reuses [actionCancel].
+  /// The delete sheet's confirm button (F11-T11); cancel reuses
+  /// [actionCancel].
   String get settingsDeleteAllConfirmAction;
-
-  /// «حذف كل المستندات؟» confirmation sheet (F11-T11).
-  String get settingsDeleteAllDocumentsConfirmTitle;
-  String get settingsDeleteAllDocumentsConfirmMessage;
-  String get settingsDeleteAllDocumentsSuccess;
-  String get settingsDeleteAllDocumentsError;
 
   /// «حذف كل بيانات التطبيق؟» confirmation sheet (F11-T11).
   String get settingsDeleteAllAppDataConfirmTitle;
@@ -462,97 +194,48 @@ abstract interface class AppStrings {
   String get settingsDeleteAllAppDataSuccess;
   String get settingsDeleteAllAppDataError;
 
-  /// «حذف كل التذكيرات؟» confirmation sheet (F11-T11) — copy matches the
-  /// design's `sheetDeleteAllRem` exactly.
-  String get settingsDeleteAllRemindersConfirmTitle;
-  String get settingsDeleteAllRemindersConfirmMessage;
-  String get settingsDeleteAllRemindersSuccess;
-  String get settingsDeleteAllRemindersError;
-
   /// The settings screen's «عن التطبيق» section (F11-T12).
   String get settingsAboutSection;
 
-  /// Opens [PrivacyPolicyScreen] — the same four promises [privacyTitle] and
-  /// its points make on first run, read back at any time.
+  /// Opens [PrivacyPolicyScreen] — the four promises [privacyTitle] and its
+  /// points make, read back at any time.
   String get settingsPrivacyPolicyLabel;
 
-  /// Opens the read-only sheet listing every [DocumentCategory] the app
-  /// recognises — reuses the `documentCategory*` labels, nothing new.
-  String get settingsSupportedDocumentTypesLabel;
+  /// Opens the published «شروط الاستخدام» page in the browser (F27-T20).
+  ///
+  /// The page that carries the "not legal/medical/financial advice"
+  /// disclaimer, which is the most consequential thing the app publishes
+  /// about itself (F27-M5).
+  String get settingsTermsOfUseLabel;
 
-  /// The «حدود الاستخدام» row — today's quota, read once like every other
-  /// [SettingsReady] field rather than followed live.
-  String get settingsUsageLimitLabel;
+  /// Opens a mail to the published support address (F27-T20, Q17).
+  String get settingsSupportLabel;
 
-  /// The row's pill, e.g. «1 / 3». Numerals stay Western in both languages,
-  /// matching every other count in this screen.
-  String settingsUsageLimitValue(int used, int limit);
+  /// The privacy-policy screen's footer link out to the full published policy
+  /// (F27-T20) — the four promises above it are the summary, not the whole
+  /// document.
+  String get privacyFullPolicyLabel;
 
-  /// Shown instead of a count when today's quota has never been cached
-  /// locally (F11-T12) — a real answer, not a blank pill.
-  String get settingsUsageLimitUnavailable;
+  /// Shown when nothing on the device could open a page the app offered —
+  /// a phone with no browser. Never a silent no-op (CLAUDE.md §3).
+  String get legalPageOpenFailed;
+
+  /// Shown when neither WhatsApp nor a browser could be opened: the number
+  /// itself, so the user can still write to us.
+  String legalSupportOpenFailed(String number);
+
+  String supportWhatsAppMessage(String version);
+
+  String get updateRequiredTitle;
+  String get updateRequiredMessage;
+  String get updateRequiredAction;
+  String get updateRequiredHearAgain;
+  String get updateStoreOpenFailed;
 
   /// «الإصدار 1.0.0», read from the platform bundle at launch.
   String settingsVersionLabel(String version);
 
-  // OCR processing
-  String get ocrProcessing;
-  String get ocrErrorTitle;
-  String get ocrErrorMessage;
-  String get ocrNoTextTitle;
-  String get ocrNoTextMessage;
-  String get ocrRetake;
-  String get ocrPickAnother;
-
-  // OCR extracted text
-  String get ocrExtractedTextTitle;
-  String get ocrCopyText;
-  String get ocrTextCopied;
-  String get ocrContinue;
-
-  // OCR candidate labels
-  String get ocrDatesSection;
-  String get ocrTimesSection;
-  String get ocrAmountsSection;
-  String get ocrPhonesSection;
-  String get ocrReferencesSection;
-
-  // OCR field review
-  String get ocrReviewTitle;
-  String get ocrReviewSubtitle;
-  String get ocrReviewDone;
-
-  // OCR online review screen (F14) — the online route's stop between Azure
-  // OCR and Groq analysis.
-  String get ocrOnlineReviewTitle;
-  String get ocrOnlineReviewSubtitle;
-  String get ocrOnlineLoading;
-  String get ocrOnlineAnalyze;
-  String get ocrOnlinePoorQuality;
-  String get ocrOnlineShowImage;
-  String get ocrOnlineHideImage;
-  String get ocrOnlineAmbiguityNotice;
-
-  /// Amber warning banner shown on the review screen when OCR ran offline
-  /// (Tesseract) — accuracy may be lower than the online (Azure) path.
-  String get ocrOfflineQualityWarning;
-
-  /// "الاستماع للنص" button on the review screen — reads the extracted text
-  /// aloud before analysis.
-  String get ocrListenToText;
-
-  // Analysis — while it runs
-  String get analysisRunningTitle;
-  String get analysisRunningMessage;
-
-  /// Announced to assistive technology while the analysis runs, since the
-  /// progress bar itself carries no meaning.
-  String get analysisRunningStatus;
-
   // Analysis result
-  /// The result page's own name, in its top bar.
-  String get analysisResultTitle;
-
   /// Accessibility label for the back control on the result page.
   String get analysisResultBackLabel;
 
@@ -560,143 +243,105 @@ abstract interface class AppStrings {
   /// every network and service failure that is worth one message: a timeout, a
   /// bad response, an outage. The user does not care which.
   String get analysisFailedTitle;
-  String get analysisFailedMessage;
+
+  /// The service-problem page's tips (F23 #8).
+  String get analysisFailedTipsTitle;
+  String get analysisFailedTipWait;
+  String get analysisFailedTipConnection;
 
   /// The phone is offline. The analysis needs the network; the text does not.
+  /// Never says where the text was read: the online reading may have
+  /// succeeded before the connection fell (F23 #6).
   String get analysisNoInternetTitle;
-  String get analysisNoInternetMessage;
 
-  /// The three daily analyses are used up. No retry is offered — it would
-  /// only fail again.
+  /// The no-internet page's tips (F23 #6).
+  String get analysisNoInternetTipsTitle;
+  String get analysisNoInternetTipWifi;
+  String get analysisNoInternetTipAirplane;
+  String get analysisNoInternetTipSignal;
+
+  /// The step tracker on the no-internet and service-problem pages (F23
+  /// #10): the photo and the reading are done, the explanation waits or
+  /// failed.
+  String get analysisStepPhoto;
+  String get analysisStepReading;
+  String get analysisStepExplanation;
+  String get analysisStepDone;
+  String get analysisStepWaitingForInternet;
+  String get analysisStepNotFinished;
+
+  /// The tracker read as one sentence by a screen reader; [explanation] is
+  /// the last step's state.
+  String analysisStepsSemantics(String explanation);
+
   String get analysisLimitReachedTitle;
-  String get analysisLimitReachedMessage;
+
+  /// The daily-limit countdown card (F23 #7, #15).
+  String get analysisLimitResetsInLabel;
+
+  /// How long until the analyses renew, e.g. «5 ساعات و 12 دقيقة». Either
+  /// part may be 0, not both.
+  String analysisLimitResetsIn(int hours, int minutes);
+  String get analysisLimitResetTime;
+  String get analysisLimitRenewed;
+
+  /// «استخدمت 3 من 3 النهارده».
+  String analysisLimitUsedOf(int limit);
+
+  /// The daily-limit page's «what now» card (F23 #7).
+  String get analysisLimitTipsTitle;
+  String get analysisLimitTipTomorrow;
 
   /// Leaves a state page for the home screen.
   String get analysisBackToHome;
 
-  /// The result page's three standing actions — read it aloud, remind me,
-  /// keep it.
-  String get resultListen;
-  String get resultSavePaper;
+  String get paperOfflineMessage;
+  String get paperServiceFailedMessage;
+  String get paperLimitReachedMessage;
+  String paperLimitReachedMessageWithLimit(int limit);
 
-  /// Heads the one-line summary card. Deliberately not a claim about how sure
-  /// the analysis is — confidence belongs to individual values (UX rule §5.9).
-  String get resultSummaryLabel;
+  String get paperServiceUsedUpTitle;
+  String get paperServiceUsedUpMessage;
 
-  /// Heads «المطلوب منك» — what the paper asks the user to do.
-  String get resultActionRequiredTitle;
+  String get paperWaitingSentence;
 
-  /// Marks an action the analysis worked out rather than read off the paper.
-  /// Shown whatever the confidence band (API_CONTRACT §30.5).
-  String get resultActionInferred;
+  String get paperDateToday;
+  String get paperDateYesterday;
+  String paperDaysLeft(int days);
+  String papersCount(int count);
+  String get paperListenAction;
+  String get paperStopListeningAction;
+  String get paperDetailsAction;
+  String get paperRowPlayLabel;
+  String get paperRowStopLabel;
+  String get paperDeleteLabel;
+  String get paperDeleteConfirmTitle;
+  String get paperDeleteConfirmMessage;
+  String get paperDeletedMessage;
+  String get paperDeleteFailedMessage;
+  String weekdayName(int weekday);
+  String paperAppointmentTime(int hour, int minute);
 
-  /// Heads the disclaimers block — «تنبيه مهم».
-  String get resultWarningsTitle;
+  String get paperScreenNotFoundTitle;
+  String get paperScreenNotFoundMessage;
+  String get paperScreenErrorTitle;
+  String get paperScreenErrorMessage;
 
-  /// Heads the labelled facts read off the paper — «أهم المعلومات».
-  String get resultKeyInformationTitle;
-
-  /// Accessibility label for the button that copies one value.
-  String resultCopyValueLabel(String label);
-
-  /// Heads the dates block — «التواريخ والمواعيد».
-  String get resultDatesTitle;
-
-  /// Said under a date the paper gives no hour for. The app never invents one
-  /// (UX rule §5.6) — it says the paper is silent and leaves the choice to the
-  /// user when they set a reminder.
-  String get resultDateNoTime;
-
-  /// Starts a reminder from a date on the paper. Nothing is ever scheduled
-  /// without the user going through this (UX rule §5.5).
-  String get resultCreateReminder;
-
-  /// The sheet shown when the paper carries more than one date: the app does
-  /// not decide which one the user meant (UX rule §5.8).
-  String get resultPickDateTitle;
-  String get resultPickDateMessage;
-
-  /// Marks a date the analysis thinks is worth remembering, and one it read
-  /// but does not suggest reminding about.
-  String get resultDateReminderWorthy;
-  String get resultDateDisplayOnly;
-
-  /// Heads the money figures — «المبالغ».
-  String get resultAmountsTitle;
-
-  /// Heads what the user has to bring along — «المستندات المطلوبة».
-  String get resultRequiredDocumentsTitle;
-
-  /// Heads the step-by-step guidance. Distinct from
-  /// [resultActionRequiredTitle], which is *what* to do rather than *how*.
-  String get resultInstructionsTitle;
-
-  /// Opens the full explanation — «عرض شرح الورقة بالتفصيل».
-  String get resultShowExplanation;
-
-  /// Opens what was actually read off the paper. Always available, whatever
-  /// the analysis made of it (UX rule §5.12).
-  String get resultShowExtractedText;
-
-  /// The standing caution over that text: it is a machine reading, not the
-  /// paper itself.
-  String get resultExtractedTextWarning;
-
-  /// Copies the block of text under it.
-  String get actionCopy;
-
-  /// Reads the extracted text aloud.
-  String get resultListenToText;
-
-  /// Said above a result the analysis only half understood. It names the gap
-  /// rather than hiding it — a partial result is still useful, but the user
-  /// has to know which parts to check.
-  String get resultPartialBanner;
-
-  /// The paper was read, but this kind of document cannot be explained
-  /// responsibly. The text and the reader are still offered.
-  String get analysisUnsupportedTitle;
-  String get analysisUnsupportedMessage;
-
-  /// The user turned off analysis consent in Settings (F11-T02) — the state
-  /// page's own words, not a generic failure.
-  String get analysisConsentDeclinedTitle;
-  String get analysisConsentDeclinedMessage;
-
-  /// Leads to Settings from the declined-consent state page (F11-T02).
-  String get analysisConsentDeclinedOpenSettings;
-
-  /// Reads the extracted text aloud from a state screen, where there is no
-  /// surrounding text to lean on.
-  String get resultListenToExtractedText;
-
-  /// Leaves a dead end by photographing a different paper.
-  String get analysisCaptureAnother;
-
-  /// The text-only fallback page: what was read, with no explanation.
-  String get extractedTextOnlyTitle;
-  String get extractedTextOnlyNote;
-
-  /// What kind of paper this is — the chip above the result's title.
-  ///
-  /// Finer-grained than the `documentCategory*` names, which label the four
-  /// filters on Home and in the documents list.
-  String get documentKindInvoice;
-  String get documentKindReceipt;
-  String get documentKindAppointment;
-  String get documentKindGovernment;
-  String get documentKindExam;
-  String get documentKindMedical;
-  String get documentKindLegal;
-  String get documentKindFinancial;
-  String get documentKindEducational;
-  String get documentKindOther;
-
-  /// How an uncertain value is labelled (API_CONTRACT §30.5). Confidence is
-  /// per field, so these sit on the value they are about — never on the
-  /// document as a whole.
-  String get confidenceReview;
-  String get confidenceUncertain;
+  String get paperExplainCardTitle;
+  String get paperTodoCardTitle;
+  String get paperCautionCardTitle;
+  String get paperCardSpeakingLabel;
+  String get paperDateCardTitle;
+  String get paperDateCardBellLabel;
+  String get paperContactCardTitle;
+  String paperContactCardCallLabel(String name);
+  String get paperContactCardCallFailedMessage;
+  String get paperPlaceCardTitle;
+  String get paperPlaceCardEnlargeLabel;
+  String get paperPlayerPreparingLabel;
+  String get paperPlayerReplayLabel;
+  String get paperPlayerWaveformLabel;
+  String get paperPlayerSpeedLabel;
 
   // Reminder form (F09-T02) — shared by "create from a document date"
   // (F09-T03) and "add manually" (F09-T04).
@@ -724,9 +369,6 @@ abstract interface class AppStrings {
   String get reminderNoteLabel;
   String get reminderNoteHint;
 
-  String get reminderLinkedDocumentSectionLabel;
-  String get reminderLinkedDocumentValueLabel;
-
   String get reminderSaveAction;
 
   /// Quick offsets the alert picker offers when the event has a known time
@@ -753,20 +395,14 @@ abstract interface class AppStrings {
   /// formatted, read the same way anywhere else a clock time is shown.
   String reminderSuggestedAlertTime(String time);
 
-  // Reminder create-from-document (F09-T03) and manual (F09-T04) screen
-  // titles, and the success screen after either saves.
-  String get reminderCreateScreenTitle;
-
-  /// Also the manual screen's own title — the design gives the header
+  /// The manual reminder form's screen title — the design gives the header
   /// button and the screen it opens the exact same words.
   String get reminderAddAction;
 
   String get reminderSuccessTitle;
   String get reminderSuccessViewAction;
 
-  // Manual reminder form (F09-T04) — its own required date/time pickers,
-  // absent from the create-from-document form (F09-T03), which reads them
-  // off the paper instead.
+  // Manual reminder form (F09-T04) — its own required date/time pickers.
   String get reminderManualTitleHint;
   String get reminderDateLabel;
   String get reminderDatePickHint;
@@ -780,16 +416,26 @@ abstract interface class AppStrings {
   String get reminderNotifPermAllow;
   String get reminderNotifPermSaveWithout;
 
-  /// The OS notification's own title/channel name (F09-T10) — distinct from
-  /// [homeUpcomingReminderTitle], which heads a card inside the app; this one
-  /// is read by the operating system itself, outside any locale-aware
-  /// widget tree.
-  String get reminderNotificationChannelName;
+  // The OS notification's own copy (F25-T01) — the tone rises as the event
+  // gets closer. A span («3 أيام», «ساعتين», «20 دقيقة») is built by one of
+  // the three counters below and dropped into a title, so each language
+  // keeps its own number agreement and word order.
+  String reminderNotificationDays(int days);
+  String reminderNotificationHours(int hours);
+  String reminderNotificationMinutes(int minutes);
 
-  /// Shown on the OS notification instead of the reminder's real title when
-  /// sensitive details are hidden (F09-T14, default on) — never a specific
-  /// amount, account number or name, whatever the reminder is about.
-  String get reminderNotificationGenericTitle;
+  /// The reminder's own title, behind how close it is — in both modes
+  /// (F25-T08).
+  String reminderNotificationTitleDaysLeft(String days, String title);
+  String reminderNotificationTitleTomorrow(String title);
+  String reminderNotificationTitleIn(String span, String title);
+  String reminderNotificationTitleToday(String title);
+  String reminderNotificationTitleNow(String title);
+
+  /// The reminder's title as details-hidden mode shows it (F25-T09) —
+  /// «عندك تذكير فاتورة الكهرباء» — then placed behind the stage like any
+  /// other title.
+  String reminderNotificationHiddenTitleOf(String title);
 
   // Reminders list (F09-T11) — «التذكيرات», the reminders tab.
   String get reminderListTitle;
@@ -798,15 +444,41 @@ abstract interface class AppStrings {
   String get reminderTabCompleted;
 
   String get reminderEmptyTitle;
+
+  /// Reworded in F29-T03: it used to name the two ways in («اعمل تذكير
+  /// يدوي، أو أنشئ تذكير من تاريخ…»), which the quick rows underneath now
+  /// *show*. It points at them instead, and promises the date stays editable
+  /// — the one thing a ready-made date has to reassure the user about.
   String get reminderEmptySubtitle;
+
+  // The quick-create rows filling the empty library's middle (F29). Each row
+  // offers a ready event date; the second line under a label is the resolved
+  // date itself, built from `formatDocumentDate`/`formatWallClockTime`, not
+  // from a string here.
+  String get reminderQuickCreateKicker;
+  String get reminderQuickTomorrow;
+  String get reminderQuickNextWeek;
+  String get reminderQuickEndOfMonth;
 
   /// The way out of [reminderEmptyTitle] besides [reminderAddAction] —
   /// mirrors the scan action Home and the documents list offer for the
   /// same "nothing yet" moment.
   String get reminderEmptyScanCta;
 
+  /// Points back at [reminderAddAction] in the header, for a reminder the
+  /// quick rows do not cover (F29). The empty state deliberately does not
+  /// repeat that button; this sentence is the pointer instead.
+  String get reminderEmptyScanHint;
+
+  // An empty «الفائتة» or «المكتملة» while the library itself is not empty
+  // (F29-T10). Each is a title plus a sentence, and each ends in a way back
+  // to «القادمة» — a bucket with nothing in it used to be one grey line with
+  // nowhere to go.
   String get reminderEmptyMissedTitle;
+  String get reminderEmptyMissedSubtitle;
   String get reminderEmptyCompletedTitle;
+  String get reminderEmptyCompletedSubtitle;
+  String get reminderEmptyBackToUpcoming;
 
   /// The list card's own status pill — also the details screen's (F09-T12).
   String get reminderStatusUpcoming;
@@ -831,9 +503,6 @@ abstract interface class AppStrings {
   String get reminderDetailsAlertLabel;
   String get reminderDetailsDescriptionLabel;
 
-  /// The linked-document button — navigates to the document's details.
-  String get reminderDetailsLinkedDocumentLabel;
-
   /// The detail screen's own not-found / error states — mirrors the document
   /// details screen's pair.
   String get reminderDetailsNotFoundTitle;
@@ -845,7 +514,6 @@ abstract interface class AppStrings {
   /// Detail screen actions.
   String get reminderDetailsCompleteAction;
   String get reminderDetailsSnoozeAction;
-  String get reminderDetailsEditAction;
   String get reminderDetailsDeleteAction;
 
   // Snooze sheet (F09-T12) — «تأجيل التذكير».
@@ -867,45 +535,25 @@ abstract interface class AppStrings {
   String get reminderDeletedFeedback;
   String get reminderActionFailedFeedback;
 
-  // Audio reader mini-player (F10-T03) — «الاستماع للورقة».
-  String get audioReaderSheetTitle;
-
-  /// The three modes offered from the result page. A fourth
-  /// (`ReadingMode.extractedText`) exists too, but is only reached from the
-  /// OCR-only fallback screens, which read it straight away rather than
-  /// asking — there is no analysis there to summarise.
-  String get audioReaderModeSummary;
-  String get audioReaderModeSummaryAndKeyInformation;
-  String get audioReaderModeFull;
-
-  /// Reads every section on the result screen, in order — the whole page
-  /// narrated as one continuous reading.
-  String get audioReaderModeReadAll;
-
-  /// The fourth mode's own label, for the mini-player's «بيقرأ: …» line when
-  /// reading [ReadingMode.extractedText] from a fallback screen — never
-  /// offered as a choice in the sheet above.
-  String get audioReaderModeExtractedText;
-
-  /// Reopens the sheet above to change what is being read.
-  String get audioReaderOptions;
-
-  /// The mini-player's own line — «بيقرأ: {mode}».
-  String audioReaderNowReading(String mode);
-
-  /// Accessibility labels for the mini-player's icon-only controls.
-  String get audioReaderStartLabel;
   String get audioReaderPauseLabel;
   String get audioReaderResumeLabel;
-  String get audioReaderStopLabel;
 
-  /// Snackbar feedback when the engine could not start or stop speaking
-  /// (F10-T04). Not spelled out further — the same reasoning
-  /// [reminderActionFailedFeedback] documents for itself.
-  String get audioReaderFailedFeedback;
+  /// F30-T07. Shown when the device has no Arabic reading voice installed, so
+  /// there is nothing that can read an Arabic paper aloud at all.
+  ///
+  /// This is not a passing engine error and it is not something the app can
+  /// work around — the user is the only one who can fix it, by installing a
+  /// voice from the system's own text-to-speech settings. Hence a sheet with
+  /// a way out rather than [audioReaderFailedFeedback]'s snackbar.
+  ///
+  /// Names no engine and no vendor (§7): which engine ships which voice is
+  /// not the user's problem, and the wording has to hold on every phone.
+  String get audioReaderNoArabicVoiceTitle;
+  String get audioReaderNoArabicVoiceMessage;
 
-  /// The options sheet's speed row (F10-T06) — «سرعة القراءة». The pill
-  /// labels themselves (`0.75x`, `1x`, …) are not localized; see
-  /// `ReadingSpeed.label`.
-  String get audioReaderSpeedLabel;
+  /// Opens the system's text-to-speech settings. Hidden when the platform has
+  /// no such screen to open, rather than offered as a button that does
+  /// nothing.
+  String get audioReaderNoArabicVoiceAction;
+  String get audioReaderNoArabicVoiceDismiss;
 }

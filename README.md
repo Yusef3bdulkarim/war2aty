@@ -10,266 +10,271 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.11-02569B?logo=flutter&logoColor=white" alt="Flutter 3.11" />
-  <img src="https://img.shields.io/badge/Dart-3.11-0175C2?logo=dart&logoColor=white" alt="Dart 3.11" />
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green" alt="Android | iOS" />
-  <img src="https://img.shields.io/badge/Tests-210%20test%20files-brightgreen" alt="Tests" />
-  <img src="https://img.shields.io/badge/License-All%20Rights%20Reserved-lightgrey" alt="License" />
+  <img src="https://img.shields.io/badge/Flutter-3.41.9-02569B?logo=flutter&logoColor=white" alt="Flutter 3.41.9" />
+  <img src="https://img.shields.io/badge/Dart-%5E3.11.5-0175C2?logo=dart&logoColor=white" alt="Dart ^3.11.5" />
+  <img src="https://img.shields.io/badge/Platform-Android%20first%20%C2%B7%20iOS%20later-green" alt="Android first, iOS later" />
+  <img src="https://img.shields.io/badge/Tests-2%2C263%20Dart%20%C2%B7%20812%20Deno-brightgreen" alt="2,263 Dart and 812 Deno tests" />
+  <img src="https://img.shields.io/badge/License-All%20Rights%20Reserved-lightgrey" alt="All rights reserved" />
 </p>
 
 ---
 
 ## About
 
-A mobile app that reads printed documents using OCR and explains them in simple **Egyptian Arabic** — built for users who struggle with formal paperwork, including the elderly and those with limited reading ability.
+A mobile app that photographs a printed document, extracts its text, and
+explains it in simple **Egyptian Arabic** — written for people who struggle
+with formal paperwork, including the elderly and those with limited reading
+ability.
 
-The user photographs a printed document, the app extracts its text (locally when offline, or via secure online processing when available), then classifies and explains it: document type, key information, required actions, and upcoming deadlines worth remembering.
+The user takes a photo; the app sends it once to our backend, which reads it
+and explains it as a few short cards: what kind of paper it is, the key
+information, what is required of them, and which dates are worth a reminder.
+Reading needs a connection — without one, the app says so before the camera
+opens.
+
+The interface is **Arabic and fully RTL**, portrait only. The document itself
+may be Arabic, English or mixed.
 
 ---
 
 ## ✨ Features
 
-| | Feature | Description |
-|---|---------|-------------|
-| 📸 | **Smart Capture** | Live camera with real-time document edge detection, perspective correction, and auto-crop |
-| 🔍 | **Dual OCR Pipeline** | Online processing (Azure AI Document Intelligence) with on-device fallback (Tesseract) for offline use |
-| 🤖 | **AI Document Analysis** | Classifies document type, extracts key data (amounts, dates, names), and explains required actions — all in simple Egyptian Arabic |
-| 🔊 | **Audio Reader** | Text-to-speech reads raw OCR text aloud or narrates the full analysis screen |
-| 💾 | **Saved Papers** | Browse, search, and filter previously analyzed documents — stored locally with encrypted images |
-| ⏰ | **Smart Reminders** | Set local notifications for deadlines and due dates found in documents |
-| 🔒 | **Privacy-First** | Images never stored on any server — processed in-memory, deleted immediately. User controls all data sharing |
-| ♿ | **Accessible** | RTL-first design, large touch targets, high-contrast support, screen reader semantics, reduced-motion respect |
+| Feature | Description |
+|---------|-------------|
+| 📸 **Capture** | Live camera or gallery, then crop and rotate before sending |
+| 🤖 **Explanation** | One call reads the photo and explains it in Egyptian Arabic as short cards; anything it cannot read clearly is left out rather than guessed |
+| 🔊 **Voice** | The explanation is read aloud, at a speed the user picks |
+| 💾 **Saved papers** | Browse, search and filter past documents, stored locally |
+| ⏰ **Reminders** | Local notifications for deadlines found in a document — never scheduled without the user reviewing them |
+| 🔒 **Privacy-first** | Nothing is stored on our servers, and the app states plainly what a free-tier provider may see rather than promising otherwise |
+| ♿ **Accessible** | Large touch targets, RTL-first, high contrast, Large Text, reduced motion |
 
 ---
 
 ## 🏗️ Architecture
 
-**Feature-based Clean Architecture** with strict three-layer separation per feature:
-
-```
-presentation  →  domain  →  data
-   (UI)        (business)   (APIs, DB, storage)
-```
-
-### Project Layout
+**Feature-based Clean Architecture**, with a strict three-layer separation per
+feature and no cross-feature imports.
 
 ```
 lib/
-├── app/                    # App shell, routing (go_router), dependency injection (get_it)
-├── core/                   # 27 shared modules
-│   ├── accessibility/      #   Screen reader & motion helpers
-│   ├── analysis/           #   Analysis models & contracts
-│   ├── audio/              #   TTS abstractions
-│   ├── config/             #   Runtime feature flags
-│   ├── connectivity/       #   Network status
-│   ├── crypto/             #   AES-256-GCM image encryption
-│   ├── database/           #   Drift schema, DAOs, migrations
-│   ├── documents/          #   Shared document entities
-│   ├── env/                #   Environment & flavor config
-│   ├── error/              #   AppFailure sealed hierarchy + Result<T,F>
-│   ├── localization/       #   Arabic strings (manual, no code-gen)
-│   ├── logging/            #   Privacy-safe logger (no PII)
-│   ├── money/              #   Currency parsing & formatting
-│   ├── navigation/         #   Route constants & helpers
-│   ├── network/            #   Dio client, interceptors
-│   ├── permissions/        #   Camera / notification permission flows
-│   ├── reminders/          #   Notification scheduling
-│   ├── storage/            #   Encrypted file I/O
-│   ├── theme/              #   Colors, typography (Cairo font), spacing
-│   ├── time/               #   Africa/Cairo timezone, date formatting
-│   ├── usage/              #   Daily analysis quota tracking
-│   ├── widgets/            #   Reusable UI components
-│   └── …                   #   identity, icons, settings, utils, result
-│
-└── features/               # 10 feature modules
-    ├── analysis/           #   AI classification & explanation (45 files)
-    ├── audio_reader/       #   TTS playback (13 files)
-    ├── bootstrap/          #   Animated splash & initialization (14 files)
-    ├── capture/            #   Camera, edge detection, crop (68 files)
-    ├── home/               #   Main screen (8 files)
-    ├── ocr/                #   OCR processing pipelines (28 files)
-    ├── onboarding/         #   First-launch consent flow (9 files)
-    ├── reminders/          #   Deadline reminders (23 files)
-    ├── saved_papers/       #   Document history & details (18 files)
-    └── settings/           #   Privacy, permissions, about (4 files)
+├── app/              # DI, routing, the 4-tab shell
+├── core/             # Shared: database, network, crypto, logging, localization, time, …
+└── features/
+    ├── audio_reader/ # Text-to-speech
+    ├── bootstrap/    # Splash and launch sequence
+    ├── capture/      # Camera, gallery, crop, rotate
+    ├── explain/      # The explain-document call, waiting and failure screens
+    ├── home/         # Main screen
+    ├── onboarding/   # First-launch flow
+    ├── paper/        # The result screen
+    ├── reminders/    # Deadline notifications
+    ├── saved_papers/ # History and details
+    ├── settings/     # Permissions, privacy, about
+    └── voice/        # Reading the explanation aloud
 ```
 
-Each feature follows the same internal structure:
+Each feature:
+
 ```
 feature/
-├── data/            # Data sources, DTOs (manual fromJson/toJson), mappers, repo impls
-├── domain/          # Entities, repository interfaces, use cases
-└── presentation/    # Cubit states (sealed classes), screens, widgets
+├── data/           # Data sources, DTOs, mappers, repository impls
+├── domain/         # Entities, repository interfaces, use cases
+└── presentation/   # Cubit, screens, widgets, UI models
 ```
 
+The rules that hold it together — domain is pure Dart, cubits depend only on
+use cases, `Result<T, AppFailure>` instead of thrown exceptions — are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech stack
 
-| Category | Technology |
-|----------|-----------|
-| **Framework** | Flutter 3.11 · Dart 3.11 (Android + iOS, portrait-only) |
-| **State Management** | Cubit / Bloc (`flutter_bloc`) |
-| **Dependency Injection** | `get_it` — modular registration |
+| Layer | Technology |
+|-------|-----------|
+| **Framework** | Flutter 3.41.9 · Dart ^3.11.5 (portrait only) |
+| **State** | Cubit / Bloc (`flutter_bloc`) — no Riverpod, Provider or GetX |
+| **DI** | `get_it`, modular registration |
 | **Routing** | `go_router` with shell routes |
-| **Local Database** | Drift + SQLite (code-generated schema) |
-| **Backend** | Supabase Edge Functions (TypeScript / Deno) |
-| **Authentication** | Supabase Anonymous Auth (invisible to user) |
-| **OCR — Online** | Azure AI Document Intelligence (behind Edge Function) |
-| **OCR — Offline** | Tesseract (on-device, Arabic + English) |
-| **AI Analysis** | Groq Structured Output (behind Edge Function — never sees images) |
-| **Image Security** | AES-256-GCM encrypted local storage |
-| **Secrets** | `flutter_secure_storage` (device keychain) |
+| **Local database** | Drift + SQLite — the local source of truth |
+| **Backend** | Supabase Edge Functions (TypeScript / Deno) + Postgres for counters only |
+| **Auth** | Supabase Anonymous Auth — no sign-in screen |
+| **Reading + explanation** | `explain-document`: Gemini reads the photo, then Groq explains the text, falling back to Mistral |
+| **Voice** | An ONNX model in the app (`flutter_onnxruntime`), fed by `speech-tokens`; the device's own TTS when it cannot run |
+| **Encryption** | AES-256-GCM for optionally-saved images; `flutter_secure_storage` for keys |
 | **Notifications** | `flutter_local_notifications` |
-| **Text-to-Speech** | `flutter_tts` |
-| **Camera** | `camera` + `doclens` (edge detection) |
+| **TTS** | `flutter_tts` |
+| **Camera** | `camera` |
+
+Every upstream service runs on a **free tier**, deliberately and permanently.
+Capacity is handled by caps and graceful degradation, never by paying.
+
+No Firebase, no analytics SDK, no third-party crash reporter.
 
 ---
 
-## 🔐 Privacy & Security
+## 🔐 Privacy & security
 
-Privacy is a **non-negotiable core principle**, not a feature toggle:
+The non-negotiable part of this project. `CLAUDE.md` §7 is authoritative.
 
-- **Images never leave the device permanently** — when online processing is used, the image is sent to a secure Edge Function, read in-memory, and deleted immediately. No server stores it.
-- **The AI model never sees the image** — only extracted text is sent for classification.
-- **Local image storage is encrypted** — AES-256-GCM, stored in the app's private directory. Temporary files are wiped after processing.
-- **No analytics, no tracking, no Firebase** — zero telemetry.
-- **User consent gate** — analysis requires explicit permission; without it, no data leaves the device.
-- **No PII in logs** — OCR text, amounts, names, and dates are never logged.
-- **All API keys server-side** — only the Supabase publishable anon key exists in the app.
-- **EXIF / GPS metadata stripped** before any network transmission.
+**What we guarantee**
+
+- **Nothing is stored on our servers.** Not the image, not the text. The
+  database holds usage counters, anonymous identities and error codes — nothing
+  from a document.
+- **Nothing from a document is ever logged.** The logger accepts a closed set of
+  envelope fields and has no free-form message, so content cannot be logged even
+  by mistake.
+- **Images saved on the phone are encrypted** (AES-256-GCM, app-private
+  directory), and only saved at all if the user asks. Temporary files are wiped.
+- **Everything is sent encrypted** (HTTPS) to our own backend.
+- **No EXIF or GPS** leaves the device.
+- **Keys stay server-side.** Only Supabase's publishable key is in the app.
+
+**What we do not claim**
+
+- **Not that nobody sees the image.** When online, the photo goes to an outside
+  reader on a free tier whose terms permit keeping it for a while and having
+  staff review it. Offline, the app reads nothing at all.
+- **Not that nobody reads the text.** It goes to an analysis provider on a free
+  tier, under terms we cannot narrow.
+- **No user-facing text names a provider**, and none claims an unscoped "not
+  saved" — if something is not saved, the copy says *by whom*.
+
+Error reporting (added for launch) sends **only** a closed error code plus an
+envelope — app version, stage, a request id — to our own backend. No stack
+traces, no messages, no content; the table has no column that could hold any.
+
+Three test suites enforce the copy rules rather than trusting review; see
+CONTRIBUTING.md.
+
+---
+
+## ⚙️ Backend
+
+Supabase Edge Functions, each one `Request → Response` behind a shared endpoint
+boundary that handles preflight, method checks, the correlation id, error
+serialisation and one access-log line.
+
+| Endpoint | Method | Auth | Purpose |
+|---|---|---|---|
+| `explain-document` | POST | anon JWT | Photo in, explanation cards out, behind `explain_enabled` |
+| `speech-tokens` | POST | anon JWT | The text of the cards in, the input of the on-device voice model out |
+| `get-usage` | GET | anon JWT | Today's quota and `explain_enabled`, so the UI can say so before capture |
+| `analyze-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |
+| `ocr-document` | POST | anon JWT | Older two-call flow, kept for published 1.0.x builds |
+| `report-error` | POST | anon JWT | Allowlisted error codes only |
+| `health` | GET | none | Liveness; touches no table |
+
+- **3 successful analyses per user per Cairo day**, tunable from runtime config,
+  plus a global daily cap in front of the shared provider quotas.
+- **Kill switches** in `app_runtime_config` take effect on the next request:
+  `analysis_enabled`, `explain_enabled`, `online_ocr_enabled`,
+  `minimum_app_version`, `daily_limit`, `global_daily_call_cap`.
+- **RLS is forced with no policies** on every table; only the service role, from
+  inside a function, can reach them.
+- **Retention runs nightly** (`pg_cron`): attempts 90 days, idle anonymous users
+  12 months, error reports 90 days.
+
+Details in [docs/API_CONTRACT.md](docs/API_CONTRACT.md) and
+[supabase/README.md](supabase/README.md). Day-to-day operation — switches,
+quotas, incidents — is [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ---
 
 ## 🧪 Testing
 
-| Metric | Value |
-|--------|-------|
-| Test files | **210** |
-| Source files | **443** Dart files |
-| Source LOC | **~55,600** lines |
-| Test LOC | **~34,900** lines |
-| Test:Source ratio | **~0.63** |
-
-Coverage spans: domain logic, data layer (DTOs, mappers, extractors), Cubit state transitions, widget rendering, and edge cases (empty/error/loading/partial states).
+**2,263 Dart tests** across 231 files, and **812 Deno tests** across 47.
 
 ```bash
-# Run all tests
-flutter test
-
-# Static analysis (strict — see analysis_options.yaml)
-flutter analyze
-
-# Format check
 dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+deno test --allow-env --allow-net --allow-read supabase/tests
 ```
 
----
-
-## ⚙️ Backend — Edge Functions
-
-Four Supabase Edge Functions (TypeScript / Deno) handle all server-side processing:
-
-| Function | Purpose |
-|----------|---------|
-| `ocr-document` | Receives an image, extracts text via Azure AI Document Intelligence, returns text. Image deleted from memory immediately. |
-| `analyze-document` | Receives OCR text, classifies via Groq structured output, returns analysis in Egyptian Arabic. |
-| `get-usage` | Returns the user's daily analysis count (3/day free, `Africa/Cairo` timezone). |
-| `health` | Liveness check for monitoring. |
-
-See [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) for the full request/response schemas.
+All four run in CI on every pull request. The backend's integration tests skip
+themselves without a running stack, so a bare `deno test` stays green and
+deterministic; bring up `supabase start` to run them for real.
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Getting started
 
 ### Prerequisites
 
-- **Flutter SDK** ≥ 3.11 (stable channel)
-- **Android SDK** (API 21+) / **Xcode** (iOS 12+)
-- **Supabase project** with edge functions deployed (`supabase/functions/`)
+- Flutter SDK **3.41.9** (the version CI pins)
+- Android SDK; Xcode and a Mac for iOS, which is not yet built
+- Docker and the Supabase CLI for the local backend
+- Deno for the backend tests
+
+### Run
+
+```bash
+flutter pub get
+flutter run --flavor dev -t lib/main_dev.dart
+```
+
+The dev flavor's Supabase URL and key are compiled in and point at the local
+stack. To run on a physical device, point it at your machine over the LAN:
+
+```bash
+flutter run --flavor dev -t lib/main_dev.dart \
+  --dart-define-from-file=config/dev.usb.json
+```
+
+Backend, locally:
+
+```bash
+supabase start
+supabase functions serve --env-file supabase/.env
+```
+
+### Build a release
+
+```powershell
+./tool/build_release.ps1 -Artifact apk    # or -Artifact aab for Play
+```
+
+Use the script rather than typing the command: a release build is a list of
+flags that are **silent when forgotten**. A prod release **fails** without a
+usable release key instead of quietly signing with the debug one. See
+[docs/BUILD.md](docs/BUILD.md).
 
 ### Configuration
 
-1. **Supabase config** — copy and fill in your project credentials:
-   ```bash
-   cp config/prod.json.example config/prod.json
-   ```
-
-2. **Android signing** (release builds only):
-   ```bash
-   cp android/key.properties.example android/key.properties
-   # Edit with your keystore path and credentials
-   ```
-
-3. **Edge Function secrets** — set in your Supabase dashboard:
-   - `AZURE_DI_ENDPOINT` / `AZURE_DI_KEY`
-   - `GROQ_API_KEY`
-   - See `supabase/.env.example` for the full list.
-
-### Build & Run
-
 ```bash
-# Development (connects to local/dev Supabase)
-flutter run --flavor dev -t lib/main_dev.dart
-
-# Production APK
-flutter build apk --flavor prod --release \
-  --dart-define-from-file=config/prod.json \
-  -t lib/main_prod.dart
-
-# Production App Bundle (Google Play)
-flutter build appbundle --flavor prod --release \
-  --dart-define-from-file=config/prod.json \
-  -t lib/main_prod.dart
+cp config/prod.json.example config/prod.json      # Supabase URL + publishable key
+cp android/key.properties.example android/key.properties
+cp supabase/.env.example supabase/.env            # provider keys, local only
 ```
+
+`config/prod.json` carries no secret — the publishable key is the one key the
+client is allowed to hold. Provider keys live in Supabase Secrets and
+`supabase/.env`, which is git-ignored and must stay that way.
 
 ---
 
 ## 📚 Documentation
 
-Comprehensive feature specs and implementation plans live in [`docs/features/`](docs/features/):
-
-| Doc | Description |
-|-----|-------------|
-| [F00 — Foundation](docs/features/F00-foundation.md) | Project setup, architecture decisions |
-| [F01 — Bootstrap & Identity](docs/features/F01-bootstrap-identity.md) | Splash screen, anonymous auth |
-| [F02 — Onboarding & Home](docs/features/F02-onboarding-home.md) | First-launch flow, main screen |
-| [F03 — Capture & Review](docs/features/F03-capture-review.md) | Camera, image review |
-| [F04 — Local OCR](docs/features/F04-local-ocr.md) | Tesseract on-device processing |
-| [F05 — Analysis Contract](docs/features/F05-analysis-contract.md) | AI analysis data model |
-| [F06 — Backend (Groq)](docs/features/F06-backend-groq.md) | Edge Function integration |
-| [F07 — Analysis Result](docs/features/F07-analysis-result.md) | Result screen UI |
-| [F08 — Saved Papers](docs/features/F08-saved-papers.md) | Document history |
-| [F09 — Reminders](docs/features/F09-reminders.md) | Notification scheduling |
-| [F10 — Audio Reader](docs/features/F10-audio-reader.md) | Text-to-speech |
-| [F11 — Settings & Privacy](docs/features/F11-settings-privacy.md) | User preferences, consent |
-| [F13 — OCR Migration](docs/features/F13-ocr-provider-migration.md) | Azure AI online pipeline |
-| [F15 — Document Crop](docs/features/F15-document-crop.md) | Perspective correction |
-| [F16 — Live Edge Detection](docs/features/F16-live-edge-detection.md) | Real-time camera overlay |
-| [API Contract](docs/API_CONTRACT.md) | Full Edge Function schemas |
-
----
-
-## 📊 Project Stats
-
-| | |
+| Document | What it covers |
 |---|---|
-| **Dart source files** | 443 |
-| **Lines of Dart code** | ~55,600 |
-| **Test files** | 210 |
-| **Lines of test code** | ~34,900 |
-| **Edge Function code** | ~6,800 lines (TypeScript) |
-| **Feature modules** | 10 |
-| **Core modules** | 27 |
-| **Total commits** | 195 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Architecture rules, quality gate, privacy rules |
+| [docs/BUILD.md](docs/BUILD.md) | Release builds, signing, obfuscation, symbols, Gradle memory |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Kill switches, quotas, the inactivity pause, incident runbooks |
+| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Request/response shapes and the error-code vocabulary |
+| [supabase/README.md](supabase/README.md) | Backend internals, tables, quota mechanics |
+| [docs/features/](docs/features/) | 30 feature plans, each with its task table and decision record |
 
 ---
 
 ## 📄 License
 
-All rights reserved © 2026 Yusef Abdulkarim
+All rights reserved. See [LICENSE](LICENSE).
+
+Third-party parts keep their own licences: the espeak-ng fork and its data in [supabase/functions/_shared/speech/assets](supabase/functions/_shared/speech/assets/NOTICE.md) (GPL-3.0-or-later, server only), the English front end data in its `dizione` folder (Apache-2.0), and the voice model in [assets/voice_model](assets/voice_model/NOTICE.md) (Apache-2.0).
 
 ---
 
-<p align="center">Built with ❤️ in Cairo, Egypt</p>
+<p align="center">Built in Cairo, Egypt.</p>

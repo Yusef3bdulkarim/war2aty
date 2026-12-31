@@ -5,7 +5,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 import {
-  checkDailyLimit,
   type DailyUsage,
   evaluateDailyLimit,
   NO_USAGE,
@@ -132,37 +131,4 @@ Deno.test("the reset offset follows DST, not a fixed +02:00", () => {
   );
 
   assertEquals(winter.resetsAt, "2026-01-16T00:00:00+02:00");
-});
-
-// ── reading the counters ──────────────────────────────────────────────────
-
-Deno.test("checkDailyLimit reads the counters for the current Cairo day", async () => {
-  let requestedDay: string | undefined;
-  const reader: UsageReader = (_userId, day) => {
-    requestedDay = day;
-    return Promise.resolve(usage(2));
-  };
-
-  const decision = await checkDailyLimit(
-    reader,
-    "bd8aefbb-59bf-4fbc-9d56-47ec6105a22c",
-    DEFAULT_LIMIT,
-    new Date("2026-07-26T22:30:00Z"),
-  );
-
-  // Must ask for the Cairo day, not the UTC one.
-  assertEquals(requestedDay, "2026-07-27");
-  assertEquals(decision.remainingToday, 1);
-});
-
-Deno.test("checkDailyLimit passes the user id through untouched", async () => {
-  let seenUserId: string | undefined;
-  const reader: UsageReader = (userId) => {
-    seenUserId = userId;
-    return Promise.resolve(NO_USAGE);
-  };
-
-  await checkDailyLimit(reader, "user-123", DEFAULT_LIMIT, NOON_SUMMER);
-
-  assertEquals(seenUserId, "user-123");
 });
