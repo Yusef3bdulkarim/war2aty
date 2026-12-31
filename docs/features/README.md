@@ -61,8 +61,9 @@ The master specification is [`../.claude/doc/war2aty_product_engineering_master_
 | F50 | Two spoken lines removed, no tashkeel on screens | [F50-quiet-guidance.md](F50-quiet-guidance.md) | `feature/quiet-guidance` | post-F48 | 3 |
 | F51 | A Telegram message to the owner when the day runs out | [F51-owner-alerts.md](F51-owner-alerts.md) | `feature/owner-alert` | post-F50 | 3 |
 | F52 | The update page | [F52-update-page.md](F52-update-page.md) | `feature/update-page` | post-F49 | 4 |
+| F44 | Release 1.1.0 | [F44-release-1.1.0.md](F44-release-1.1.0.md) | `release/1.1.0` | all of F35 to F52 | 25 |
 
-**Total: 619 tasks across 46 features.**
+**Total: 644 tasks across 47 features.**
 
 F34 holds the pivot's decisions; its own T01–T39 are superseded by features
 F35–F44, listed in F34 § "Amendments (2026-11-08)". F39 and F40 are built
@@ -70,8 +71,7 @@ together and share one task file. F38's task file exists but has no row here
 yet, so its tasks are not in the total. The total is the sum of the Tasks
 column; the stated figure had drifted 39 short since F35-T03, which subtracted
 F34's 39 tasks that had never been counted. Each later feature gets a task file
-when its turn comes, so the total above does not count the features still
-to be planned (F44).
+when its turn comes.
 F36 and F37 were planned to run in parallel, since neither touches the UI and
 they share no code; in the event F36 landed first, and `feature/voice-spine` is
 cut from `develop` after PR #41, so F37's tree carries both.

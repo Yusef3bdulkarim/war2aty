@@ -75,26 +75,15 @@ final class EnStrings implements AppStrings {
   String get privacyTitle => 'Your privacy matters';
 
   @override
-  String get privacyPointExtractText =>
-      "When you're online, we send the photo of your paper to an outside "
-      "service that reads the text from it. We don't keep the photo, but "
-      'that service may keep it for a while, and its staff may review it to '
-      'improve their service. Without internet, the photo is read only on '
-      'your phone.';
+  String get privacyPointSentOut =>
+      'To explain your paper, we send its photo and its text to outside '
+      "services. We don't keep them, but those services may keep them for a "
+      'while, and their staff may review them.';
 
   @override
-  String get privacyPointTextOnly =>
-      'We send your paper\'s text encrypted to outside services so we can '
-      'understand it, and we do not keep the text. '
-      'Staff at those services may review it to improve their service.';
-
-  @override
-  String get privacyPointImageOptIn =>
-      'The photo is saved on your phone only if you agree to it.';
-
-  @override
-  String get privacyPointDeleteAnytime =>
-      'You can delete your data at any time.';
+  String get privacyPointKeptOnPhone =>
+      'The explanation and the photo are saved on your phone, and you can '
+      'delete them at any time.';
 
   @override
   String get homeTitle => 'War2aty';

@@ -52,6 +52,22 @@ void main() {
       );
     });
 
+    testWidgets('the month strip is as wide as its badge', (tester) async {
+      await _pumpCard(tester);
+
+      final strip = find
+          .ancestor(of: find.text('نوفمبر'), matching: find.byType(ColoredBox))
+          .first;
+      final badge = find
+          .ancestor(of: strip, matching: find.byType(Column))
+          .first;
+      final badgeFrame = find
+          .ancestor(of: badge, matching: find.byType(Container))
+          .first;
+
+      expect(tester.getSize(strip).width, tester.getSize(badgeFrame).width - 2);
+    });
+
     testWidgets('shows the time when the paper gives one', (tester) async {
       await _pumpCard(tester);
 

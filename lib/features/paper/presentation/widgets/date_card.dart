@@ -133,6 +133,7 @@ class _DateBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(_badgeRadius),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ColoredBox(
             color: accent,

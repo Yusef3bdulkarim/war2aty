@@ -108,6 +108,7 @@ export const REPORTABLE_STAGES = [
   "ocr",
   "analyze",
   "save",
+  "explain",
 ] as const;
 
 /** Outcome of the attempt the report belongs to (`LogResultStatus`). */

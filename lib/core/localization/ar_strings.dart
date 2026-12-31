@@ -72,24 +72,13 @@ final class ArStrings implements AppStrings {
   String get privacyTitle => 'خصوصيتك مهمة';
 
   @override
-  String get privacyPointExtractText =>
-      'لما تكون متصل بالإنترنت، بنبعت صورة الورقة لخدمة خارجية تقرا النص منها. '
-      'إحنا مابنحفظش الصورة، لكن الخدمة دي ممكن تحتفظ بيها فترة، وممكن '
-      'يراجعها موظفين عندها لتحسين خدمتها. من غير إنترنت، الصورة بتتقري على '
-      'موبايلك بس.';
+  String get privacyPointSentOut =>
+      'علشان نشرح ورقتك، بنبعت صورتها ونصها لخدمات خارجية. إحنا مابنحفظهمش '
+      'عندنا، بس الخدمات دي ممكن تحتفظ بيهم فترة ويراجعهم موظفين عندها.';
 
   @override
-  String get privacyPointTextOnly =>
-      'بنبعت نص ورقتك مشفر لخدمات خارجية علشان نفهمه، '
-      'ومانحفظش النص عندنا. بس ممكن يراجعه موظفين في الخدمات دي '
-      'لتحسين خدماتها.';
-
-  @override
-  String get privacyPointImageOptIn =>
-      'الصورة مش هتتحفظ على موبايلك إلا بعد موافقتك.';
-
-  @override
-  String get privacyPointDeleteAnytime => 'تقدر تحذف بياناتك في أي وقت.';
+  String get privacyPointKeptOnPhone =>
+      'الشرح والصورة بيتحفظوا على موبايلك، وتقدر تمسحهم في أي وقت.';
 
   @override
   String get homeTitle => 'ورقتي';

@@ -268,7 +268,8 @@ export function buildAnalysisResponse(input: {
   const title = trimmed(analysis.document_type.title);
   const short = trimmed(analysis.summary.short);
   const detailed = trimmed(analysis.summary.detailed);
-  if (title.length === 0 || short.length === 0 || detailed.length === 0) {
+  const isBlank = title.length === 0 || short.length === 0 || detailed.length === 0;
+  if (isBlank && analysis.status !== "unsupported") {
     throw ApiError.analysisFailed();
   }
 

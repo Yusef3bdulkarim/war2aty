@@ -104,25 +104,15 @@ void main() {
         expect(copy, contains('تحتفظ بيها فترة'), reason: key);
         expect(copy, contains('يراجعها موظفين'), reason: key);
         expect(copy, contains('إحنا مابنحفظش الصورة'), reason: key);
-        expect(copy, contains('على موبايلك بس'), reason: key);
+        expect(copy, isNot(contains('من غير إنترنت')), reason: key);
       }
     });
 
-    test('the wording stays in step with the onboarding copy', () {
-      // One source of truth for the promise: if `privacyPointExtractText` is
-      // ever reworded, these clauses have to move with it.
+    test('the wording stays in step with the privacy page of the app', () {
       const ar = ArStrings();
-      for (final clause in const [
-        'بنبعت صورة الورقة',
-        'يراجعها موظفين',
-        'على موبايلك بس',
-      ]) {
-        expect(
-          ar.privacyPointExtractText,
-          contains(clause),
-          reason: 'the plist mirrors a clause the app no longer uses',
-        );
-      }
+      expect(ar.privacyPointSentOut, contains('بنبعت صورتها'));
+      expect(ar.privacyPointSentOut, contains('ممكن تحتفظ'));
+      expect(ar.privacyPointSentOut, contains('موظفين عندها'));
     });
 
     test('no prompt names a provider', () {

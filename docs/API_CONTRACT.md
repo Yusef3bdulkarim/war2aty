@@ -901,8 +901,8 @@ token**, never from a parameter — a caller cannot read another install's quota
   "analysis_enabled": true,                      // the backend kill switch
   "online_ocr_enabled": false,                   // online reading live? (F20-T14)
   "explain_enabled":    false,                   // explain-document live? (F36-T05)
-  "explain_daily_limit":     5,                  // the limit of explain-document (F41-T16)
-  "explain_remaining_today": 4,                  // the same day, against that limit
+  "explain_daily_limit":     4,                  // the limit of explain-document (F41-T16)
+  "explain_remaining_today": 3,                  // the same day, against that limit
   "minimum_app_version":     "1.0.0"             // the oldest version still served (F52)
 }
 ```

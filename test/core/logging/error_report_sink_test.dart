@@ -119,7 +119,7 @@ void main() {
   group('ErrorReportSink', () {
     test('sends a failure record', () async {
       final remote = _FakeRemote();
-      final sink = ErrorReportSink(remote);
+      final sink = ErrorReportSink(remote, appVersion: '1.1.0');
 
       StructuredAppLogger(
         sink,
@@ -129,9 +129,20 @@ void main() {
       expect(remote.sent.single.stage, 'ocr');
     });
 
+    test('says which version of the app the report came from', () {
+      final remote = _FakeRemote();
+
+      ErrorReportSink(
+        remote,
+        appVersion: '1.1.0',
+      ).write(const {'errorCode': 'OCR'});
+
+      expect(remote.sent.single.toJson()['app_version'], '1.1.0');
+    });
+
     test('sends nothing for a record with no error code', () {
       final remote = _FakeRemote();
-      final sink = ErrorReportSink(remote);
+      final sink = ErrorReportSink(remote, appVersion: '1.1.0');
 
       StructuredAppLogger(sink).event(
         const LogEvent(stage: LogStage.ocr, durationMs: 10, httpStatus: 200),
@@ -147,14 +158,17 @@ void main() {
       // this test would hang rather than fail.
       final remote = _FakeRemote();
 
-      ErrorReportSink(remote).write(const {'errorCode': 'OCR'});
+      ErrorReportSink(
+        remote,
+        appVersion: '1.1.0',
+      ).write(const {'errorCode': 'OCR'});
 
       expect(remote.pending, hasLength(1));
     });
 
     test('swallows a transport failure', () async {
       final remote = _FakeRemote(failure: StateError('network down'));
-      final sink = ErrorReportSink(remote);
+      final sink = ErrorReportSink(remote, appVersion: '1.1.0');
 
       expect(() => sink.write(const {'errorCode': 'OCR'}), returnsNormally);
       // An unhandled async error here would fail the test through the zone.
@@ -162,7 +176,10 @@ void main() {
     });
 
     test('swallows a transport that throws synchronously', () {
-      final sink = ErrorReportSink(_FakeRemote(throwsSynchronously: true));
+      final sink = ErrorReportSink(
+        _FakeRemote(throwsSynchronously: true),
+        appVersion: '1.1.0',
+      );
 
       expect(() => sink.write(const {'errorCode': 'OCR'}), returnsNormally);
     });
@@ -171,7 +188,7 @@ void main() {
       // The recursion guard. Reporting a failure can itself fail, and that
       // failure would be logged — which would report it.
       final remote = _FakeRemote();
-      final sink = ErrorReportSink(remote);
+      final sink = ErrorReportSink(remote, appVersion: '1.1.0');
 
       sink.write(const {'errorCode': 'OCR'});
       sink.write(const {'errorCode': 'NO_INTERNET'});
@@ -190,7 +207,7 @@ void main() {
       // If the flag were left set, the sink would go silent for the rest of
       // the session after one odd transport error.
       final remote = _FakeRemote(throwsSynchronously: true);
-      final sink = ErrorReportSink(remote);
+      final sink = ErrorReportSink(remote, appVersion: '1.1.0');
 
       sink.write(const {'errorCode': 'OCR'});
       sink.write(const {'errorCode': 'TTS'});
@@ -200,7 +217,11 @@ void main() {
 
     test('stops at the per-session ceiling', () async {
       final remote = _FakeRemote();
-      final sink = ErrorReportSink(remote, maxReportsPerSession: 3);
+      final sink = ErrorReportSink(
+        remote,
+        appVersion: '1.1.0',
+        maxReportsPerSession: 3,
+      );
 
       for (var i = 0; i < 10; i++) {
         sink.write(const {'errorCode': 'OCR'});

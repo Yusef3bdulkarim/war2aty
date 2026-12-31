@@ -88,6 +88,25 @@ void main() {
       expect(_fillOf(tester, 'caution'), 0.0);
     });
 
+    testWidgets('a segment keeps its whole track before it is read', (
+      tester,
+    ) async {
+      await _pumpSegments(
+        tester,
+        cardIds: const ['explain', 'todo', 'date'],
+        activeId: 'todo',
+        fillFraction: 0.5,
+      );
+
+      double trackWidth(String id) => tester
+          .getSize(find.byKey(ValueKey('paper-status-segment-$id')))
+          .width;
+
+      expect(trackWidth('explain'), greaterThan(0));
+      expect(trackWidth('todo'), trackWidth('explain'));
+      expect(trackWidth('date'), trackWidth('explain'));
+    });
+
     testWidgets('fills with the voice within the spoken segment', (
       tester,
     ) async {

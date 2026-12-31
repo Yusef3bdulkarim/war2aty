@@ -24,12 +24,7 @@ Future<void> bootstrap(AppEnvironment env) async {
   _precacheSplashMark();
   final audioIsFresh = dropBundledAudioCopiedByAnOlderInstall();
 
-  final resolved = AppEnvironment(
-    flavor: env.flavor,
-    supabaseUrl: env.supabaseUrl,
-    supabaseAnonKey: env.supabaseAnonKey,
-    appVersion: await _readAppVersion(env),
-  );
+  final resolved = env.withAppVersion(await _readAppVersion(env));
 
   // An unconfigured build (prod without its dart-defines) still launches: DI
   // falls back to the datasource that refuses every analysis, so the user gets

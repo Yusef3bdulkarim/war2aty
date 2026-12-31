@@ -12,7 +12,7 @@ const double _shieldBox = 64;
 const double _bulletCircle = 26;
 const double _bulletGap = 13;
 
-/// What the app does with the user's paper, in four plain promises: the
+/// What the app does with the user's paper, in two plain points: the
 /// app's privacy contract in the user's own words.
 ///
 /// Rendered by the settings screen's «سياسة الخصوصية» row (F11-T12), read
@@ -27,12 +27,7 @@ class PrivacyPolicyContent extends StatelessWidget {
     final s = context.strings;
     final colors = AppColors.of(context);
 
-    final points = [
-      s.privacyPointExtractText,
-      s.privacyPointTextOnly,
-      s.privacyPointImageOptIn,
-      s.privacyPointDeleteAnytime,
-    ];
+    final points = [s.privacyPointSentOut, s.privacyPointKeptOnPhone];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

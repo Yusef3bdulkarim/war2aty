@@ -29,10 +29,8 @@ final Map<String, String Function(AppStrings)> _accessors = {
   'actionBack': (s) => s.actionBack,
   'stateLoading': (s) => s.stateLoading,
   'privacyTitle': (s) => s.privacyTitle,
-  'privacyPointExtractText': (s) => s.privacyPointExtractText,
-  'privacyPointTextOnly': (s) => s.privacyPointTextOnly,
-  'privacyPointImageOptIn': (s) => s.privacyPointImageOptIn,
-  'privacyPointDeleteAnytime': (s) => s.privacyPointDeleteAnytime,
+  'privacyPointSentOut': (s) => s.privacyPointSentOut,
+  'privacyPointKeptOnPhone': (s) => s.privacyPointKeptOnPhone,
   'homeTitle': (s) => s.homeTitle,
   'homeScanSubtitle': (s) => s.homeScanSubtitle,
   'homeScanTitle': (s) => s.homeScanTitle,
@@ -430,112 +428,47 @@ void main() {
   });
 
   // ── the privacy contract (F18-T02) ──────────────────────────────────────
-  //
-  // The app runs its analysis on a provider free tier whose terms let the
-  // provider read and human-review the API input, and the API input is the
-  // OCR TEXT — the account number, the amount, the name, the court date. So
-  // no user-facing string may claim that nobody sees the TEXT.
-  //
-  // F20-T24 extends the same honesty to the IMAGE. When the user is online,
-  // the photo itself goes to an outside reader on a free tier that may keep
-  // it for a while and let its staff review it; offline, it is read only on
-  // the phone. So no user-facing string may claim that nobody sees the IMAGE
-  // either, and an unscoped "not saved" is false too — only "we don't save
-  // it" and "not saved ON YOUR PHONE without consent" are promises the app
-  // can keep.
-  group('privacy copy tells the truth about the text', () {
-    test('Arabic does not claim the text is unseen', () {
-      // «محدش بيشوفه» is the masculine form — النص.
-      expect(
-        ar.privacyPointTextOnly,
-        isNot(contains('محدش بيشوفه ')),
-        reason: 'free-tier terms permit the provider to read the text',
-      );
-      expect(
-        ar.privacyPointTextOnly,
-        isNot(contains('محدش بيقرا')),
-        reason: 'the app cannot promise the text goes unread',
-      );
-    });
-
-    test('English does not claim the text is unseen', () {
-      final lower = en.privacyPointTextOnly.toLowerCase();
-
-      expect(
-        lower,
-        isNot(contains('no person ever sees')),
-        reason: 'the retired claim — false for the text on a free tier',
-      );
-      expect(
-        lower,
-        isNot(contains('nobody sees the text')),
-        reason: 'the app cannot promise the text goes unseen',
-      );
-    });
-
-    test('no copy claims the image goes unseen (F20-T24)', () {
-      // The retired promise, in both languages and in any string: the online
-      // reader's free tier may keep the photo and let its staff review it.
+  group('privacy copy tells the truth about the paper', () {
+    test('no copy claims the photo or the text goes unseen', () {
+      const falseClaims = [
+        'محدش بيشوف',
+        'محدش بيقرا',
+        'nobody sees',
+        'nobody reads',
+        'no person ever sees',
+      ];
       for (final MapEntry(key: name, value: get) in _accessors.entries) {
-        expect(
-          get(ar),
-          isNot(contains('محدش بيشوفها')),
-          reason: '$name: the online reader may review the photo',
-        );
-        expect(
-          get(en).toLowerCase(),
-          isNot(contains('nobody sees it')),
-          reason: '$name: the online reader may review the photo',
-        );
+        for (final claim in falseClaims) {
+          expect(get(ar), isNot(contains(claim)), reason: name);
+          expect(get(en).toLowerCase(), isNot(contains(claim)), reason: name);
+        }
       }
     });
 
-    test('the image copy says what really happens to the photo', () {
-      // Online: sent out, may be kept for a while and reviewed by staff.
-      // Offline: read only on the phone. Both halves must be stated.
-      expect(ar.privacyPointExtractText, contains('بنبعت صورة الورقة'));
-      expect(ar.privacyPointExtractText, contains('ممكن تحتفظ بيها فترة'));
-      expect(ar.privacyPointExtractText, contains('يراجعها موظفين'));
-      expect(ar.privacyPointExtractText, contains('على موبايلك بس'));
+    test('it says the photo and the text go out and may be kept and read', () {
+      expect(ar.privacyPointSentOut, contains('بنبعت صورتها ونصها'));
+      expect(ar.privacyPointSentOut, contains('ممكن تحتفظ بيهم فترة'));
+      expect(ar.privacyPointSentOut, contains('يراجعهم موظفين'));
 
-      final enCopy = en.privacyPointExtractText.toLowerCase();
-      expect(enCopy, contains('we send the photo'));
-      expect(enCopy, contains('may keep it for a while'));
-      expect(enCopy, contains('staff may review it'));
-      expect(enCopy, contains('read only on your phone'));
-    });
-
-    test('what the app does promise about the image is still stated', () {
-      // We don't keep it; and it is only saved on the phone with consent.
-      expect(ar.privacyPointExtractText, contains('مابنحفظش الصورة'));
       expect(
-        en.privacyPointExtractText.toLowerCase(),
-        contains("we don't keep the photo"),
+        en.privacyPointSentOut,
+        contains('we send its photo and its text'),
       );
-      expect(ar.privacyPointImageOptIn, contains('على موبايلك'));
-      expect(en.privacyPointImageOptIn, contains('on your phone'));
+      expect(en.privacyPointSentOut, contains('may keep them for a while'));
+      expect(en.privacyPointSentOut, contains('staff may review them'));
     });
 
-    test('what the app does promise about the text is still stated', () {
-      // Honest without being frightening: not kept, not logged, sent
-      // encrypted. Anything weaker and the copy says nothing at all.
-      expect(ar.privacyPointTextOnly, contains('مانحفظش النص'));
-      expect(en.privacyPointTextOnly, contains('do not keep the text'));
+    test('it says we keep neither, and what stays on the phone', () {
+      expect(ar.privacyPointSentOut, contains('إحنا مابنحفظهمش عندنا'));
+      expect(en.privacyPointSentOut, contains("We don't keep them"));
+      expect(ar.privacyPointKeptOnPhone, contains('على موبايلك'));
+      expect(en.privacyPointKeptOnPhone, contains('on your phone'));
     });
 
-    test('the text copy does not say an outside service reads it aloud', () {
-      expect(ar.privacyPointTextOnly, isNot(contains('بصوت عالي')));
-      expect(en.privacyPointTextOnly.toLowerCase(), isNot(contains('aloud')));
-    });
-
-    test('the text copy does not hide that people may review it (F37)', () {
-      // Same honesty the image copy already owes (F20-T24): silence here would
-      // be the old «محدش بيقرا» claim by omission.
-      expect(ar.privacyPointTextOnly, contains('يراجعه موظفين'));
-      expect(
-        en.privacyPointTextOnly.toLowerCase(),
-        contains('staff at those services may review it'),
-      );
+    test('no copy still says a paper is read without internet', () {
+      for (final MapEntry(key: name, value: get) in _accessors.entries) {
+        expect(get(ar), isNot(contains('بتتقري على موبايلك')), reason: name);
+      }
     });
 
     test('no user-facing privacy copy names a provider', () {

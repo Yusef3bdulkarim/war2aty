@@ -279,6 +279,7 @@ LogSink _buildLogSink(AppEnvironment env) {
         },
       ),
     ),
+    appVersion: env.appVersion,
   );
 }
 

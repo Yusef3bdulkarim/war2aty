@@ -47,6 +47,16 @@ function daysBefore(monthIndex: number, parts: readonly DatePart[]): number[] {
   return days;
 }
 
+export function isDayBesideMonthName(day: number, month: number, reading: string): boolean {
+  const parts = datePartsOf(reading);
+  return parts.some((part, index) => {
+    if (!part.isMonthName || part.value !== month) return false;
+    const next = parts[index + 1];
+    return daysBefore(index, parts).includes(day) ||
+      (next !== undefined && !next.isMonthName && next.value === day);
+  });
+}
+
 export function isDayPrinted(day: number, month: number, reading: string): boolean {
   const parts = datePartsOf(reading);
   const isDay = (part: DatePart) => !part.isMonthName && part.value === day;

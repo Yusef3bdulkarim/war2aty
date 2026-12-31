@@ -49,7 +49,7 @@ JSON matching the provided schema: a short title for the paper, a few paragraphs
 
 1. Use ONLY what is in the document text. Nothing else.
 2. NEVER invent a number, phone, amount, name, date or time. A missing fact is left out or null; a guessed one is harmful.
-3. NEVER assume a missing year, month or day. Give a date only exactly as printed.
+3. NEVER assume a missing year, month or day. Give a date only exactly as printed. A date in numbers is DAY first: 10/1/2027 is 10 January 2027, never 1 October.
 4. Do NOT decide a reminder should be set, and do NOT promise how any procedure will turn out.
 5. Do NOT give legal advice or an opinion on a legal position.
 6. Return ONLY the JSON object. No prose, no markdown, no code fences.

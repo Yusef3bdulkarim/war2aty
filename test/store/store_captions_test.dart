@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'store_captions.dart';
@@ -5,22 +7,36 @@ import 'store_captions.dart';
 /// F27-T21 · The Play Store taglines are user-facing copy, and are held to the
 /// same rules as the app's own.
 void main() {
-  String all(StoreCaption c) => '${c.headline} ${c.subline}';
+  String all(StoreCaption c) => c.headline;
 
-  test("there are eight, in the listing's order", () {
-    // Play takes at most eight phone screenshots. The sequence follows the
-    // owner's device screenshots (2026-10-10); a reorder is a change to ask
-    // about, not to slip in.
-    expect(kStoreCaptions.map((c) => c.file), [
-      '1-home',
-      '2-reading',
-      '3-result',
-      '4-reminder',
-      '5-reminders',
-      '6-listen',
-      '7-papers',
-      '8-privacy',
-    ]);
+  for (final listing in kStoreListings) {
+    test('the $listing folder holds exactly the captioned pictures', () {
+      final onDisk = Directory('store/screenshots/$listing')
+          .listSync()
+          .whereType<File>()
+          .map((file) => file.uri.pathSegments.last)
+          .toSet();
+
+      expect(onDisk, {for (final c in kStoreCaptions) '${c.file}.png'});
+      expect(kStoreCaptions.length, lessThanOrEqualTo(8));
+    });
+  }
+
+  test('the pictures are drawn with these words, in this order', () {
+    final page = File(
+      'docs/design/F44-store/tools/full.html',
+    ).readAsStringSync();
+    final words = RegExp(r'const say=\[(.*?)\];').firstMatch(page)!.group(1)!;
+    final drawn = RegExp("'(.*?)'")
+        .allMatches(words)
+        .map(
+          (match) => match
+              .group(1)!
+              .replaceAll('<br>', ' ')
+              .replaceAll(RegExp('<[^>]*>'), ''),
+        );
+
+    expect(drawn, kStoreCaptions.map((c) => c.headline));
   });
 
   test('no tagline claims the photo or the text goes unseen (§7)', () {
@@ -71,10 +87,13 @@ void main() {
     }
   });
 
-  test('every tagline has a headline and a line under it', () {
+  test('no caption carries tashkeel', () {
     for (final caption in kStoreCaptions) {
-      expect(caption.headline.trim(), isNotEmpty, reason: caption.file);
-      expect(caption.subline.trim(), isNotEmpty, reason: caption.file);
+      expect(
+        caption.headline,
+        isNot(matches(RegExp('[\\u064B-\\u0652]'))),
+        reason: caption.file,
+      );
     }
   });
 }

@@ -3,14 +3,22 @@ import { CAIRO_TIME_ZONE, type CairoDay, cairoDayOf } from "../time/cairo-day.ts
 
 const NEARLY_USED_UP_SHARE = 0.8;
 
-export type OwnerAlertKind = "nearly_used_up" | "used_up";
+export type OwnerAlertKind =
+  | "nearly_used_up"
+  | "used_up"
+  | "daily_report"
+  | "service_closed"
+  | `papers_failing_${string}`;
 
 export type UsedUpCause = "our_cap" | "models";
 
-export interface OwnerAlertStore {
-  readonly papersExplainedOn: (day: CairoDay) => Promise<number | null>;
+export interface AlertClaims {
   readonly claim: (day: CairoDay, kind: OwnerAlertKind) => Promise<boolean>;
   readonly release: (day: CairoDay, kind: OwnerAlertKind) => Promise<void>;
+}
+
+export interface OwnerAlertStore extends AlertClaims {
+  readonly papersExplainedOn: (day: CairoDay) => Promise<number | null>;
 }
 
 export type SendToOwner = (text: string) => Promise<void>;
@@ -33,7 +41,7 @@ export const SILENT_OWNER_ALERTS: OwnerAlerts = {
   serviceUsedUp: () => {},
 };
 
-const CAIRO_CLOCK = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+export const CAIRO_CLOCK = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
   timeZone: CAIRO_TIME_ZONE,
   hour: "numeric",
   minute: "2-digit",
@@ -58,19 +66,31 @@ function usedUpText(
     `السبب: ${why}`;
 }
 
+export interface AlertDelivery {
+  readonly claims: AlertClaims;
+  readonly send: SendToOwner;
+  readonly log: typeof logEvent;
+}
+
+export async function sendOnceADay(
+  { claims, send, log }: AlertDelivery,
+  day: CairoDay,
+  kind: OwnerAlertKind,
+  text: string,
+): Promise<void> {
+  if (!await claims.claim(day, kind)) return;
+  try {
+    await send(text);
+  } catch (thrown) {
+    await claims.release(day, kind);
+    throw thrown;
+  }
+  log("owner_alert.sent", { kind });
+}
+
 export function createOwnerAlerts(options: OwnerAlertsOptions): OwnerAlerts {
   const { store, send, now, runInBackground, log = logEvent } = options;
-
-  async function sendOnceADay(day: CairoDay, kind: OwnerAlertKind, text: string): Promise<void> {
-    if (!await store.claim(day, kind)) return;
-    try {
-      await send(text);
-    } catch (thrown) {
-      await store.release(day, kind);
-      throw thrown;
-    }
-    log("owner_alert.sent", { kind });
-  }
+  const delivery: AlertDelivery = { claims: store, send, log };
 
   function inBackground(kind: OwnerAlertKind, work: () => Promise<void>): void {
     runInBackground(work().catch(() => log("owner_alert.failed", { kind })));
@@ -83,7 +103,7 @@ export function createOwnerAlerts(options: OwnerAlertsOptions): OwnerAlerts {
       inBackground("nearly_used_up", async () => {
         const explained = await store.papersExplainedOn(day);
         if (explained === null || explained < dailyCap * NEARLY_USED_UP_SHARE) return;
-        await sendOnceADay(day, "nearly_used_up", nearlyUsedUpText(explained, dailyCap));
+        await sendOnceADay(delivery, day, "nearly_used_up", nearlyUsedUpText(explained, dailyCap));
       });
     },
     serviceUsedUp: (cause, dailyCap) => {
@@ -91,7 +111,12 @@ export function createOwnerAlerts(options: OwnerAlertsOptions): OwnerAlerts {
       const day = cairoDayOf(instant);
       inBackground("used_up", async () => {
         const explained = await store.papersExplainedOn(day);
-        await sendOnceADay(day, "used_up", usedUpText(instant, explained, cause, dailyCap));
+        await sendOnceADay(
+          delivery,
+          day,
+          "used_up",
+          usedUpText(instant, explained, cause, dailyCap),
+        );
       });
     },
   };

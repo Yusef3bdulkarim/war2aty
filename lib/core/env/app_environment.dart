@@ -64,6 +64,14 @@ final class AppEnvironment {
     );
   }
 
+  AppEnvironment withAppVersion(String appVersion) => AppEnvironment(
+    flavor: flavor,
+    supabaseUrl: supabaseUrl,
+    supabaseAnonKey: supabaseAnonKey,
+    appVersion: appVersion,
+    functionRegion: functionRegion,
+  );
+
   final Flavor flavor;
 
   /// Semantic version sent as `app_version` so the backend can gate builds

@@ -117,3 +117,6 @@ static_files = [
 # Health is an unauthenticated liveness probe and returns no secrets (§23).
 [functions.health]
 verify_jwt = false
+
+[functions.service-watch]
+verify_jwt = false
