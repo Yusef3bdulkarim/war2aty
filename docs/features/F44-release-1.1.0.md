@@ -64,7 +64,7 @@ Checked on 2026-12-29: 2,749 app tests, the server's unit tests, analyze and for
 
 - [x] **T07** The privacy text inside the app, rewritten once, and `CLAUDE.md` §7 with it. Offline reading is gone, the photo is saved with every paper, and the text goes to more than one service.
 - [x] **T08** The published privacy policy and terms, Arabic and English, as version 1.1. To change: offline reading, saving the photo by choice, the consent switch, the two removed delete buttons, the lock-screen setting, and 3 papers a day.
-- [ ] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
+- [x] **T09** The Play page: description, "what's new", new screenshots, and the Data safety form (the text of the paper changes from optional to required, because the switch that stopped it is gone).
   - The texts are in [F44-store-texts.md](F44-store-texts.md). Left: the screenshots.
   - **The owner wants the store screenshots changed and their design redone (2026-12-30)**, not only new pictures in the old design. Agree on the look with him before making anything. Needed before T21.
   - Done the same day: seven pictures, approved, in `store/screenshots/ar/`. The wide one stays as it was. His store starts from the right in Arabic and from the left in English, so there is a second set for the English listing, in `store/screenshots/en-US/`: the same Arabic words, laid out from the left.
@@ -145,8 +145,11 @@ Open when it started: T20 was not tried on any phone, and he has not said whethe
 - [x] **T21** Publish the new policy just before sending 1.1.0 for review, worded for both versions, so the reviewer and people still on 1.0.x both read something true.
   - Published on 2026-12-31 (`gh-pages` 7f23ff27, from `legal/` at 46f254f3); the live pages match the files byte for byte. To go back: put the content of 8dc813b7 on `gh-pages`.
   - Before that, with the owner's yes, the terms got two lines for versions before 1.1.0 (3 papers a day, and saving by choice), and both pages got the date they take effect, which the terms promise.
-- [ ] **T22** Send for review with managed publishing on, so the owner chooses the hour.
-- [ ] **T23** PR into `develop`, then `develop` into `main` (PR #38 is already open), then the tag `v1.1.0+4`.
+- [x] **T22** Send for review with managed publishing on, so the owner chooses the hour.
+  - **1.1.0 is public since 2026-12-31, about 02:10 Cairo.** Build 5, the store page and Data safety were sent together at 02:01 (submission 5), and the console said published within a quarter of an hour. The public page then showed version 1.1.0 and the new texts in both languages.
+  - No phone lost support: 12,673 before and after. The only warning was the size of the app.
+  - Saving the store page leaves a draft; "next" and then "save" is what puts it in the publishing overview.
+- [ ] **T23** PR into `develop`, then `develop` into `main` (PR #38 is already open), then the tag `v1.1.0+5` on e6efd88f, the commit build 5 was made from.
 
 ### H. After it
 
